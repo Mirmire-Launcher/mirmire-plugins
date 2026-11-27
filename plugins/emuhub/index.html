@@ -1,0 +1,42 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  body { display: flex; align-items: center; gap: 6vw; padding: 0 7vw; box-sizing: border-box;
+         font-family: system-ui, sans-serif; color: var(--on-surface); }
+  .mark { flex: none; height: 46vh; aspect-ratio: 1; border-radius: 26%; object-fit: cover; }
+  .text { min-width: 0; }
+  .name { font-weight: 700; font-size: min(15vh, 7.5vw); line-height: 1.15; }
+  .sub, .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { color: var(--on-surface-variant); font-size: min(10vh, 5vw); margin-top: 2vh; }
+  .hint { color: var(--primary); font-size: min(9vh, 4.5vw); font-weight: 600; margin-top: 5vh; }
+  /* small (1×1) and medium (2×2): stack, since there's no room beside the mark */
+  body.small, body.medium { flex-direction: column; justify-content: center; text-align: center; gap: 5vh; padding: 0 6vw; }
+  body.small .mark { height: 38vh; }
+  body.small .name { font-size: 13vw; }
+  body.small .sub { display: none; }
+  body.small .hint { font-size: 9vw; margin-top: 2vh; }
+  body.medium .mark { height: 34vh; }
+  body.medium .name { font-size: 9vw; }
+  body.medium .sub { font-size: 5.5vw; }
+  body.medium .hint { font-size: 5vw; }
+</style>
+</head>
+<body>
+  <img class="mark" src="icon.png" alt="">
+  <div class="text">
+    <div class="name">EmuHub</div>
+    <div class="sub">Android emulator catalog</div>
+    <div class="hint">Select to browse</div>
+  </div>
+<script>
+  document.body.classList.add(mirmire.size);
+  function browse() { mirmire.openSite("https://getemuhub.app/"); }
+  window.addEventListener("mirmire:select", browse);
+  document.addEventListener("click", browse);
+</script>
+</body>
+</html>

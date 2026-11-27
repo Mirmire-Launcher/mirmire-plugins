@@ -1,0 +1,174 @@
+#!/usr/bin/env python3
+"""Checks every plugin in plugins/ and builds what Mirmire downloads: dist/index.json and one ZIP per plugin.
+
+    python3 tools/build.py            check and build into dist/
+    python3 tools/build.py --check    check only (what a pull request runs)
+
+No dependencies beyond Python 3.8.
+"""
+import hashlib
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+PLUGINS = ROOT / "plugins"
+DIST = ROOT / "dist"
+
+API = 2                       # the newest window.mirmire API a released Mirmire offers
+MAX_BYTES = 20 * 1024 * 1024  # Mirmire refuses bigger plugins
+ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
+HOST = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
+ICON = re.compile(r"^[A-Za-z0-9_./-]{1,80}\.(png|jpe?g|webp)$", re.I)
+SIZES = {"small", "wide", "medium", "large"}
+PERMISSIONS = {"internet", "library", "achievements", "ai"}
+KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon"}
+# Files a plugin's pages can use; anything else (apps, archives, scripts for a computer) doesn't belong in one.
+EXTENSIONS = {"html", "htm", "js", "mjs", "css", "json", "svg", "png", "jpg", "jpeg", "gif", "webp",
+              "woff2", "ttf", "otf", "mp3", "ogg", "wav", "md", "txt"}
+
+
+def check(folder: Path):
+    """Returns (manifest, files, problems) for one plugin folder."""
+    problems = []
+    manifest_file = folder / "plugin.json"
+    if not manifest_file.is_file():
+        return None, [], ["plugin.json is missing"]
+    try:
+        m = json.loads(manifest_file.read_text(encoding="utf-8"))
+    except ValueError as e:
+        return None, [], [f"plugin.json isn't valid JSON: {e}"]
+    if not isinstance(m, dict):
+        return None, [], ["plugin.json must be an object"]
+
+    def text(key, required=False, limit=400):
+        v = m.get(key)
+        if v is None:
+            if required:
+                problems.append(f'"{key}" is missing')
+        elif not isinstance(v, str) or not v.strip() or len(v) > limit:
+            problems.append(f'"{key}" must be text of at most {limit} characters')
+        return v if isinstance(v, str) else None
+
+    def names(key, allowed=None):
+        v = m.get(key, [])
+        if not isinstance(v, list) or any(not isinstance(x, str) for x in v):
+            problems.append(f'"{key}" must be a list of text')
+            return []
+        if allowed is not None:
+            for x in v:
+                if x not in allowed:
+                    problems.append(f'"{key}" has "{x}"; use {", ".join(sorted(allowed))}')
+        return v
+
+    for key in m:
+        if key not in KEYS:
+            problems.append(f'"{key}" isn\'t a plugin.json field')
+    pid = text("id", required=True, limit=40)
+    if pid is not None and not ID.match(pid):
+        problems.append('"id" must be lowercase letters, numbers and dashes')
+    if pid is not None and pid != folder.name:
+        problems.append(f'the folder must be named after the id: plugins/{pid}/')
+    text("name", required=True, limit=40)
+    text("author", required=True, limit=80)
+    text("description", required=True)
+    for key in ("version", "api"):
+        v = m.get(key, 1)
+        if not isinstance(v, int) or isinstance(v, bool) or v < 1:
+            problems.append(f'"{key}" must be a whole number, 1 or more')
+    if isinstance(m.get("api", 1), int) and m.get("api", 1) > API:
+        problems.append(f'"api" is {m["api"]}, but Mirmire offers {API}')
+    sizes = names("sizes", SIZES) if "sizes" in m else ["wide"]
+    if not sizes:
+        problems.append('"sizes" needs at least one size')
+    if "defaultSize" in m and m["defaultSize"] not in sizes:
+        problems.append('"defaultSize" must be one of "sizes"')
+    permissions = names("permissions", PERMISSIONS)
+    sites = names("sites")
+    for site in sites:
+        if not HOST.match(site):
+            problems.append(f'"sites" has "{site}"; give a host name such as "example.com"')
+    if sites and "internet" not in permissions:
+        problems.append('"sites" needs the "internet" permission')
+
+    icon = m.get("icon")
+    if icon is not None:
+        if not isinstance(icon, str) or not ICON.match(icon) or ".." in icon:
+            problems.append('"icon" must name a PNG, JPEG or WebP picture in the folder')
+        elif not (folder / icon).is_file():
+            problems.append(f'"icon" names {icon}, which isn\'t in the folder')
+        elif (folder / icon).stat().st_size > 256 * 1024:
+            problems.append('"icon" is over 256 KB; 192×192 pixels is plenty')
+
+    files = sorted(p for p in folder.rglob("*") if p.is_file())
+    total = 0
+    for f in files:
+        rel = f.relative_to(folder).as_posix()
+        if f.is_symlink():
+            problems.append(f"{rel} is a link; add the file itself")
+        if any(part.startswith(".") for part in f.relative_to(folder).parts):
+            problems.append(f"{rel} is a hidden file; remove it")
+        elif f.suffix.lower().lstrip(".") not in EXTENSIONS:
+            problems.append(f"{rel}: .{f.suffix.lstrip('.')} files can't go in a plugin")
+        total += f.stat().st_size
+    if total > MAX_BYTES:
+        problems.append(f"the plugin is {total // 1024} KB; the limit is {MAX_BYTES // 1024} KB")
+    for key in ("entry", "settings"):
+        page = m.get(key, "index.html" if key == "entry" else None)
+        if isinstance(page, str) and not (folder / page).is_file():
+            problems.append(f'"{key}" names {page}, which isn\'t in the folder')
+    return m, files, problems
+
+
+def pack(folder: Path, files, target: Path):
+    """A ZIP that comes out the same for the same files, so its checksum only changes when the plugin does."""
+    with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED) as z:
+        for f in files:
+            info = zipfile.ZipInfo(f.relative_to(folder).as_posix(), date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            z.writestr(info, f.read_bytes())
+
+
+def main():
+    only_check = "--check" in sys.argv[1:]
+    folders = sorted(p for p in PLUGINS.iterdir() if p.is_dir()) if PLUGINS.is_dir() else []
+    entries, failed = [], False
+    if not only_check:
+        (DIST / "icons").mkdir(parents=True, exist_ok=True)
+        for old in list(DIST.glob("*.zip")) + list((DIST / "icons").iterdir()):
+            old.unlink()
+    for folder in folders:
+        m, files, problems = check(folder)
+        if problems:
+            failed = True
+            print(f"plugins/{folder.name}:")
+            for p in problems:
+                print(f"  - {p}")
+            continue
+        print(f"plugins/{folder.name}: ok")
+        if only_check:
+            continue
+        target = DIST / f"{m['id']}.zip"
+        pack(folder, files, target)
+        data = target.read_bytes()
+        icon = None
+        if m.get("icon"):
+            icon = f"icons/{m['id']}{Path(m['icon']).suffix.lower()}"
+            (DIST / icon).write_bytes((folder / m["icon"]).read_bytes())
+        entries.append({
+            "id": m["id"], "name": m["name"], "author": m["author"], "version": m.get("version", 1),
+            "description": m["description"], "permissions": m.get("permissions", []), "sites": m.get("sites", []),
+            "api": m.get("api", 1), "icon": icon, "zip": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+        })
+    if failed:
+        sys.exit(1)
+    if not only_check:
+        (DIST / "index.json").write_text(json.dumps({"plugins": entries}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"dist/index.json: {len(entries)} plugin(s)")
+
+
+if __name__ == "__main__":
+    main()

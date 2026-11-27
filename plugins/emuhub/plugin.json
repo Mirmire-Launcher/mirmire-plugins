@@ -1,0 +1,14 @@
+{
+  "id": "emuhub",
+  "name": "EmuHub catalog",
+  "author": "Mirmire · catalog by getemuhub.app",
+  "version": 1,
+  "description": "Browse EmuHub's catalog of Android emulators from your Home page and find new ones to install. Unofficial: the catalog is EmuHub's own website, shown inside Mirmire. Downloads open in your browser.",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "sizes": ["small", "wide", "medium"],
+  "defaultSize": "wide",
+  "permissions": ["internet"],
+  "sites": ["getemuhub.app"],
+  "api": 2
+}
