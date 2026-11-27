@@ -8,6 +8,16 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 |---|---|---|
 | [EmuHub catalog](plugins/emuhub) | Browse [EmuHub](https://getemuhub.app/)'s catalog of Android emulators from your Home page. Unofficial. | Use the internet · open getemuhub.app inside Mirmire |
 
+### EmuHub catalog
+
+A widget on your Home page that opens [EmuHub](https://getemuhub.app/)'s catalog of Android emulators full screen, inside Mirmire. Downloads open in your browser.
+
+![The EmuHub widget on Mirmire's Home page](screenshots/emuhub-widget.jpg)
+
+| **Install it from Settings › Plugins** | **The catalog, full screen** |
+|---|---|
+| ![EmuHub catalog under Available plugins, with an Install button](screenshots/emuhub-install.jpg) | ![EmuHub's catalog open inside Mirmire](screenshots/emuhub-catalog.jpg) |
+
 ## Install a plugin
 
 In Mirmire, open **Settings › Plugins**. Under **Available plugins**, pick one and press **Install**. Mirmire shows what the plugin can do before it installs. Then put it on Home: **Edit › Add widget › Plugins**.
@@ -31,7 +41,7 @@ A plugin is a folder with a `plugin.json` and a small web page. [Make widget plu
    ```
 
    The ZIP is `dist/<your-plugin-id>.zip`.
-5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add a row to the table above.
+5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add a row to the table above. A screenshot of the widget in `screenshots/` is welcome.
 
 When the pull request is merged, the plugin appears in Mirmire within a few minutes. To update it, change its files, raise `version` in `plugin.json`, and open another pull request. Players who have it see **Update**.
 
@@ -52,7 +62,7 @@ A maintainer then reads the plugin. These are the rules:
 - **Readable code.** No minified or obfuscated scripts unless they're a known library, named in your pull request.
 - **Only what you may share.** Credit art, fonts and sounds, and use another project's name or logo only to say what your plugin connects to, with their agreement, and never as if you were them.
 - **`sites` are for a site the plugin is about.** A plugin can open a website full screen inside Mirmire with `mirmire.openSite()`, limited to the hosts in `sites`. Name it plainly in the description.
-- **One plugin per pull request**, and change only your own folder and the table above.
+- **One plugin per pull request**, and change only your own folder, your screenshots and the table above.
 
 ### plugin.json fields this catalog adds
 
