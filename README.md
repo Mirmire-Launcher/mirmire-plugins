@@ -7,6 +7,9 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | Plugin | What it does | Can |
 |---|---|---|
 | [EmuHub catalog](plugins/emuhub) | Browse [EmuHub](https://getemuhub.app/)'s catalog of Android emulators from your Home page. Unofficial. | Use the internet · open getemuhub.app inside Mirmire |
+| [Play Calendar](plugins/play-calendar) | A heatmap of the days you played, with your streaks. | Read your library |
+| [Speedrun clock](plugins/speedrun-clock) | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
+| [Sky Clock](plugins/sky-clock) | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
 
 ### EmuHub catalog
 
@@ -17,6 +20,24 @@ A widget on your Home page that opens [EmuHub](https://getemuhub.app/)'s catalog
 | **Install it from Settings › Plugins** | **The catalog, full screen** |
 |---|---|
 | ![EmuHub catalog under Available plugins, with an Install button](screenshots/emuhub-install.jpg) | ![EmuHub's catalog open inside Mirmire](screenshots/emuhub-catalog.jpg) |
+
+### Play Calendar
+
+A heatmap of the days you played: half a year on the wide and medium sizes, a whole year on the large one, with your current streak, best streak and hours this year. Mirmire tells plugins each game's last-played time and total play time, so the calendar keeps its own diary from the day you install it. It reads only your library, and stays on your device. Press A to open the game you played last.
+
+![Play Calendar at each size](screenshots/play-calendar.jpg)
+
+### Speedrun clock
+
+The world record for the game you're playing, or played last, with the next two runs and how many record runs your own play time adds up to. Press A to step through the game's categories. It sends only the game's title to speedrun.com, and keeps the records for 12 hours. Unofficial.
+
+![Speedrun clock at each size](screenshots/speedrun-clock.jpg)
+
+### Sky Clock
+
+A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain, snow, fog and storms follow the weather. The bigger sizes add the next hours and the next three days. Add up to three cities in its options and press A to switch: the first is home, and the others show their own time. Prefer your theme's colors to the sky? That's in the options too. Weather from [Open-Meteo](https://open-meteo.com/); only the cities you add are sent to it.
+
+![Sky Clock at each size](screenshots/sky-clock.jpg)
 
 ## Install a plugin
 

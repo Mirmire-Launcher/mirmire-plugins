@@ -1,0 +1,214 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  body { font-family: system-ui, sans-serif; color: var(--on-surface); box-sizing: border-box; padding: 8vh 6vw;
+         display: flex; flex-direction: column; justify-content: center; gap: 3vh; }
+  .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top { display: flex; align-items: center; gap: 2.5vw; min-width: 0; }
+  .watch { flex: none; width: var(--icon); height: var(--icon); color: var(--primary); }
+  .game { color: var(--on-surface-variant); font-size: var(--small); min-width: 0; }
+  .cat { color: var(--primary); font-weight: 700; font-size: var(--small); flex: none; max-width: 45%; }
+  .time { font-weight: 800; font-size: var(--big); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .time .ms { font-size: .55em; color: var(--on-surface-variant); font-weight: 700; }
+  .who { color: var(--on-surface-variant); font-size: var(--small); }
+  .who b { color: var(--on-surface); font-weight: 700; }
+  .board { display: none; flex-direction: column; gap: 1.6vh; margin-top: 1vh; }
+  .row { display: flex; gap: 3vw; font-size: var(--small); align-items: baseline; }
+  .row .place { color: var(--on-surface-variant); width: 1.6em; flex: none; font-weight: 700; }
+  .row .name { flex: 1; min-width: 0; }
+  .row .t { font-variant-numeric: tabular-nums; color: var(--on-surface-variant); flex: none; }
+  .fun { display: none; color: var(--secondary); font-size: var(--small); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  body.wide .fun, body.small .fun { display: none; }
+  .dots { display: flex; gap: 1.2vw; }
+  .dots i { width: calc(var(--small) * .45); height: calc(var(--small) * .45); border-radius: 50%; background: var(--surface-variant); }
+  .dots i.on { background: var(--primary); }
+  .msg { color: var(--on-surface-variant); font-size: var(--small); }
+  .credit { color: var(--on-surface-variant); opacity: .7; font-size: calc(var(--small) * .8); }
+  body.medium .board, body.large .board { display: flex; }
+  body.small { padding: 8vh 7vw; text-align: center; align-items: center; gap: 2vh; }
+  body.small .top, body.small .who, body.small .credit { display: none; }
+  body.small .smallcat { display: block; }
+  .smallcat { display: none; color: var(--primary); font-weight: 700; font-size: var(--small); max-width: 100%; }
+  body.wide .credit, body.small .credit { display: none; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <svg class="watch" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+      <circle cx="12" cy="14" r="7.5"/><path d="M12 14V10M10 2.5h4M12 2.5v4M18.5 6.5l1.5-1.5"/>
+    </svg>
+    <div class="game one-line" id="game"></div>
+    <div class="cat one-line" id="cat"></div>
+  </div>
+  <div class="smallcat one-line" id="smallcat"></div>
+  <div class="time one-line" id="time"></div>
+  <div class="who one-line" id="who"></div>
+  <div class="board" id="board"></div>
+  <div class="fun" id="fun"></div>
+  <div class="credit one-line">Records from speedrun.com</div>
+<script>
+"use strict";
+const API = "https://www.speedrun.com/api/v1";
+const FRESH = 12 * 3600000;   // how long a game's records are kept before asking again
+const KEEP = 20;              // games kept in the cache
+
+let state = { game: null, title: "", boards: [], index: 0, error: null, loading: false };
+
+function load() { try { return JSON.parse(mirmire.storage.get("cache") || "{}") || {}; } catch (e) { return {}; } }
+function store(cache) {
+  const keys = Object.keys(cache).sort((a, b) => cache[b].t - cache[a].t);
+  for (const k of keys.slice(KEEP)) delete cache[k];
+  mirmire.storage.set("cache", JSON.stringify(cache));
+}
+
+// "Legend of Zelda, The (USA) [!]" → "The Legend of Zelda"
+function cleanTitle(t) {
+  let s = String(t || "").replace(/\s*[\[(][^\])]*[\])]/g, "").replace(/_/g, " ").trim();
+  const m = s.match(/^(.*),\s*(The|A|An)\b(.*)$/i);
+  if (m) s = m[2] + " " + m[1] + m[3];
+  return s.replace(/\s+/g, " ").trim();
+}
+function norm(s) { return String(s || "").toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, ""); }
+
+async function getJson(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return r.json();
+}
+
+async function lookup(title) {
+  const found = await getJson(API + "/games?max=10&name=" + encodeURIComponent(title));
+  const games = found.data || [];
+  if (!games.length) return { game: null, boards: [] };
+  const want = norm(title);
+  const game = games.find((g) => norm(g.names.international) === want)
+    || games.find((g) => norm(g.names.international).startsWith(want) || want.startsWith(norm(g.names.international)))
+    || games[0];
+  const rec = await getJson(API + "/games/" + game.id + "/records?top=3&max=8&scope=full-game&skip-empty=true&embed=players,category");
+  const boards = (rec.data || []).map((lb) => {
+    const people = (lb.players && lb.players.data) || [];
+    const nameOf = (p) => {
+      if (p.rel === "guest") return p.name;
+      const u = people.find((x) => x.id === p.id);
+      return u ? (u.names && u.names.international) || u.name : "?";
+    };
+    return {
+      cat: (lb.category && lb.category.data && lb.category.data.name) || "Full game",
+      runs: lb.runs.slice(0, 3).map((r) => ({
+        place: r.place, time: r.run.times.primary_t, date: r.run.date,
+        who: (r.run.players || []).map(nameOf).join(" & "),
+      })),
+    };
+  }).filter((b) => b.runs.length);
+  return { game: { id: game.id, name: game.names.international }, boards };
+}
+
+function fmt(sec) {
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = Math.floor(sec % 60);
+  const ms = Math.round((sec - Math.floor(sec)) * 1000);
+  const main = h ? h + ":" + String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0") : m + ":" + String(s).padStart(2, "0");
+  return { main, ms: ms ? "." + String(ms).padStart(3, "0") : "" };
+}
+function plain(sec) { const f = fmt(sec); return f.main + f.ms; }
+function when(date) {
+  if (!date) return "";
+  const d = new Date(date + "T12:00:00");
+  return d.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" });
+}
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+
+function target() {
+  try { return mirmire.games.playing() || (mirmire.games.recent(1) || [])[0] || null; } catch (e) { return null; }
+}
+
+async function refresh() {
+  const g = target();
+  if (!g) { state = { ...state, title: "", boards: [], game: null, error: "none" }; return render(); }
+  const title = cleanTitle(g.title);
+  const key = norm(title);
+  const cache = load();
+  const hit = cache[key];
+  if (state.title !== title) state.index = 0;
+  state.title = title;
+  state.played = g.playTimeMinutes || 0;
+  if (hit) { state.game = hit.game; state.boards = hit.boards; state.error = null; render(); }
+  if (hit && Date.now() - hit.t < FRESH) return;
+  if (!hit) { state.loading = true; state.game = null; state.boards = []; render(); }
+  try {
+    const res = await lookup(title);
+    cache[key] = { t: Date.now(), game: res.game, boards: res.boards };
+    store(cache);
+    if (state.title === title) { state.game = res.game; state.boards = res.boards; state.error = null; }
+  } catch (e) {
+    if (!hit) state.error = "offline";
+  }
+  state.loading = false;
+  render();
+}
+
+function set(id, html) { document.getElementById(id).innerHTML = html; }
+
+function render() {
+  document.body.className = mirmire.size;
+  const b = state.boards[state.index % Math.max(1, state.boards.length)];
+  set("game", esc(state.game ? state.game.name : state.title || "Speedrun clock"));
+  if (!b) {
+    set("cat", ""); set("smallcat", ""); set("board", ""); set("fun", ""); set("time", "");
+    const msg = state.error === "none" ? "Play a game to see its world record"
+      : state.loading ? "Looking up records…"
+      : state.error === "offline" ? "Can't reach speedrun.com right now"
+      : state.game ? "No records for this game yet"
+      : "Not on speedrun.com";
+    set("who", '<span class="msg">' + esc(msg) + "</span>");
+    if (mirmire.size === "small") set("time", '<span class="msg">' + esc(msg) + "</span>");
+    return;
+  }
+  const wr = b.runs[0];
+  const f = fmt(wr.time);
+  const dots = state.boards.length > 1
+    ? '<span class="dots">' + state.boards.map((_, i) => '<i class="' + (i === state.index % state.boards.length ? "on" : "") + '"></i>').join("") + "</span>"
+    : "";
+  set("cat", esc(b.cat));
+  set("smallcat", esc(b.cat));
+  set("time", esc(f.main) + '<span class="ms">' + esc(f.ms) + "</span>");
+  set("who", "World record by <b>" + esc(wr.who) + "</b>" + (wr.date ? " · " + esc(when(wr.date)) : ""));
+  set("board", b.runs.slice(1).map((r) =>
+    '<div class="row"><span class="place">' + r.place + '</span><span class="name one-line">' + esc(r.who) +
+    '</span><span class="t">' + esc(plain(r.time)) + "</span></div>").join("") +
+    (dots ? '<div class="row">' + dots + "</div>" : ""));
+  const runs = state.played * 60 / wr.time;
+  set("fun", state.played >= 1 && runs >= 1
+    ? "Your " + (state.played >= 120 ? Math.round(state.played / 60) + " hours" : state.played + " minutes") +
+      " in this game are about " + Math.floor(runs).toLocaleString() + " world-record runs"
+    : "");
+}
+
+function sizeText() {
+  const h = window.innerHeight, w = window.innerWidth, s = mirmire.size;
+  const big = s === "small" ? Math.min(h * 0.3, w * 0.25) : s === "wide" ? Math.min(h * 0.34, w * 0.12)
+    : s === "medium" ? Math.min(h * 0.2, w * 0.16) : Math.min(h * 0.2, w * 0.1);
+  const small = s === "small" ? Math.min(h * 0.12, w * 0.1) : s === "wide" ? Math.min(h * 0.12, w * 0.042)
+    : s === "medium" ? Math.min(h * 0.065, w * 0.05) : Math.min(h * 0.07, w * 0.03);
+  const root = document.documentElement.style;
+  root.setProperty("--big", big + "px");
+  root.setProperty("--small", Math.max(10, small) + "px");
+  root.setProperty("--icon", Math.max(12, small * 1.3) + "px");
+}
+
+function next() {
+  if (state.boards.length > 1) { state.index = (state.index + 1) % state.boards.length; render(); }
+}
+window.addEventListener("mirmire:select", next);
+document.addEventListener("click", next);
+window.addEventListener("resize", () => { sizeText(); render(); });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+sizeText();
+refresh();
+setInterval(refresh, 60000);   // cheap: it only goes online when the game changes or the records are 12 hours old
+</script>
+</body>
+</html>

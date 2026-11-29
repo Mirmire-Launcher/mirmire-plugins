@@ -1,0 +1,12 @@
+{
+  "id": "play-calendar",
+  "name": "Play Calendar",
+  "author": "Mirmire",
+  "version": 1,
+  "description": "A heatmap of the days you played, with your current and longest streak. It fills in from the day you install it, from what Mirmire knows about your recent games, and everything stays on your device.",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "sizes": ["small", "wide", "medium", "large"],
+  "defaultSize": "wide",
+  "permissions": ["library"]
+}

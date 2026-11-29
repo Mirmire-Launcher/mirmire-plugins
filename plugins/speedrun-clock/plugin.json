@@ -1,0 +1,12 @@
+{
+  "id": "speedrun-clock",
+  "name": "Speedrun clock",
+  "author": "Mirmire · records from speedrun.com",
+  "version": 1,
+  "description": "The world record for the game you're playing or played last, with the runners behind it, from speedrun.com. Press A to step through categories. Sends only that game's title to speedrun.com, to look up its records. Unofficial.",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "sizes": ["small", "wide", "medium", "large"],
+  "defaultSize": "wide",
+  "permissions": ["library", "internet"]
+}
