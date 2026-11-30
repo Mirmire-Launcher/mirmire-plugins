@@ -4,9 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* touch-action: none, so a drag moves through the menu (see Touch) instead of scrolling or zooming the page. */
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
   /* Placed inside the body, not with position: fixed: in Mirmire's web view, fixed boxes follow a larger area than the screen. */
   body { position: relative; font-family: system-ui, sans-serif; color: #fff; font-size: calc(16px * var(--u, 1)); }
+  /* The sky fills the whole screen, under a phone's camera cutout and system bars too (plugin.json "edgeToEdge"); the
+     corners keep inside --safe-top and the rest, the edges Mirmire says to keep text and buttons clear of. Left and right
+     both keep the larger of the two (--side), so a cutout on one side leaves the same space on the other and the menu
+     stays centred on the screen. */
   canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 
   /* Everything on the bar and in the column is placed from its centre with a transform, so it can glide. */
@@ -49,19 +54,24 @@
   .item.on .sub { opacity: .85; height: auto; margin-top: .15em; }
   .item.away .pic img { filter: saturate(.5) brightness(.75); }   /* not on this device yet */
 
-  .clock { position: absolute; right: 2em; top: 1.3em; text-align: right; font-size: .95em; font-weight: 600; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
+  .clock { position: absolute; right: calc(2em + var(--side, 0px)); top: calc(1.3em + var(--safe-top, 0px)); text-align: right; font-size: .95em; font-weight: 600; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
   .clock small { display: block; font-size: .8em; font-weight: 400; opacity: .8; }
   /* The weather, top left: off until a city is chosen (Mirmire › Weather). */
-  .weather { position: absolute; left: 2em; top: 1.2em; display: flex; align-items: center; gap: .6em; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
+  .weather { position: absolute; left: calc(2em + var(--side, 0px)); top: calc(1.2em + var(--safe-top, 0px)); display: flex; align-items: center; gap: .6em; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
   .weather svg { width: 2.3em; height: 2.3em; flex: none; filter: drop-shadow(0 .08em .2em rgba(0, 0, 0, .5)); }
   .weather .temp { font-size: 1.5em; font-weight: 700; line-height: 1; }
   .weather .where { font-size: .78em; line-height: 1.3; opacity: .9; }
   .weather .where b { display: block; font-weight: 600; }
   .weather.ask { opacity: .75; font-size: .85em; font-weight: 600; }
   .weather.ask svg { width: 1.5em; height: 1.5em; }
-  .hints { position: absolute; right: 2em; bottom: 1.2em; display: flex; gap: 1.2em; font-size: .78em; opacity: .85; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
+  .hints { position: absolute; right: calc(2em + var(--side, 0px)); bottom: calc(1.2em + var(--safe-bottom, 0px)); display: flex; gap: 1.2em; font-size: .78em; opacity: .85; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
   .hints b { font-weight: 800; }
-  @media (max-width: 640px) { .hints { display: none; } }
+  /* By touch: what a finger does instead of the buttons, and the clock moved clear of the Menu button Mirmire shows in
+     that corner after a touch. */
+  .hints.touch, body.touch .hints.pad { display: none; }
+  body.touch .hints.touch { display: flex; }
+  body.touch .clock { right: calc(var(--side, 0px) + 150px); }
+  @media (max-width: 640px) { .hints, body.touch .hints.touch { display: none; } }
 </style>
 </head>
 <body>
@@ -70,7 +80,8 @@
 <div id="column"></div>
 <div class="weather" id="weather" hidden></div>
 <div class="clock"><span id="time"></span><small id="date"></small></div>
-<div class="hints"><span><b>A</b> Play</span><span><b>Y</b> Details</span><span><b>X</b> Favorite</span><span><b>L1 R1</b> Jump</span><span><b>Start</b> Menu</span></div>
+<div class="hints pad"><span><b>A</b> Play</span><span><b>Y</b> Details</span><span><b>X</b> Favorite</span><span><b>L1 R1</b> Jump</span><span><b>Start</b> Menu</span></div>
+<div class="hints touch"><span><b>Swipe</b> Browse</span><span><b>Tap</b> Play</span><span><b>Hold</b> Details</span></div>
 <script>
 (function () {
   var m = window.mirmire;
@@ -177,10 +188,16 @@
 
   var catEls = {}, itemEls = {};
   var u = 1, W = 0, H = 0;
+  var S = { top: 0, right: 0, bottom: 0, left: 0 };   // the edges to keep clear of: a camera cutout, the system bars
 
   function measure() {
     W = document.documentElement.clientWidth; H = document.documentElement.clientHeight;   // not innerWidth: see the note on body
-    u = Math.max(.8, Math.min(1.7, H / 400));     // everything scales with the screen's height
+    var a = m.safeArea || S, side = Math.max(a.left || 0, a.right || 0);
+    // The same space on both sides: a cutout on one side is matched on the other, so everything stays centred.
+    S = { top: a.top || 0, bottom: a.bottom || 0, left: side, right: side };
+    document.documentElement.style.setProperty("--side", side + "px");
+    // Everything scales with the room inside those edges: its height, or its width when that's the narrower (a phone held upright).
+    u = Math.max(.8, Math.min(1.7, (H - S.top - S.bottom) / 400, (W - S.left - S.right) / 560));
     document.documentElement.style.setProperty("--u", u);
     sizeSky();
     draw();
@@ -202,10 +219,11 @@
 
   function draw() {
     var em = 16 * u;
-    var axisX = Math.max(7 * em, W * .23), barY = Math.max(5 * em, H * .3);   // where the bar and the column cross
+    var axisX = S.left + Math.max(7 * em, (W - S.left - S.right) * .23);   // where the bar and the column cross
+    var barY = S.top + Math.max(5 * em, (H - S.top - S.bottom) * .3);
     var step = 6.6 * em, row = 3.5 * em;
     // Room for a name beside the column: to the right edge, less a margin, and less still for the selected one's larger text.
-    document.documentElement.style.setProperty("--room", Math.max(8 * em, (W - axisX - 6 * em) / 1.18) + "px");
+    document.documentElement.style.setProperty("--room", Math.max(8 * em, (W - S.right - axisX - 6 * em) / 1.18) + "px");
 
     // The bar: the categories near the selected one.
     var wanted = {};
@@ -255,7 +273,7 @@
       var y = d < 0 ? barY - 2.6 * em + d * row : barY + 6.6 * em + (d > 0 ? 1.4 * em + (d - 1) * row + row : 0);
       row_.style.transform = "translate(" + axisX + "px," + y + "px)";
       // Rows above the bar fade as they climb, and stay out of the strip along the top where the weather and the clock are.
-      row_.style.opacity = d === 0 ? 1 : d < 0 ? (y < 4.8 * em ? 0 : Math.max(0, .5 + d * .14)) : Math.max(.12, .6 - d * .06);
+      row_.style.opacity = d === 0 ? 1 : d < 0 ? (y < S.top + 4.8 * em ? 0 : Math.max(0, .5 + d * .14)) : Math.max(.12, .6 - d * .06);
       wanted[key] = true;
     }
     keep(itemEls, wanted);
@@ -305,6 +323,8 @@
 
   window.addEventListener("mirmire:button", function (e) {
     var b = e.detail.button, it = selected();
+    touching(false);
+    clearInterval(gliding);
     if (b === "left") turn(-1);
     else if (b === "right") turn(1);
     else if (b === "up") move(-1);
@@ -330,12 +350,82 @@
     e.preventDefault();
   });
 
+  // ---------------------------------------------------------------- Touch
+
+  // A finger: drag sideways along the bar to change console and up or down to move through the column (a flick keeps
+  // going for a while); tap a console or a game to go to it, tap the selected game to play it, hold a game for its page.
+  var finger = null, holding = 0, gliding = 0, swallow = false;
+
+  /** The hints say what a finger does once the screen is touched, and what the buttons do once one is pressed. */
+  function touching(on) { document.body.classList.toggle("touch", on); }
+
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.pointerType !== "mouse") touching(true);
+    clearInterval(gliding);
+    finger = { x: e.clientX, y: e.clientY, axis: null, cat: cat, at: at(), lastY: e.clientY, lastT: e.timeStamp, speed: 0 };
+    var row = e.target.closest(".item");
+    clearTimeout(holding);
+    holding = setTimeout(function () {
+      if (!finger || finger.axis || !row) return;
+      finger.held = true;
+      var j = Number(row.dataset.item);
+      if (j !== at()) move(j - at());
+      var it = selected();
+      if (it.game) m.games.open(it.game.id);
+    }, 550);
+  });
+
+  document.addEventListener("pointermove", function (e) {
+    if (!finger) return;
+    var dx = e.clientX - finger.x, dy = e.clientY - finger.y, em = 16 * u;
+    if (!finger.axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return;
+      finger.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      clearTimeout(holding);
+    }
+    if (finger.axis === "x") {
+      // A console for every two thirds of the space between two on the bar, counted from where the finger came down.
+      var to = Math.max(0, Math.min(cats.length - 1, finger.cat + Math.round(-dx / (4.4 * em))));
+      if (to !== cat) { cat = to; draw(); }
+    } else {
+      var go = Math.max(0, Math.min(column().length - 1, finger.at + Math.round(-dy / (2.8 * em))));
+      if (go !== at()) move(go - at());
+      var dt = e.timeStamp - finger.lastT;
+      if (dt > 0) { finger.speed = (e.clientY - finger.lastY) / dt; finger.lastY = e.clientY; finger.lastT = e.timeStamp; }
+    }
+  });
+
+  function lift(e) {
+    clearTimeout(holding);
+    var f = finger;
+    finger = null;
+    if (!f || (!f.axis && !f.held)) return;
+    swallow = true;                      // the click that follows a drag or a hold isn't a tap
+    setTimeout(function () { swallow = false; }, 80);
+    // A flick: carry on down (or up) the column, slowing until it stops.
+    if (e.type === "pointerup" && f.axis === "y" && Math.abs(f.speed) > .45 && e.timeStamp - f.lastT < 80) {
+      var left = Math.min(40, Math.round(Math.abs(f.speed) * 9)), dir = f.speed < 0 ? 1 : -1, wait = 0, gap = 45;
+      gliding = setInterval(function () {
+        if ((wait += 15) < gap) return;
+        wait = 0; gap *= 1.12;
+        var before = at();
+        move(dir);
+        if (--left <= 0 || at() === before) clearInterval(gliding);
+      }, 15);
+    }
+  }
+  document.addEventListener("pointerup", lift);
+  document.addEventListener("pointercancel", lift);
+
   document.addEventListener("click", function (e) {
+    if (swallow) return;
     var c = e.target.closest(".cat"), i = e.target.closest(".item");
     if (e.target.closest("#weather")) m.openSettings();
     else if (c) { var to = cats.findIndex(function (x) { return x.id === c.dataset.cat; }); if (to === cat) return; cat = to; draw(); }
     else if (i) { var j = Number(i.dataset.item); if (j === at()) open(); else move(j - at()); }
   });
+  window.addEventListener("mirmire:safearea", measure);
   window.addEventListener("resize", measure);
   window.addEventListener("mirmire:library", function () {
     var it = selected(), id = cats[cat].id;
