@@ -1,0 +1,29 @@
+{
+  "id": "crossbar",
+  "name": "Crossbar",
+  "author": "Mirmire",
+  "version": 1,
+  "description": "A Big Picture in the style of 2000s console menus: your consoles along a bar, the selected one's games down a column, over a slow moving wave in your theme's color, with its own menu sounds and music, and the time and the weather in the corners. Weather is from Open-Meteo, and only the city you choose is sent to it; nothing about your library leaves your device.",
+  "kind": "bigpicture",
+  "entry": "index.html",
+  "settings": "settings.html",
+  "icon": "icon.png",
+  "permissions": [
+    "library",
+    "internet"
+  ],
+  "sounds": {
+    "move": "sounds/move.wav",
+    "tab": "sounds/tab.wav",
+    "select": "sounds/select.wav",
+    "back": "sounds/back.wav",
+    "menu": "sounds/menu.wav",
+    "favorite": "sounds/favorite.wav",
+    "launch": "sounds/launch.wav",
+    "edge": "sounds/edge.wav"
+  },
+  "music": [
+    "music/drift.ogg"
+  ],
+  "api": 4
+}

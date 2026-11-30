@@ -1,0 +1,531 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Placed inside the body, not with position: fixed: in Mirmire's web view, fixed boxes follow a larger area than the screen. */
+  body { position: relative; font-family: system-ui, sans-serif; color: #fff; font-size: calc(16px * var(--u, 1)); }
+  canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+
+  /* Everything on the bar and in the column is placed from its centre with a transform, so it can glide. */
+  .cat, .item { position: absolute; left: 0; top: 0; will-change: transform, opacity;
+                transition: transform .22s cubic-bezier(.2, .8, .2, 1), opacity .22s; }
+
+  /* The bar: one picture per category, the selected one larger with its name under it. */
+  .cat { width: 5em; margin: -2.5em 0 0 -2.5em; text-align: center; opacity: .5; }
+  .cat .pic { width: 3.4em; height: 3.4em; margin: .8em auto 0; transition: transform .22s; filter: drop-shadow(0 .15em .3em rgba(0, 0, 0, .45)); }
+  .cat .pic img, .cat .pic svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .cat .label { position: absolute; left: 50%; top: 5.5em; transform: translateX(-50%); white-space: nowrap; font-size: .8em; font-weight: 600;
+                opacity: 0; transition: opacity .22s; text-shadow: 0 .08em .25em rgba(0, 0, 0, .7); }
+  .cat.on { opacity: 1; }
+  .cat.on .pic { transform: scale(1.3); }
+  .cat.on .label { opacity: 1; }
+
+  /* The column: a picture on the bar's axis, and the name beside it. */
+  .item { display: flex; align-items: center; gap: 1.1em; height: 3.4em; margin-top: -1.7em; opacity: .55; animation: arrive .25s both; }
+  @keyframes arrive { from { opacity: 0; } }
+  .item .pic { flex: none; width: 3em; height: 3em; margin-left: -1.5em; transition: transform .22s; filter: drop-shadow(0 .15em .3em rgba(0, 0, 0, .45)); }
+  .item .pic img, .item .pic svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .item .pic .none { width: 100%; height: 100%; box-sizing: border-box; border-radius: .4em; border: .12em solid rgba(255, 255, 255, .55); background: rgba(255, 255, 255, .12); }
+  .item .text { min-width: 0; max-width: var(--room, 60vw); text-shadow: 0 .08em .25em rgba(0, 0, 0, .7); transition: transform .22s; transform-origin: left center; }
+  .item .name { font-size: 1.05em; font-weight: 500; white-space: nowrap; overflow: hidden; }
+  .item .sub { font-size: .78em; opacity: 0; height: 0; white-space: nowrap; transition: opacity .22s; overflow: hidden; }
+  /* What a line holds, in one piece, so a line too long for the screen can slide (see dwell). Its cut-off end fades out. */
+  .run { display: inline-flex; align-items: center; gap: .9em; will-change: transform; }
+  .long { -webkit-mask-image: linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 2.2em), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 1.2em, #000 calc(100% - 2.2em), transparent); padding-left: 1.2em; margin-left: -1.2em; }
+  /* What's known about the selected game, each fact behind a small picture. */
+  .fact { display: inline-flex; align-items: center; gap: .3em; }
+  .fact svg { width: 1.15em; height: 1.15em; flex: none; opacity: .9; }
+  .fact.gold svg { fill: #FFD76A; }
+  .item.on { opacity: 1; }
+  .item.on .pic { transform: scale(1.45); }
+  .item.on .text { transform: translateX(.9em) scale(1.18); }
+  .item.on .name { font-weight: 700; }
+  .item.on .sub { opacity: .85; height: auto; margin-top: .15em; }
+  .item.away .pic img { filter: saturate(.5) brightness(.75); }   /* not on this device yet */
+
+  .clock { position: absolute; right: 2em; top: 1.3em; text-align: right; font-size: .95em; font-weight: 600; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
+  .clock small { display: block; font-size: .8em; font-weight: 400; opacity: .8; }
+  /* The weather, top left: off until a city is chosen (Mirmire › Weather). */
+  .weather { position: absolute; left: 2em; top: 1.2em; display: flex; align-items: center; gap: .6em; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
+  .weather svg { width: 2.3em; height: 2.3em; flex: none; filter: drop-shadow(0 .08em .2em rgba(0, 0, 0, .5)); }
+  .weather .temp { font-size: 1.5em; font-weight: 700; line-height: 1; }
+  .weather .where { font-size: .78em; line-height: 1.3; opacity: .9; }
+  .weather .where b { display: block; font-weight: 600; }
+  .weather.ask { opacity: .75; font-size: .85em; font-weight: 600; }
+  .weather.ask svg { width: 1.5em; height: 1.5em; }
+  .hints { position: absolute; right: 2em; bottom: 1.2em; display: flex; gap: 1.2em; font-size: .78em; opacity: .85; text-shadow: 0 .08em .25em rgba(0, 0, 0, .6); }
+  .hints b { font-weight: 800; }
+  @media (max-width: 640px) { .hints { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<div id="bar"></div>
+<div id="column"></div>
+<div class="weather" id="weather" hidden></div>
+<div class="clock"><span id="time"></span><small id="date"></small></div>
+<div class="hints"><span><b>A</b> Play</span><span><b>Y</b> Details</span><span><b>X</b> Favorite</span><span><b>L1 R1</b> Jump</span><span><b>Start</b> Menu</span></div>
+<script>
+(function () {
+  var m = window.mirmire;
+  var $ = function (id) { return document.getElementById(id); };
+
+  // Pictures for the categories and actions that aren't consoles or games. Paths from Material Icons (Apache 2.0).
+  var GLYPHS = {
+    tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+    clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+    heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+    grid: "M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z",
+    search: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+    menu: "M3 18h18v-2H3v2zm0-5h18v-2H3v2zm0-7v2h18V6H3z",
+    star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+    year: "M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z",
+    genre: "M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z",
+    players: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+    trophy: "M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z",
+    here: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17 15.18 9l1.41 1.41L10 17z",
+    away: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z",
+    sun: "M6.76 4.84l-1.8-1.79-1.41 1.41 1.79 1.79 1.42-1.41zM4 10.5H1v2h3v-2zm9-9.95h-2V3.5h2V.55zm7.45 3.91l-1.41-1.41-1.79 1.79 1.41 1.41 1.79-1.79zm-3.21 13.7l1.79 1.8 1.41-1.41-1.8-1.79-1.4 1.4zM20 10.5v2h3v-2h-3zm-8-5c-3.31 0-6 2.69-6 6s2.69 6 6 6 6-2.69 6-6-2.69-6-6-6zm-1 16.95h2V19.5h-2v2.95zm-7.45-3.91l1.41 1.41 1.79-1.8-1.41-1.41-1.79 1.8z",
+    exit: "M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"
+  };
+  function glyph(name) { return '<svg viewBox="0 0 24 24" fill="#fff"><path d="' + GLYPHS[name] + '"/></svg>'; }
+
+  // ---------------------------------------------------------------- The bar's categories and each one's column
+
+  var cats = [], cat = 0;          // the categories, and which is selected
+  var place = {};                  // category id -> the item its column is on
+  var lists = {};                  // category id -> its items, worked out when first shown
+
+  /** Mirmire's own places: the first category, as a console's settings column would be. */
+  var ACTIONS = [
+    { key: "search", title: "Search", sub: "Find a game by name", glyph: "search", run: function () { m.bigPicture.search(); } },
+    { key: "settings", title: "Settings", sub: "Libraries, emulators, the look and everything else", glyph: "tune", run: function () { m.bigPicture.settings(); } },
+    { key: "weather", title: "Weather", sub: "Choose the city shown in the top left corner", glyph: "sun", run: function () { m.openSettings(); } },
+    { key: "menu", title: "Quick settings", sub: "Volume, sounds, controllers and players", glyph: "menu", run: function () { m.bigPicture.menu(); } },
+    { key: "exit", title: "Exit Big Picture", sub: "Back to the home screen", glyph: "exit", run: function () { m.bigPicture.exit(); } }
+  ];
+
+  function load() {
+    var open = cats[cat] && cats[cat].id;
+    var games = m.games.all().sort(function (a, b) { return a.title.localeCompare(b.title); });
+    cats = [
+      { id: "mirmire", name: "Mirmire", glyph: "tune", items: function () { return ACTIONS; } },
+      { id: "recent", name: "Recent", glyph: "clock", items: function () {
+        return games.filter(function (g) { return g.lastPlayed; }).sort(function (a, b) { return b.lastPlayed - a.lastPlayed; }).slice(0, 60).map(entry(true)); } },
+      { id: "favorites", name: "Favorites", glyph: "heart", items: function () { return games.filter(function (g) { return g.favorite; }).map(entry(true)); } },
+      { id: "all", name: "All games", glyph: "grid", items: function () { return games.map(entry(true)); } }
+    ].concat(m.systems.all().map(function (s) {
+      return { id: "console:" + s.id, name: s.name, icon: m.systems.icon(s.id, 200),
+        items: function () { return games.filter(function (g) { return g.system === s.id; }).map(entry(false)); } };
+    }));
+    lists = {};
+    cat = Math.max(0, cats.findIndex(function (c) { return c.id === open; }));
+  }
+
+  /** A game as a row of a column; [mixed] columns say which console each game is for. */
+  function entry(mixed) {
+    return function (g) { return { key: "g" + g.id, game: g, title: g.title, mixed: mixed }; };
+  }
+
+  function fact(name, text, extra) {
+    var el = document.createElement("span");
+    el.className = "fact" + (extra ? " " + extra : "");
+    el.innerHTML = glyph(name);
+    if (text) el.appendChild(document.createTextNode(text));
+    return el;
+  }
+
+  /**
+   * What's worth knowing about the selected game, as small pictures with a word or number each: whether it's on the
+   * device (a cloud with a tick) or still to download (a cloud with an arrow), its console in a mixed list, the time
+   * played, rating, year, genre, players and achievements. Anything Mirmire doesn't know is left out.
+   */
+  function facts(it) {
+    var g = it.game, d = m.games.get(g.id) || g, out = [];
+    out.push(fact(g.onDevice ? "here" : "away"));
+    if (it.mixed) out.push(document.createTextNode(g.systemName));
+    var h = Math.floor(g.playTimeMinutes / 60), min = g.playTimeMinutes % 60;
+    if (g.playTimeMinutes) out.push(fact("clock", (h ? h + " h " : "") + (min || !h ? min + " min" : "")));
+    if (d.rating) out.push(fact("star", (Math.round(d.rating * 10) / 10).toFixed(1), "gold"));
+    var year = /(\d{4})/.exec(d.released || "");
+    if (year) out.push(fact("year", year[1]));
+    if (d.genre) out.push(fact("genre", d.genre.split(/[,\/]/)[0].trim()));
+    if (d.players) out.push(fact("players", d.players.replace(/\s*players?$/i, "")));
+    if (d.achievements) out.push(fact("trophy", d.achievementsEarned + " / " + d.achievements));
+    return out;
+  }
+
+  function column() {
+    var c = cats[cat];
+    if (!lists[c.id]) {
+      lists[c.id] = c.items();
+      if (!lists[c.id].length) lists[c.id] = [{ key: "none", title: c.id === "favorites" ? "No favorites yet" : "Nothing here yet",
+        sub: c.id === "favorites" ? "Press X on a game to add it" : "Games you play show up here" }];
+    }
+    return lists[c.id];
+  }
+  function at() { var list = column(); return Math.max(0, Math.min(list.length - 1, place[cats[cat].id] || 0)); }
+  function selected() { return column()[at()]; }
+
+  // ---------------------------------------------------------------- Drawing the cross
+
+  var catEls = {}, itemEls = {};
+  var u = 1, W = 0, H = 0;
+
+  function measure() {
+    W = document.documentElement.clientWidth; H = document.documentElement.clientHeight;   // not innerWidth: see the note on body
+    u = Math.max(.8, Math.min(1.7, H / 400));     // everything scales with the screen's height
+    document.documentElement.style.setProperty("--u", u);
+    sizeSky();
+    draw();
+  }
+
+  function keep(els, wanted) { Object.keys(els).forEach(function (k) { if (!wanted[k]) { els[k].remove(); delete els[k]; } }); }
+
+  function picture(html, src) {
+    var pic = document.createElement("div");
+    pic.className = "pic";
+    if (src) {
+      var img = new Image();
+      img.onerror = function () { pic.innerHTML = '<div class="none"></div>'; };
+      img.src = src;
+      pic.appendChild(img);
+    } else pic.innerHTML = html || '<div class="none"></div>';
+    return pic;
+  }
+
+  function draw() {
+    var em = 16 * u;
+    var axisX = Math.max(7 * em, W * .23), barY = Math.max(5 * em, H * .3);   // where the bar and the column cross
+    var step = 6.6 * em, row = 3.5 * em;
+    // Room for a name beside the column: to the right edge, less a margin, and less still for the selected one's larger text.
+    document.documentElement.style.setProperty("--room", Math.max(8 * em, (W - axisX - 6 * em) / 1.18) + "px");
+
+    // The bar: the categories near the selected one.
+    var wanted = {};
+    for (var i = Math.max(0, cat - 4); i <= Math.min(cats.length - 1, cat + 10); i++) {
+      var c = cats[i], el = catEls[c.id];
+      if (!el) {
+        el = catEls[c.id] = document.createElement("div");
+        el.appendChild(picture(c.glyph && glyph(c.glyph), c.icon));
+        var label = el.appendChild(document.createElement("div"));
+        label.className = "label"; label.textContent = c.name;
+        el.dataset.cat = c.id;
+        $("bar").appendChild(el);
+      }
+      el.className = "cat" + (i === cat ? " on" : "");
+      el.style.transform = "translate(" + (axisX + (i - cat) * step) + "px," + barY + "px)";
+      wanted[c.id] = true;
+    }
+    keep(catEls, wanted);
+
+    // The column: the selected item just under the bar, the ones before it above the bar, the rest below.
+    var list = column(), index = at(), id = cats[cat].id;
+    wanted = {};
+    for (var j = Math.max(0, index - 4); j <= Math.min(list.length - 1, index + 8); j++) {
+      var it = list[j], key = id + "|" + it.key, d = j - index, row_ = itemEls[key];
+      if (!row_) {
+        row_ = itemEls[key] = document.createElement("div");
+        row_.appendChild(picture(it.glyph && glyph(it.glyph), it.game && m.games.art(it.game.id, "box", Math.round(4.5 * em))));
+        var text = row_.appendChild(document.createElement("div"));
+        text.className = "text";
+        text.innerHTML = '<div class="name"><span class="run"></span></div><div class="sub"><span class="run"></span></div>';
+        text.lastChild.firstChild.textContent = it.sub || "";
+        row_.filled = !it.game;                // a game's facts are looked up when it's first selected
+        row_.dataset.item = j;
+        $("column").appendChild(row_);
+      }
+      row_.dataset.item = j;
+      row_.className = "item" + (d === 0 ? " on" : "") + (it.game && !it.game.onDevice ? " away" : "");
+      var name = row_.querySelector(".name"), line = row_.querySelector(".sub");
+      name.firstChild.textContent = (it.game && it.game.favorite ? "♥ " : "") + it.title;
+      if (d === 0 && !row_.filled) {
+        row_.filled = true;
+        facts(it).forEach(function (f) { line.firstChild.appendChild(f); });
+      }
+      name.classList.toggle("long", name.firstChild.offsetWidth > name.clientWidth + 1);
+      if (d === 0) line.classList.toggle("long", line.firstChild.offsetWidth > line.clientWidth + 1);
+      var y = d < 0 ? barY - 2.6 * em + d * row : barY + 6.6 * em + (d > 0 ? 1.4 * em + (d - 1) * row + row : 0);
+      row_.style.transform = "translate(" + axisX + "px," + y + "px)";
+      // Rows above the bar fade as they climb, and stay out of the strip along the top where the weather and the clock are.
+      row_.style.opacity = d === 0 ? 1 : d < 0 ? (y < 4.8 * em ? 0 : Math.max(0, .5 + d * .14)) : Math.max(.12, .6 - d * .06);
+      wanted[key] = true;
+    }
+    keep(itemEls, wanted);
+    remember();
+    dwell(itemEls[id + "|" + list[index].key]);
+  }
+
+  // A name or line of facts too long for the screen: once you've stayed on the game for five seconds it slides along
+  // to show the rest, waits, and slides back, for as long as you stay.
+  var waiting = 0, sliding = [];
+  function dwell(row) {
+    clearTimeout(waiting);
+    sliding.forEach(function (a) { a.cancel(); });
+    sliding = [];
+    waiting = setTimeout(function () {
+      Array.prototype.forEach.call(row.querySelectorAll(".long"), function (box) {
+        var run = box.firstChild, over = run.offsetWidth - box.clientWidth + 16 * u * 2.4;     // past the faded end
+        if (over <= 0 || !run.animate) return;
+        var travel = over / (38 * u) * 1000, rest = 1600, total = travel + rest * 2, to = "translateX(" + -over + "px)";
+        sliding.push(run.animate([
+          { transform: "translateX(0)", offset: 0 }, { transform: "translateX(0)", offset: rest / total },
+          { transform: to, offset: (rest + travel) / total }, { transform: to, offset: 1 }
+        ], { duration: total, iterations: Infinity, direction: "alternate", easing: "linear" }));
+      });
+    }, 5000);
+  }
+
+  var later = 0;
+  function remember() {
+    // A handheld's second screen shows the game you're on; and coming back from a game's page, you're where you were.
+    clearTimeout(later);
+    later = setTimeout(function () {
+      var it = selected();
+      m.bigPicture.select(it && it.game ? it.game.id : null);
+      m.storage.set("place", JSON.stringify({ cat: cats[cat].id, place: place }));
+    }, 250);
+  }
+
+  // ---------------------------------------------------------------- Buttons and touch
+
+  function move(by) { place[cats[cat].id] = Math.max(0, Math.min(column().length - 1, at() + by)); draw(); }
+  function turn(by) { var to = Math.max(0, Math.min(cats.length - 1, cat + by)); if (to !== cat) { cat = to; draw(); } }
+  function open() {
+    var it = selected();
+    if (it.run) it.run(); else if (it.game) m.games.play(it.game.id);
+  }
+
+  window.addEventListener("mirmire:button", function (e) {
+    var b = e.detail.button, it = selected();
+    if (b === "left") turn(-1);
+    else if (b === "right") turn(1);
+    else if (b === "up") move(-1);
+    else if (b === "down") move(1);
+    else if (b === "l1") move(-10);
+    else if (b === "r1") move(10);
+    else if (b === "l2") turn(-5);
+    else if (b === "r2") turn(5);
+    else if (b === "a") open();
+    else if (b === "y") { if (it.game) m.games.open(it.game.id); }
+    else if (b === "x") {
+      if (!it.game) return;
+      it.game.favorite = !it.game.favorite;
+      m.games.favorite(it.game.id, it.game.favorite);
+      delete lists.favorites;
+      draw();
+    }
+    else if (b === "select") m.bigPicture.search();
+    else if (b === "b") {
+      // Back to the top of the column. Already there: B is left alone, and Mirmire opens its menu.
+      if (at() > 0) move(-at()); else return;
+    }
+    e.preventDefault();
+  });
+
+  document.addEventListener("click", function (e) {
+    var c = e.target.closest(".cat"), i = e.target.closest(".item");
+    if (e.target.closest("#weather")) m.openSettings();
+    else if (c) { var to = cats.findIndex(function (x) { return x.id === c.dataset.cat; }); if (to === cat) return; cat = to; draw(); }
+    else if (i) { var j = Number(i.dataset.item); if (j === at()) open(); else move(j - at()); }
+  });
+  window.addEventListener("resize", measure);
+  window.addEventListener("mirmire:library", function () {
+    var it = selected(), id = cats[cat].id;
+    load();
+    // Stay on the same game if the list moved under it.
+    if (it && cats[cat].id === id) { var j = column().findIndex(function (x) { return x.key === it.key; }); if (j >= 0) place[id] = j; }
+    Object.keys(itemEls).forEach(function (k) { itemEls[k].remove(); }); itemEls = {};
+    Object.keys(catEls).forEach(function (k) { catEls[k].remove(); }); catEls = {};
+    draw();
+  });
+
+  function tick() {
+    var now = new Date();
+    $("time").textContent = now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    $("date").textContent = now.toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  }
+  setInterval(tick, 20000); tick();
+
+  // ---------------------------------------------------------------- The weather, from Open-Meteo for the chosen city
+
+  function stored(key) { try { return JSON.parse(m.storage.get(key) || "null"); } catch (e) { return null; } }
+  var options = stored("weather-options") || {};     // { city: { name, region, lat, lon }, unit: "auto" | "c" | "f" }, set on the options page
+
+  // Fahrenheit where it's the local custom, as Mirmire's own Weather widget does.
+  function fahrenheit() {
+    if (options.unit === "f") return true;
+    if (options.unit === "c") return false;
+    var region = (navigator.language || "").split("-")[1] || "";
+    return ["US", "LR", "MM", "BS", "BZ", "KY", "PW", "FM", "MH"].indexOf(region.toUpperCase()) >= 0;
+  }
+
+  // WMO weather codes, folded into the pictures below.
+  function kind(code) {
+    if (code === 0 || code === 1) return "clear";
+    if (code === 2) return "partly";
+    if (code === 3) return "cloudy";
+    if (code === 45 || code === 48) return "fog";
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return "snow";
+    if (code >= 95) return "storm";
+    if (code >= 51) return "rain";
+    return "cloudy";
+  }
+  var NAMES = { clear: "Clear", partly: "Partly cloudy", cloudy: "Cloudy", fog: "Fog", rain: "Rain", snow: "Snow", storm: "Thunderstorm" };
+  function describe(code) {
+    if (code === 1) return "Mostly clear";
+    if (code >= 51 && code <= 57) return "Drizzle";
+    if (code >= 80 && code <= 82) return "Showers";
+    return NAMES[kind(code)];
+  }
+
+  // Line pictures: a sun or moon, clouds, and what falls from them.
+  var SUN = '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>';
+  var MOON = '<path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z"/>';
+  var CLOUD = '<path d="M7 18.5h10a4 4 0 0 0 .6-7.95A5.5 5.5 0 0 0 7 9.5a4.5 4.5 0 0 0 0 9z"/>';
+  var SMALL_CLOUD = '<path d="M9 20h8.5a3.3 3.3 0 0 0 .5-6.6A4.6 4.6 0 0 0 9.2 12 4 4 0 0 0 9 20z"/>';
+  function weatherIcon(code, day) {
+    var k = kind(code), raised = '<g transform="translate(0 -3)">' + CLOUD + "</g>", body;
+    if (k === "clear") body = day ? SUN : MOON;
+    else if (k === "partly") body = '<g transform="translate(-3 -4) scale(.8)">' + (day ? SUN : MOON) + "</g>" + SMALL_CLOUD;
+    else if (k === "cloudy") body = CLOUD;
+    else if (k === "fog") body = '<path d="M4 9h16M6 13h12M4 17h16"/>';
+    else if (k === "rain") body = raised + '<path d="M9 18.5l-1 2.5M13 18.5l-1 2.5M17 18.5l-1 2.5"/>';
+    else if (k === "snow") body = raised + '<path d="M9 19.5h.01M13 21h.01M17 19.5h.01" stroke-width="3"/>';
+    else body = raised + '<path d="M13 15l-2.5 4h3L11 23"/>';
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + body + "</svg>";
+  }
+
+  function showWeather(w) {
+    var box = $("weather"), city = options.city;
+    box.hidden = false;
+    if (!city) {
+      // No city yet: say where to choose one (a tap opens it; on a controller it's Mirmire › Weather).
+      box.className = "weather ask";
+      box.innerHTML = weatherIcon(2, true) + "<span>Add your city for the weather</span>";
+      return;
+    }
+    if (!w) { box.hidden = true; return; }
+    var f = fahrenheit(), deg = function (c) { return Math.round(f ? c * 9 / 5 + 32 : c) + "°"; };
+    box.className = "weather";
+    box.innerHTML = weatherIcon(w.code, w.day) + '<span class="temp"></span><span class="where"><b></b><span></span></span>';
+    box.querySelector(".temp").textContent = deg(w.temp);
+    box.querySelector("b").textContent = city.name;
+    box.querySelector(".where span").textContent = describe(w.code) + " · " + deg(w.max) + " / " + deg(w.min);
+  }
+
+  /** Shows what was read last time at once, then asks Open-Meteo again if that's more than half an hour old. */
+  function weather() {
+    var city = options.city, kept = stored("weather");
+    if (!city) return showWeather(null);
+    var mine = kept && kept.lat === city.lat && kept.lon === city.lon ? kept : null;
+    showWeather(mine);
+    if (mine && Date.now() - mine.at < 30 * 60000) return;
+    fetch("https://api.open-meteo.com/v1/forecast?latitude=" + city.lat + "&longitude=" + city.lon +
+      "&current=temperature_2m,weather_code,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=1")
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) {
+        var w = { at: Date.now(), lat: city.lat, lon: city.lon, temp: d.current.temperature_2m, code: d.current.weather_code, day: d.current.is_day !== 0,
+          max: d.daily.temperature_2m_max[0], min: d.daily.temperature_2m_min[0] };
+        m.storage.set("weather", JSON.stringify(w));
+        showWeather(w);
+      })
+      .catch(function () {});          // offline: what was read last time stays up
+  }
+  setInterval(weather, 10 * 60000);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) weather(); });   // back from a game
+
+  // ---------------------------------------------------------------- The sky: a slow wave in the theme's color
+
+  var sky = $("sky"), ctx = sky.getContext("2d"), hue = 215, sat = 70;
+
+  /** The theme's main color decides the sky's: its hue, kept deep enough for white text. */
+  function tint() {
+    var hex = (m.theme && m.theme.colors && m.theme.colors.primary) || "#3B7BD8";
+    var r = parseInt(hex.substr(1, 2), 16) / 255, g = parseInt(hex.substr(3, 2), 16) / 255, b = parseInt(hex.substr(5, 2), 16) / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d > .04) {
+      hue = (max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+      sat = Math.max(45, Math.min(80, d / (1 - Math.abs(max + min - 1)) * 100));
+    } else { hue = 215; sat = 12; }       // a grey theme gets a grey sky
+  }
+
+  function sizeSky() {
+    // The page's own resolution, not the screen's: plenty for something this soft, and it keeps a handheld cool.
+    sky.width = Math.max(320, Math.round(W)); sky.height = Math.max(180, Math.round(H));
+  }
+
+  /** One ribbon: a band between two wandering curves, brighter along its upper edge. */
+  function ribbon(t, base, swing, wide, speed, thick, glow) {
+    var w = sky.width, h = sky.height, x, top = [], step = 8;
+    for (x = 0; x <= w + step; x += step) {
+      var p = x / w * Math.PI * 2 * wide;
+      top.push(h * base + h * swing * (Math.sin(p + t * speed) + .45 * Math.sin(p * 2.1 - t * speed * .6 + 1.7)));
+    }
+    ctx.beginPath();
+    ctx.moveTo(0, top[0]);
+    for (var i = 1; i < top.length; i++) ctx.lineTo(i * step, top[i]);
+    for (i = top.length - 1; i >= 0; i--) {
+      var q = i * step / w * Math.PI * 2 * wide;
+      ctx.lineTo(i * step, top[i] + h * thick * (1 + .6 * Math.sin(q * .8 + t * speed * .5 + 2.4)));
+    }
+    ctx.closePath();
+    var shade = ctx.createLinearGradient(0, h * (base - swing), 0, h * (base + swing + thick * 1.6));
+    shade.addColorStop(0, "rgba(255,255,255," + glow * .7 + ")");
+    shade.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = shade;
+    ctx.fill();
+    // The upper edge again as a few wide, faint lines, so it glows instead of ending in a hard line.
+    ctx.beginPath();
+    ctx.moveTo(0, top[0]);
+    for (i = 1; i < top.length; i++) ctx.lineTo(i * step, top[i]);
+    [h * .03, h * .012, h * .004].forEach(function (width, n) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = "rgba(255,255,255," + glow * [.12, .2, .45][n] + ")";
+      ctx.stroke();
+    });
+  }
+
+  var last = 0;
+  function paint(ms) {
+    requestAnimationFrame(paint);
+    if (document.hidden || ms - last < 32) return;     // about 30 pictures a second; none while Mirmire is behind a game
+    last = ms;
+    var t = ms / 1000, w = sky.width, h = sky.height;
+    var back = ctx.createLinearGradient(0, 0, w * .35, h);
+    back.addColorStop(0, "hsl(" + hue + "," + sat + "%,36%)");
+    back.addColorStop(.55, "hsl(" + (hue + 12) + "," + sat + "%,22%)");
+    back.addColorStop(1, "hsl(" + (hue + 28) + "," + (sat * .9) + "%,9%)");
+    ctx.globalCompositeOperation = "source-over";
+    ctx.fillStyle = back;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = "lighter";
+    ribbon(t, .52, .060, .9, .22, .18, .14);
+    ribbon(t, .58, .075, 1.2, -.17, .12, .18);
+    ribbon(t, .64, .050, .7, .12, .22, .10);
+    ribbon(t, .55, .090, 1.6, .27, .05, .26);
+  }
+
+  window.addEventListener("mirmire:theme", tint);
+
+  // ---------------------------------------------------------------- Start
+
+  var saved = {};
+  try { saved = JSON.parse(m.storage.get("place")) || {}; } catch (e) {}
+  place = saved.place || {};
+  load();
+  cat = cats.findIndex(function (c) { return c.id === saved.cat; });
+  if (cat < 0) cat = cats.findIndex(function (c) { return c.id === "recent" && c.items().length; });   // first time: what you played last
+  if (cat < 0) cat = Math.min(3, cats.length - 1);                                                      // or all games
+  tint();
+  measure();
+  weather();
+  requestAnimationFrame(paint);
+})();
+</script>
+</body>
+</html>

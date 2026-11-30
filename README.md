@@ -4,13 +4,16 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 
 ## Plugins
 
-| Plugin | What it does | Can |
-|---|---|---|
-| [EmuHub catalog](plugins/emuhub) | Browse [EmuHub](https://getemuhub.app/)'s catalog of Android emulators from your Home page. Unofficial. | Use the internet · open getemuhub.app inside Mirmire |
-| [Play Calendar](plugins/play-calendar) | A heatmap of the days you played, with your streaks. | Read your library |
-| [Speedrun clock](plugins/speedrun-clock) | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
-| [Sky Clock](plugins/sky-clock) | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
-| [Game Wall](plugins/game-wall) | **Big Picture.** One wall of covers: every game, your favorites, what you played last, or one console at a time. | Read your library |
+| Plugin | Category | What it does | Can |
+|---|---|---|---|
+| [Game Wall](plugins/game-wall) | Big Picture | One wall of covers: every game, your favorites, what you played last, or one console at a time. | Read your library |
+| [Crossbar](plugins/crossbar) | Big Picture | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
+| [EmuHub catalog](plugins/emuhub) | Emulators | Browse [EmuHub](https://getemuhub.app/)'s catalog of Android emulators from your Home page, and see when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
+| [Play Calendar](plugins/play-calendar) | Play stats | A heatmap of the days you played, with your streaks. | Read your library |
+| [Speedrun clock](plugins/speedrun-clock) | Play stats | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
+| [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
+
+**Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page.
 
 ### EmuHub catalog
 
@@ -46,6 +49,16 @@ A Big Picture made of one thing: a wall of your covers. **L1** and **R1** step t
 
 It's also the example to start from when you make a Big Picture of your own: one file, [plugins/game-wall/index.html](plugins/game-wall/index.html), with comments.
 
+### Crossbar
+
+A Big Picture in the style of the console menus of the 2000s. Your categories run along a bar: Mirmire's own places (Search, Settings, Quick settings, Exit Big Picture), Recent, Favorites, All games, then each console with the icon from your theme. The selected one's games run down a column that crosses the bar, the one you're on just under it. Behind it all a wave drifts slowly, in your theme's main color. **Left** and **Right** move along the bar (**L2** and **R2** five at a time), **Up** and **Down** move through the games (**L1** and **R1** ten at a time), **A** plays, **Y** opens the game's page, **X** marks a favorite, and **B** goes back to the top of the column.
+
+- **The selected game** shows what Mirmire knows about it as small pictures: a cloud with a tick when it's on the device (an arrow when it's still to download), the time you've played, its rating, year, genre, players and achievements. A name or line too long for the screen slides along once you've stayed on the game for five seconds.
+- **Weather** sits in the top left corner once you choose a city: **Mirmire › Weather** on the bar, or tap the corner. It's from [Open-Meteo](https://open-meteo.com/), and only that city is sent to it. The clock is in the top right.
+- **Sounds and music** are its own: soft menu sounds and a slow piece of music, both made for it (`tools/crossbar_sounds.py` builds them from sine waves). **Menu sounds** and **Background music** in Quick settings turn them on and off.
+
+It reads your library to list and start your games, and nothing about it leaves your device.
+
 ## Install a plugin
 
 In Mirmire, open **Settings › Plugins**. Under **Available plugins**, pick one and press **Install**. Mirmire shows what the plugin can do before it installs. Then put a widget on Home with **Edit › Add widget › Plugins**, or choose a Big Picture in **Settings › Layout › Big Picture style** and turn on **Big Picture**.
@@ -71,7 +84,7 @@ A plugin is a folder with a `plugin.json` and a small web page: a widget, or wit
    ```
 
    The ZIP is `dist/<your-plugin-id>.zip`.
-5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add a row to the table above. A screenshot of the widget or Big Picture in `screenshots/` is welcome.
+5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add a row to the table above, with its category: **Big Picture** for a Big Picture, or for a widget one of the categories already there (or a new one, if none fits). A screenshot of the widget or Big Picture in `screenshots/` is welcome.
 
 When the pull request is merged, the plugin appears in Mirmire within a few minutes. To update it, change its files, raise `version` in `plugin.json`, and open another pull request. Players who have it see **Update**.
 
@@ -84,6 +97,7 @@ The check on every pull request runs `tools/build.py --check`. It passes when:
 - `sizes`, `defaultSize`, `permissions` and `kind` use Mirmire's own values. A Big Picture (`"kind": "bigpicture"`) has `"api": 4` or more and no `sizes`.
 - Every file is one a web page uses (HTML, CSS, JavaScript, JSON, images, fonts, sounds, or a README), and the folder is under 20 MB.
 - `entry`, and `settings` if you have one, name pages that are in the folder.
+- A Big Picture's `sounds` and `music`, if it has them, name WAV, OGG or MP3 files in the folder, and the sounds use a theme's names (`move`, `select`, `back`, `tab`, `menu`, `favorite`, `launch`, `edge`).
 
 A maintainer then reads the plugin. These are the rules:
 
@@ -93,6 +107,7 @@ A maintainer then reads the plugin. These are the rules:
 - **Only what you may share.** Credit art, fonts and sounds, and use another project's name or logo only to say what your plugin connects to, with their agreement, and never as if you were them.
 - **`sites` are for a site the plugin is about.** A plugin can open a website full screen inside Mirmire with `mirmire.openSite()`, limited to the hosts in `sites`. Name it plainly in the description.
 - **A Big Picture leaves the way out alone.** Start and L3 are Mirmire's, and B must reach Mirmire from your first screen: call `preventDefault()` on B only when it took the player back somewhere. It works with a controller alone, and stays quick with a library of thousands of games.
+- **Sounds and music you may share.** Made by you, or under a license that allows it, with the credit in your pull request.
 - **One plugin per pull request**, and change only your own folder, your screenshots and the table above.
 
 ### plugin.json fields this catalog adds

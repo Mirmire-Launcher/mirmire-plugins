@@ -26,7 +26,10 @@ SIZES = {"small", "wide", "medium", "large"}
 PERMISSIONS = {"internet", "library", "achievements", "ai", "emulators"}
 KINDS = {"widget", "bigpicture"}  # a widget for the Home page (the default), or a whole Big Picture
 BIG_PICTURE_API = 4               # the first window.mirmire with Big Picture plugins
-KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind"}
+KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind", "sounds", "music"}
+# A Big Picture's own menu sounds, named as a theme names them; any it leaves out stay the player's theme's.
+SOUNDS = {"move", "select", "back", "tab", "menu", "favorite", "launch", "edge"}
+AUDIO = re.compile(r"^[A-Za-z0-9_./-]{1,80}\.(wav|ogg|mp3)$", re.I)
 # Files a plugin's pages can use; anything else (apps, archives, scripts for a computer) doesn't belong in one.
 EXTENSIONS = {"html", "htm", "js", "mjs", "css", "json", "svg", "png", "jpg", "jpeg", "gif", "webp",
               "woff2", "ttf", "otf", "mp3", "ogg", "wav", "md", "txt"}
@@ -103,6 +106,24 @@ def check(folder: Path):
             problems.append(f'"sites" has "{site}"; give a host name such as "example.com"')
     if sites and "internet" not in permissions:
         problems.append('"sites" needs the "internet" permission')
+
+    sounds, music = m.get("sounds", {}), m.get("music", [])
+    if not isinstance(sounds, dict) or any(not isinstance(v, str) for v in sounds.values()):
+        problems.append('"sounds" must be an object of sound name to file, such as {"move": "sounds/move.wav"}')
+        sounds = {}
+    if not isinstance(music, list) or any(not isinstance(v, str) for v in music) or len(music) > 8:
+        problems.append('"music" must be a list of up to 8 files')
+        music = []
+    if (sounds or music) and kind != "bigpicture":
+        problems.append('"sounds" and "music" are for a Big Picture; a widget has none')
+    for name in sounds:
+        if name not in SOUNDS:
+            problems.append(f'"sounds" has "{name}"; use {", ".join(sorted(SOUNDS))}')
+    for path in list(sounds.values()) + music:
+        if not AUDIO.match(path) or ".." in path:
+            problems.append(f'{path}: sounds and music are WAV, OGG or MP3 files in the folder')
+        elif not (folder / path).is_file():
+            problems.append(f"{path} isn't in the folder")
 
     icon = m.get("icon")
     if icon is not None:

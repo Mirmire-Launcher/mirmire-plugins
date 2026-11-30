@@ -1,0 +1,133 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 720px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #ffd18a); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; }
+  button, input { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus, input:focus { border-color: var(--primary, #ffd18a); }
+  button { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grow { flex: 1 1 200px; min-width: 0; }
+  .city { display: flex; align-items: center; gap: 10px; background: var(--surface, #222); border-radius: 14px; padding: 8px 8px 8px 14px; margin-bottom: 8px; }
+  .city .n { flex: 1; min-width: 0; }
+  .city .n b { display: block; font-size: 15px; }
+  .city .n span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+  .results button { display: block; width: 100%; text-align: left; margin-bottom: 6px; }
+  .results button span { color: var(--on-surface-variant, #bbb); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .opt.on { background: var(--primary, #ffd18a); color: var(--on-primary, #000); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 13px; }
+  .done { margin-top: 26px; background: var(--primary, #ffd18a); color: var(--on-primary, #000); width: 100%; }
+</style>
+</head>
+<body>
+  <h2>Weather city</h2>
+  <p>Crossbar shows this city's weather in the top left corner. With no city, it shows none.</p>
+  <div id="city"></div>
+  <div class="row">
+    <input class="grow" id="q" placeholder="City name" autocomplete="off" enterkeyhint="search">
+    <button id="go">Search</button>
+  </div>
+  <div class="results" id="results"></div>
+
+  <h2>Temperature</h2>
+  <div class="row" id="unit">
+    <button class="opt" data-v="auto">Automatic</button><button class="opt" data-v="c">°C</button><button class="opt" data-v="f">°F</button>
+  </div>
+
+  <button class="done" id="done">Done</button>
+  <p>Weather from Open-Meteo.com. Only the city you choose is sent to it.</p>
+<script>
+"use strict";
+// What the Big Picture reads: { city: { name, region, lat, lon }, unit: "auto" | "c" | "f" }.
+let S = {};
+try { S = JSON.parse(mirmire.storage.get("weather-options") || "{}") || {}; } catch (e) {}
+if (!S.unit) S.unit = "auto";
+const $ = (id) => document.getElementById(id);
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+function persist() { mirmire.storage.set("weather-options", JSON.stringify(S)); }
+
+function drawCity() {
+  $("city").innerHTML = S.city
+    ? '<div class="city"><div class="n"><b>' + esc(S.city.name) + "</b><span>" + esc(S.city.region || "") + '</span></div><button id="remove">Remove</button></div>'
+    : '<p class="msg">No city yet.</p>';
+}
+$("city").addEventListener("click", (e) => {
+  if (!e.target.closest("#remove")) return;
+  delete S.city;
+  persist(); drawCity();
+  $("go").focus();
+});
+
+let found = [];
+async function search() {
+  const q = $("q").value.trim(), out = $("results");
+  if (!q) return;
+  out.innerHTML = '<p class="msg">Searching…</p>';
+  try {
+    const r = await fetch("https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=" + encodeURIComponent(q));
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    found = ((await r.json()).results || []).map((p) => ({
+      name: p.name, region: [p.admin1, p.country].filter(Boolean).join(", "),
+      lat: Math.round(p.latitude * 1000) / 1000, lon: Math.round(p.longitude * 1000) / 1000,
+    }));
+  } catch (e) { out.innerHTML = '<p class="msg">Can\'t reach Open-Meteo. Check the connection and try again.</p>'; return; }
+  out.innerHTML = found.length ? found.map((p, i) => '<button data-i="' + i + '">' + esc(p.name) + "<span>" + esc(p.region) + "</span></button>").join("")
+    : '<p class="msg">No city by that name.</p>';
+  const first = out.querySelector("button");
+  if (first) first.focus();
+}
+// Search with an empty field moves into the field, so the keyboard comes up only when asked for.
+$("go").addEventListener("click", () => { if (!$("q").value.trim()) $("q").focus(); else search(); });
+$("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); search(); } });
+$("results").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-i]");
+  if (!b) return;
+  S.city = found[Number(b.dataset.i)];
+  persist();
+  found = []; $("results").innerHTML = ""; $("q").value = "";
+  drawCity();
+  $("done").focus();
+});
+
+function drawUnit() { $("unit").querySelectorAll(".opt").forEach((b) => b.classList.toggle("on", b.dataset.v === S.unit)); }
+$("unit").addEventListener("click", (e) => { const b = e.target.closest(".opt"); if (b) { S.unit = b.dataset.v; persist(); drawUnit(); } });
+$("done").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows: up and down move between rows, left and right along a row.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  // The nearest control on the next row up or down.
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) return;
+  const tops = rows.map((x) => x.getBoundingClientRect().top), rowTop = down ? Math.min(...tops) : Math.max(...tops);
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+
+drawCity(); drawUnit();
+// Start on a button, never the text field: focusing it would open the keyboard over the page.
+$("go").focus();
+</script>
+</body>
+</html>
