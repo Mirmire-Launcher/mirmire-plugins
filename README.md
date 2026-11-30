@@ -8,7 +8,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 |---|---|---|---|
 | [Game Wall](plugins/game-wall) | Big Picture | One wall of covers: every game, your favorites, what you played last, or one console at a time. | Read your library |
 | [Crossbar](plugins/crossbar) | Big Picture | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
-| [EmuHub catalog](plugins/emuhub) | Emulators | Browse [EmuHub](https://getemuhub.app/)'s catalog of Android emulators from your Home page, and see when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
+| [EmuHub catalog](plugins/emuhub) | Emulators | The latest emulator releases from [EmuHub](https://getemuhub.app/)'s catalog, an emulator of the day, and a note when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
 | [Play Calendar](plugins/play-calendar) | Play stats | A heatmap of the days you played, with your streaks. | Read your library |
 | [Speedrun clock](plugins/speedrun-clock) | Play stats | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
 | [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
@@ -17,13 +17,22 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 
 ### EmuHub catalog
 
-A widget on your Home page that opens [EmuHub](https://getemuhub.app/)'s catalog of Android emulators full screen, inside Mirmire. Downloads open in your browser.
+What's new in Android emulation, on your Home page, from [EmuHub](https://getemuhub.app/)'s public list:
 
-![The EmuHub widget on Mirmire's Home page](screenshots/emuhub-widget.jpg)
+- **The latest releases:** each with its icon, version, what it emulates and how long ago it was updated. The wide size shows one at a time and moves on every few seconds; the medium and large sizes list four.
+- **Emulator of the day** on the large size: one emulator a day, with what it says about itself.
+- **Updates for your emulators** come first, with a count on the icon, when a newer version of one you have is out.
+- **How big the catalog is,** and how many entries were updated this week.
 
-| **Install it from Settings › Plugins** | **The catalog, full screen** |
+Select the widget for the full list: your updates, the 24 newest releases with a line about each, and **Browse the whole catalog on EmuHub**. Every row opens that emulator's page on EmuHub inside Mirmire, with its guides and downloads; downloads open in your browser. The list is read at most every six hours and kept on the device, so it shows offline too. Nothing about you is sent: the widget only reads EmuHub's list. Unofficial.
+
+![The EmuHub widget at its large size: the latest releases and the emulator of the day](screenshots/emuhub-widget.jpg)
+
+![The EmuHub widget at its medium, wide and small sizes](screenshots/emuhub-sizes.jpg)
+
+| **The full list** | **The catalog, full screen** |
 |---|---|
-| ![EmuHub catalog under Available plugins, with an Install button](screenshots/emuhub-install.jpg) | ![EmuHub's catalog open inside Mirmire](screenshots/emuhub-catalog.jpg) |
+| ![Updates for your emulators and the latest releases](screenshots/emuhub-list.jpg) | ![EmuHub's catalog open inside Mirmire](screenshots/emuhub-catalog.jpg) |
 
 ### Play Calendar
 
