@@ -84,10 +84,11 @@ async function lookup(title) {
   const found = await getJson(API + "/games?max=10&name=" + encodeURIComponent(title));
   const games = found.data || [];
   if (!games.length) return { game: null, boards: [] };
+  // Only the same title (punctuation aside, so "Zelda - A Link to the Past" is "Zelda: A Link to the Past").
+  // A wrong game's record is worse than none.
   const want = norm(title);
-  const game = games.find((g) => norm(g.names.international) === want)
-    || games.find((g) => norm(g.names.international).startsWith(want) || want.startsWith(norm(g.names.international)))
-    || games[0];
+  const game = games.find((g) => norm(g.names.international) === want);
+  if (!game) return { game: null, boards: [] };
   const rec = await getJson(API + "/games/" + game.id + "/records?top=3&max=8&scope=full-game&skip-empty=true&embed=players,category");
   const boards = (rec.data || []).map((lb) => {
     const people = (lb.players && lb.players.data) || [];
@@ -121,8 +122,16 @@ function when(date) {
 }
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 
+// Streaming apps sit in the library beside the games they stream; they're not games themselves.
+const NOT_GAMES = /^(moonlight|artemis|steam link|parsec|chiaki.*|ps remote play|xbox|geforce now|shadow|rainway|vortex cloud gaming)$/i;
+function isGame(g) { return g && g.title && !(g.system === "streaming" && NOT_GAMES.test(g.title.trim())); }
+
 function target() {
-  try { return mirmire.games.playing() || (mirmire.games.recent(1) || [])[0] || null; } catch (e) { return null; }
+  try {
+    const playing = mirmire.games.playing();
+    if (isGame(playing)) return playing;
+    return (mirmire.games.recent(10) || []).find(isGame) || null;
+  } catch (e) { return null; }
 }
 
 async function refresh() {

@@ -29,7 +29,7 @@
 </head>
 <body>
   <h2>Cities</h2>
-  <p>Up to three. The first is home and shows this device's time; the others show their own. On Home, press A on the widget to switch.</p>
+  <p>Up to three, each with its own time. The first shows when Mirmire starts; on Home, press A on the widget to switch.</p>
   <div id="cities"></div>
   <div class="row" id="searchRow">
     <input class="grow" id="q" placeholder="Add a city" autocomplete="off" enterkeyhint="search">
@@ -64,8 +64,8 @@ function persist() { SKY.saveSettings(S); }
 function drawCities() {
   const el = document.getElementById("cities");
   el.innerHTML = S.cities.length ? S.cities.map((c, i) =>
-    '<div class="city"><div class="n">' + (i === 0 ? '<span class="tag">Home</span>' : "") + "<b>" + esc(c.name) + "</b><span>" + esc(c.region || "") + "</span></div>" +
-    (i > 0 ? '<button data-up="' + i + '">Make home</button>' : "") + '<button data-rm="' + i + '">Remove</button></div>').join("")
+    '<div class="city"><div class="n">' + (i === 0 ? '<span class="tag">First</span>' : "") + "<b>" + esc(c.name) + "</b><span>" + esc(c.region || "") + "</span></div>" +
+    (i > 0 ? '<button data-up="' + i + '">Show first</button>' : "") + '<button data-rm="' + i + '">Remove</button></div>').join("")
     : '<p class="msg">No city yet: the widget shows the clock without weather.</p>';
   document.getElementById("searchRow").style.display = S.cities.length >= 3 ? "none" : "";
 }
@@ -93,7 +93,10 @@ async function search() {
   const first = out.querySelector("button");
   if (first) first.focus();
 }
-document.getElementById("go").addEventListener("click", search);
+// Search with an empty field moves into the field, so the keyboard comes up only when asked for.
+document.getElementById("go").addEventListener("click", () => {
+  if (!document.getElementById("q").value.trim()) document.getElementById("q").focus(); else search();
+});
 document.getElementById("q").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); search(); } });
 document.getElementById("results").addEventListener("click", (e) => {
   const b = e.target.closest("button[data-i]");
@@ -142,7 +145,8 @@ document.addEventListener("keydown", (e) => {
 });
 
 drawCities();
-(document.querySelector("button, input")).focus();
+// Start on a button, never the text field: focusing it would open the keyboard over the page.
+(document.querySelector("#cities button") || document.getElementById("go")).focus();
 </script>
 </body>
 </html>

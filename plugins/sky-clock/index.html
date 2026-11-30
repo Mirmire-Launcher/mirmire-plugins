@@ -116,16 +116,15 @@ function key(c) { return c.lat + "," + c.lon; }
 function deg(c) { return Math.round(F ? c * 9 / 5 + 32 : c) + "°"; }
 function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
 
-// The city's own clock: the first city is home, so it's the device's time; others use their UTC offset.
+// The city's own clock, from its UTC offset (the device's time until its forecast arrives).
 function cityNow(w) {
-  if (index === 0 || !w) return new Date();
+  if (!w) return new Date();
   const d = new Date();
   return new Date(d.getTime() + (w.offset + d.getTimezoneOffset() * 60) * 1000);
 }
 // Open-Meteo gives times as the city's local "2026-11-29T16:00". As a Date in the same shifted frame as cityNow().
 function local(s, w) {
   const utc = Date.parse(s + ":00Z") - w.offset * 1000;
-  if (index === 0) return new Date(utc);
   return new Date(utc + (w.offset + new Date().getTimezoneOffset() * 60) * 1000);
 }
 

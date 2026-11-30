@@ -35,7 +35,7 @@ The world record for the game you're playing, or played last, with the next two 
 
 ### Sky Clock
 
-A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain, snow, fog and storms follow the weather. The bigger sizes add the next hours and the next three days. Add up to three cities in its options and press A to switch: the first is home, and the others show their own time. Prefer your theme's colors to the sky? That's in the options too. Weather from [Open-Meteo](https://open-meteo.com/); only the cities you add are sent to it.
+A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain, snow, fog and storms follow the weather. The bigger sizes add the next hours and the next three days. Add up to three cities in its options, each with its own time, and press A to switch. Prefer your theme's colors to the sky? That's in the options too. Weather from [Open-Meteo](https://open-meteo.com/); only the cities you add are sent to it.
 
 ![Sky Clock at each size](screenshots/sky-clock.jpg)
 
