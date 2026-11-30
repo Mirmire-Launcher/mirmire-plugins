@@ -8,6 +8,8 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 |---|---|---|---|
 | [Game Wall](plugins/game-wall) | Big Picture | One wall of covers: every game, your favorites, what you played last, or one console at a time. | Read your library |
 | [Crossbar](plugins/crossbar) | Big Picture | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
+| [Ledger](plugins/ledger) | Big Picture | Made of text: consoles and games as large plain rows with dotted leaders to a count or your play time, and one cover with the facts for the game you're on. | Read your library |
+| [Timeline](plugins/timeline) | Big Picture | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
 | [EmuHub catalog](plugins/emuhub) | Emulators | The latest emulator releases from [EmuHub](https://getemuhub.app/)'s catalog, an emulator of the day, and a note when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
 | [Play Calendar](plugins/play-calendar) | Play stats | A heatmap of the days you played, with your streaks. | Read your library |
 | [Speedrun clock](plugins/speedrun-clock) | Play stats | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
@@ -54,7 +56,7 @@ A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain
 
 ### Game Wall
 
-A Big Picture made of one thing: a wall of your covers. **L1** and **R1** step through the lists along the top (all games, recent, favorites, then each console), the D-pad moves, **L2** and **R2** jump four rows, **A** plays, **Y** opens the game's page, **X** marks a favorite and **Select** searches. **B** goes back to the top, then to All games. By touch, tap a cover to select it and again to play, and **☰ Menu** for Mirmire's menu. Games that aren't on the device yet are dimmed. It reads only your library, asks Mirmire for the covers (so it needs no internet permission), and nothing leaves your device.
+A Big Picture made of one thing: a wall of your covers. **L1** and **R1** step through the lists along the top (all games, recent, favorites, then each console), the D-pad moves, **L2** and **R2** jump four rows, **A** plays, **Y** opens the game's page, **X** marks a favorite and **Select** searches. **B** goes back to the top, then to All games. By touch, tap a cover to select it and again to play, and **☰ Menu** for Mirmire's menu. A heart on a cover marks a favorite, and a cloud one that isn't on the device yet (those are dimmed too); the line under the title shows the console, your play time and the rating the same way, as small pictures. It reads only your library, asks Mirmire for the covers (so it needs no internet permission), and nothing leaves your device.
 
 | **All games** | **One console** |
 |---|---|
@@ -75,6 +77,22 @@ A Big Picture in the style of the console menus of the 2000s. Your categories ru
 - **Sounds and music** are its own: soft menu sounds and a slow piece of music, both made for it (`tools/crossbar_sounds.py` builds them from sine waves). **Menu sounds** and **Background music** in Quick settings turn them on and off.
 
 It reads your library to list and start your games, and nothing about it leaves your device.
+
+### Ledger
+
+A Big Picture with almost no pictures. Every list is large plain rows: a name, a dotted leader, and what it adds up to on the right, like a table of contents. The first list has **Continue**, **Recent**, **Favorites**, **All games**, your consoles and **Tools** (Search, Settings, Quick settings, Exit Big Picture). The path along the top says where you are. On a game, a pane beside the list shows its cover and what Mirmire knows about it: console, year, genre, players, rating, time played, trophies and whether it's on the device. A heart leads a favorite, a clock the time you've played, and a cloud marks a game that's still to download (those are dimmed too). **Up** and **Down** move, **L1** and **R1** (or **Left** and **Right**) a page at a time, **L2** and **R2** four pages, **A** opens or plays, **B** goes back a list, **X** marks a favorite and **Y** opens the game's page. Only the rows on screen are drawn, so it's as quick with thousands of games as with ten. It reads only your library, and nothing leaves your device.
+
+| **The first list** | **A console's games** |
+|---|---|
+| ![Ledger's first list: Continue, Recent, Favorites, All games and consoles, each with a dotted leader to its count](screenshots/ledger-home.jpg) | ![Ledger on Mega Drive / Genesis, with the selected game's cover and facts beside the list](screenshots/ledger-console.jpg) |
+
+### Timeline
+
+Your library as a walk through time. Every game stands on one line in the order it came out, a mark where each year begins, with that year very large and faint behind. Along the bottom is a map of the whole span, a bar for each year from your earliest game to your latest, taller where more of your games came out, so the gaps and the busy years show. **Left** and **Right** step a game at a time, **L1** and **R1** (or **Down** and **Up**) a year, **L2** and **R2** a decade, **A** plays, **Y** opens the game's page, **X** marks a favorite, and **B** goes back to your earliest game. By touch, tap a bar on the map to go to that year. Covers carry a heart for a favorite and a cloud for a game still to download, and the line under the title shows the console, genre, rating and play time as small pictures. Games with no release date come last, under **No date**. It reads only your library, and nothing leaves your device.
+
+| **1992** | **1994** |
+|---|---|
+| ![Timeline on 1992: covers along the line, the year behind them, and the map of years along the bottom](screenshots/timeline-1992.jpg) | ![Timeline on 1994](screenshots/timeline-1994.jpg) |
 
 ## Install a plugin
 

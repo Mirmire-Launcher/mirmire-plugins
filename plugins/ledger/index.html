@@ -1,0 +1,297 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Laid out inside the body and sized in em from the screen's height (--u), so it reads the same on a phone and a TV. */
+  body { position: relative; box-sizing: border-box; display: flex; flex-direction: column; padding: 1.1em 1.8em .9em;
+         font-family: system-ui, sans-serif; font-size: calc(16px * var(--u, 1)); color: var(--on-background); background: var(--background); }
+  .mono { font-family: ui-monospace, "Roboto Mono", "DejaVu Sans Mono", monospace; letter-spacing: .02em; }
+
+  /* Where you are, as a path; and the time. */
+  .top { flex: none; display: flex; align-items: baseline; gap: 1em; padding-bottom: .7em; border-bottom: .12em solid var(--outline); }
+  .path { flex: 1; min-width: 0; font-size: .8em; font-weight: 700; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--on-surface-variant); }
+  .path b { color: var(--primary); }
+  .time { font-size: .8em; color: var(--on-surface-variant); }
+
+  .mid { flex: 1; min-height: 0; display: flex; gap: 2em; padding: .5em 0; }
+  .rows { flex: 1; min-width: 0; overflow: hidden; }
+
+  /* A row: its name, a dotted leader, and what it adds up to. The one you're on is a solid bar. */
+  .row { display: flex; align-items: baseline; gap: .7em; height: 2.5em; line-height: 2.5em; padding: 0 .9em; border-radius: .5em; }
+  .row .name { font-size: 1.3em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .lead { flex: 1; min-width: 1.5em; height: 1.3em; border-bottom: .14em dotted var(--outline); opacity: .7; }
+  .row .sum { flex: none; font-size: .85em; color: var(--on-surface-variant); display: flex; gap: .8em; align-items: center; }
+  /* Small pictures that say what words would: a heart for a favorite, a star for the rating, a clock for time played, and
+     a cloud with a tick (on this device) or an arrow (still to download). The heart, star and tick use Mirmire's own
+     colors for them, the same in every theme. */
+  .i { width: 1.15em; height: 1.15em; flex: none; fill: currentColor; vertical-align: -.2em; }
+  .i.heart { fill: var(--favorite, #FF6B8A); }
+  .i.star { fill: var(--gold, #FFC23D); }
+  .i.here { fill: var(--success, #4FD18B); }
+  .fact { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
+  .row.on .i { fill: var(--on-primary); }
+  .row.dim .name { color: var(--on-surface-variant); }         /* a game that isn't on the device yet */
+  .row.on { background: var(--primary); color: var(--on-primary); }
+  .row.on .name, .row.on .sum { color: var(--on-primary); }
+  .row.on .lead { border-color: transparent; }
+  .gap { height: .9em; }
+
+  /* The game you're on: its cover and what Mirmire knows about it. */
+  .side { flex: none; width: 34%; max-width: 24em; display: none; flex-direction: column; gap: .8em; padding-left: 2em; border-left: .12em solid var(--outline); }
+  body.game .side { display: flex; }
+  .cover { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
+  .cover img { max-width: 100%; max-height: 100%; border-radius: .4em; }
+  .facts { flex: none; font-size: .8em; line-height: 1.7; color: var(--on-surface-variant); }
+  .facts div { display: flex; gap: .8em; white-space: nowrap; }
+  .facts span:first-child { flex: none; width: 6.5em; text-transform: uppercase; color: var(--primary); }
+  .facts span:last-child { overflow: hidden; text-overflow: ellipsis; color: var(--on-background); }
+  @media (max-width: 600px) { body.game .side { display: none; } }
+
+  .foot { flex: none; display: flex; gap: 1.4em; padding-top: .7em; border-top: .12em solid var(--outline); font-size: .74em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; }
+  .foot b { color: var(--on-background); }
+  .foot .at { margin-left: auto; }
+</style>
+</head>
+<body>
+<div class="top"><div class="path mono" id="path"></div><div class="time mono" id="time"></div></div>
+<div class="mid">
+  <div class="rows" id="rows"></div>
+  <div class="side"><div class="cover" id="cover"></div><div class="facts mono" id="facts"></div></div>
+</div>
+<div class="foot mono"><span><b>A</b> open</span><span><b>B</b> back</span><span><b>X</b> favorite</span><span><b>Y</b> details</span><span><b>L1 R1</b> page</span><span id="menu"><b>START</b> menu</span><span class="at" id="at"></span></div>
+<script>
+(function () {
+  var m = window.mirmire;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var games = [];
+  var trail = ["home"];      // the lists you came through, by id: "home", then "recent", "console:snes", "tools"...
+  var place = {};            // list id -> the row you were on
+  var cache = {};            // list id -> its rows, until the library changes
+
+  // Pictures for what words would say (paths from Material Icons, Apache 2.0).
+  var ICONS = {
+    heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+    star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+    clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+    here: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17 15.18 9l1.41 1.41L10 17z",
+    away: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z",
+    genre: "M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z"
+  };
+  function icon(name, color) { return '<svg class="i ' + (color || "") + '" viewBox="0 0 24 24"><path d="' + ICONS[name] + '"/></svg>'; }
+  /** Fills [el] with facts: plain text, or [picture, text, color]. Empty ones are left out. */
+  function put(el, parts) {
+    el.innerHTML = "";
+    parts.forEach(function (p) {
+      if (!p) return;
+      var s = el.appendChild(document.createElement("span"));
+      s.className = "fact";
+      if (typeof p === "string") s.textContent = p;
+      else { s.innerHTML = icon(p[0], p[2]); if (p[1]) s.appendChild(document.createTextNode(p[1])); }
+    });
+  }
+  function title(el, g) { el.textContent = g.title; if (g.favorite) el.insertAdjacentHTML("afterbegin", icon("heart", "heart") + " "); }
+  function stored(g) { return [g.onDevice ? "here" : "away", "", g.onDevice ? "here" : ""]; }
+
+
+  // ---------------------------------------------------------------- The lists
+
+  function time(minutes) {
+    if (!minutes) return "";
+    var h = Math.floor(minutes / 60), min = minutes % 60;
+    return (h ? h + "h " : "") + (min < 10 && h ? "0" : "") + min + "m";
+  }
+  function game(g) { return { key: "g" + g.id, game: g, name: g.title }; }
+  function count(n) { return n + (n === 1 ? " game" : " games"); }
+
+  function rowsOf(id) {
+    if (cache[id]) return cache[id];
+    var rows;
+    if (id === "home") {
+      var recent = games.filter(function (g) { return g.lastPlayed; }).sort(function (a, b) { return b.lastPlayed - a.lastPlayed; });
+      var favorites = games.filter(function (g) { return g.favorite; });
+      rows = [];
+      if (recent[0]) rows.push({ key: "continue", name: "Continue", sum: recent[0].title, game: recent[0], straight: true });
+      if (recent.length) rows.push({ key: "recent", name: "Recent", sum: count(Math.min(recent.length, 40)), list: "recent" });
+      if (favorites.length) rows.push({ key: "favorites", name: "Favorites", sum: count(favorites.length), list: "favorites" });
+      rows.push({ key: "all", name: "All games", sum: count(games.length), list: "all" }, { gap: true });
+      m.systems.all().forEach(function (s) { rows.push({ key: "console:" + s.id, name: s.name, sum: count(s.games), list: "console:" + s.id }); });
+      rows.push({ gap: true }, { key: "tools", name: "Tools", sum: "search, settings, exit", list: "tools" });
+    } else if (id === "tools") {
+      rows = [
+        { key: "search", name: "Search", sum: "find a game by name", run: function () { m.bigPicture.search(); } },
+        { key: "settings", name: "Settings", sum: "everything else", run: function () { m.bigPicture.settings(); } },
+        { key: "quick", name: "Quick settings", sum: "volume, sounds, players", run: function () { m.bigPicture.menu(); } },
+        { key: "exit", name: "Exit Big Picture", sum: "back to the home screen", run: function () { m.bigPicture.exit(); } }
+      ];
+    } else if (id === "recent") {
+      rows = games.filter(function (g) { return g.lastPlayed; }).sort(function (a, b) { return b.lastPlayed - a.lastPlayed; }).slice(0, 40).map(game);
+    } else if (id === "favorites") rows = games.filter(function (g) { return g.favorite; }).map(game);
+    else if (id === "all") rows = games.map(game);
+    else rows = games.filter(function (g) { return "console:" + g.system === id; }).map(game);
+    if (!rows.length) rows = [{ key: "none", name: "Nothing here yet", sum: "" }];
+    return (cache[id] = rows);
+  }
+
+  function titleOf(id) {
+    if (id === "home") return "Mirmire";
+    var from = rowsOf("home").filter(function (r) { return r.list === id; })[0];
+    return from ? from.name : id;
+  }
+
+  var here = function () { return trail[trail.length - 1]; };
+  function at() {
+    var rows = rowsOf(here()), i = Math.max(0, Math.min(rows.length - 1, place[here()] || 0));
+    while (rows[i] && rows[i].gap) i++;
+    return i;
+  }
+
+  // ---------------------------------------------------------------- Drawing
+
+  function draw() {
+    var H = document.documentElement.clientHeight;
+    document.documentElement.style.setProperty("--u", Math.max(.8, Math.min(1.8, H / 420)));
+    var rows = rowsOf(here()), index = at(), row = rows[index];
+    $("path").innerHTML = trail.map(function (id, i) { return i === trail.length - 1 ? "<b></b>" : "<span></span>"; }).join(" / ");
+    Array.prototype.forEach.call($("path").children, function (el, i) { el.textContent = titleOf(trail[i]); });
+
+    // Only the rows that fit are drawn, with the one you're on kept in view: a list of thousands costs the same as one of ten.
+    var box = $("rows"), em = parseFloat(getComputedStyle(document.body).fontSize);
+    var fits = Math.max(3, Math.floor(box.clientHeight / (2.5 * em)));
+    var top = Math.max(0, Math.min(rows.length - fits, index - Math.floor(fits / 2)));
+    box.innerHTML = "";
+    rows.slice(top, top + fits).forEach(function (r, n) {
+      var el = document.createElement("div");
+      if (r.gap) { el.className = "gap"; box.appendChild(el); return; }
+      el.className = "row" + (top + n === index ? " on" : "") + (r.game && !r.game.onDevice ? " dim" : "");
+      el.dataset.i = top + n;
+      el.innerHTML = '<span class="name"></span><span class="lead"></span><span class="sum mono"></span>';
+      if (r.game && !r.straight) {
+        // A game: a heart before a favorite's name; then a clock and the time you've played, or a cloud if it's still to download.
+        title(el.firstChild, r.game);
+        put(el.lastChild, [r.game.playTimeMinutes ? ["clock", time(r.game.playTimeMinutes)] : null, r.game.onDevice ? null : stored(r.game)]);
+      } else {
+        el.firstChild.textContent = r.name;
+        el.lastChild.textContent = r.sum || "";
+      }
+      box.appendChild(el);
+    });
+    var real = rows.filter(function (r) { return !r.gap; });
+    $("at").textContent = (real.indexOf(row) + 1) + " / " + real.length;
+    document.body.classList.toggle("game", !!(row && row.game));
+    later("side", 140, side);
+    later("place", 250, function () {
+      m.bigPicture.select(row && row.game ? row.game.id : null);
+      m.storage.set("place", JSON.stringify({ trail: trail, place: place }));
+    });
+  }
+
+  var timers = {};
+  function later(key, ms, fn) { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms); }
+
+  /** The cover and the facts, once you've stopped on a game for a moment. */
+  function side() {
+    var row = rowsOf(here())[at()], g = row && row.game;
+    if (!g) return;
+    var d = m.games.get(g.id) || g, year = /(\d{4})/.exec(d.released || "");
+    $("cover").innerHTML = "";
+    var img = new Image();
+    img.onerror = function () { img.remove(); };
+    img.src = m.games.art(g.id, "box", 420);
+    $("cover").appendChild(img);
+    // Each line: what it is, then the fact; a picture leads the ones that have one.
+    var facts = [["Console", g.systemName], ["Year", year && year[1]], ["Genre", d.genre], ["Players", d.players],
+      ["Rating", d.rating ? d.rating.toFixed(1) + " / 5" : "", "star", "star"], ["Played", time(g.playTimeMinutes), "clock"],
+      ["Trophies", d.achievements ? d.achievementsEarned + " / " + d.achievements : ""],
+      ["Stored", g.onDevice ? "on this device" : "in your library", g.onDevice ? "here" : "away", g.onDevice ? "here" : ""],
+      ["Favorite", g.favorite ? "yes" : "", "heart", "heart"]];
+    $("facts").innerHTML = "";
+    facts.forEach(function (f) {
+      if (!f[1]) return;
+      var line = $("facts").appendChild(document.createElement("div"));
+      line.innerHTML = "<span></span><span></span>";
+      line.firstChild.textContent = f[0]; line.lastChild.textContent = f[1];
+      if (f[2]) line.lastChild.insertAdjacentHTML("afterbegin", icon(f[2], f[3]) + " ");
+    });
+  }
+
+  // ---------------------------------------------------------------- Buttons and touch
+
+  function move(by) {
+    var rows = rowsOf(here()), i = at() + by, step = by < 0 ? -1 : 1;
+    i = Math.max(0, Math.min(rows.length - 1, i));
+    while (rows[i] && rows[i].gap) i += step;
+    if (rows[i]) place[here()] = i;
+    draw();
+  }
+  function open() {
+    var row = rowsOf(here())[at()];
+    if (!row) return;
+    if (row.list) { trail.push(row.list); draw(); }
+    else if (row.run) row.run();
+    else if (row.game) m.games.play(row.game.id);
+  }
+  function back() { if (trail.length < 2) return false; trail.pop(); draw(); return true; }
+
+  window.addEventListener("mirmire:button", function (e) {
+    var b = e.detail.button, row = rowsOf(here())[at()], g = row && row.game;
+    var page = Math.max(3, document.querySelectorAll(".row").length - 1);
+    if (b === "up") move(-1);
+    else if (b === "down") move(1);
+    else if (b === "l1" || b === "left") move(-page);
+    else if (b === "r1" || b === "right") move(page);
+    else if (b === "l2") move(-page * 4);
+    else if (b === "r2") move(page * 4);
+    else if (b === "a") open();
+    else if (b === "y") { if (g) m.games.open(g.id); }
+    else if (b === "x") {
+      if (!g) return;
+      g.favorite = !g.favorite;
+      m.games.favorite(g.id, g.favorite);
+      delete cache.favorites; delete cache.home;
+      draw();
+    }
+    else if (b === "select") m.bigPicture.search();
+    else if (b === "b") { if (!back()) return; }     // at the first list, B is left alone and Mirmire opens its menu
+    e.preventDefault();
+  });
+
+  document.addEventListener("click", function (e) {
+    var r = e.target.closest(".row");
+    if (e.target.closest("#menu")) m.bigPicture.menu();
+    else if (e.target.closest("#path")) back();
+    else if (r) { var i = Number(r.dataset.i); if (i === at()) open(); else { place[here()] = i; draw(); } }
+  });
+  window.addEventListener("resize", draw);
+
+  function load() {
+    games = m.games.all().sort(function (a, b) { return a.title.localeCompare(b.title); });
+    cache = {};
+    // A list that's gone (a console with no games left) drops off the end of the trail.
+    var known = rowsOf("home").map(function (r) { return r.list; });
+    trail = trail.filter(function (id, i) { return i === 0 || known.indexOf(id) >= 0; });
+    if (!trail.length || trail[0] !== "home") trail = ["home"];
+  }
+  window.addEventListener("mirmire:library", function () {
+    var row = rowsOf(here())[at()], id = here();
+    load();
+    if (row && here() === id) { var i = rowsOf(id).findIndex(function (r) { return r.key === row.key; }); if (i >= 0) place[id] = i; }
+    draw();
+  });
+
+  function tick() { $("time").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  setInterval(tick, 20000); tick();
+
+  var saved = {};
+  try { saved = JSON.parse(m.storage.get("place")) || {}; } catch (e) {}
+  if (Array.isArray(saved.trail)) trail = saved.trail;
+  place = saved.place || {};
+  load();
+  draw();
+})();
+</script>
+</body>
+</html>

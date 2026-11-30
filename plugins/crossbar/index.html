@@ -39,7 +39,9 @@
   /* What's known about the selected game, each fact behind a small picture. */
   .fact { display: inline-flex; align-items: center; gap: .3em; }
   .fact svg { width: 1.15em; height: 1.15em; flex: none; opacity: .9; }
-  .fact.gold svg { fill: #FFD76A; }
+  .fact.ok svg { fill: var(--success, #4FD18B); }
+  .fact.gold svg { fill: var(--gold, #FFC23D); }      /* the star, and the heart below, in Mirmire's own colors for them */
+  .name svg { width: 1em; height: 1em; vertical-align: -.12em; fill: var(--favorite, #FF6B8A); }
   .item.on { opacity: 1; }
   .item.on .pic { transform: scale(1.45); }
   .item.on .text { transform: translateX(.9em) scale(1.18); }
@@ -146,7 +148,7 @@
    */
   function facts(it) {
     var g = it.game, d = m.games.get(g.id) || g, out = [];
-    out.push(fact(g.onDevice ? "here" : "away"));
+    out.push(fact(g.onDevice ? "here" : "away", "", g.onDevice ? "ok" : ""));
     if (it.mixed) out.push(document.createTextNode(g.systemName));
     var h = Math.floor(g.playTimeMinutes / 60), min = g.playTimeMinutes % 60;
     if (g.playTimeMinutes) out.push(fact("clock", (h ? h + " h " : "") + (min || !h ? min + " min" : "")));
@@ -242,7 +244,8 @@
       row_.dataset.item = j;
       row_.className = "item" + (d === 0 ? " on" : "") + (it.game && !it.game.onDevice ? " away" : "");
       var name = row_.querySelector(".name"), line = row_.querySelector(".sub");
-      name.firstChild.textContent = (it.game && it.game.favorite ? "♥ " : "") + it.title;
+      name.firstChild.textContent = it.title;
+      if (it.game && it.game.favorite) name.firstChild.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24"><path d="' + GLYPHS.heart + '"/></svg> ');
       if (d === 0 && !row_.filled) {
         row_.filled = true;
         facts(it).forEach(function (f) { line.firstChild.appendChild(f); });

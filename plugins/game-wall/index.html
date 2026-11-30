@@ -26,6 +26,17 @@
   .cell span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
                padding: 8px; font-size: 13px; font-weight: 600; color: var(--on-surface-variant); }
   .cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* Small pictures that say what words would: a heart for a favorite, a star for the rating, a clock for time played, and
+     a cloud with a tick (on this device) or an arrow (still to download). The heart, star and tick use Mirmire's own
+     colors for them, the same in every theme. */
+  .i { width: 1.15em; height: 1.15em; flex: none; fill: currentColor; vertical-align: -.2em; }
+  .i.heart { fill: var(--favorite, #FF6B8A); }
+  .i.star { fill: var(--gold, #FFC23D); }
+  .i.here { fill: var(--success, #4FD18B); }
+  .fact { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
+  /* On a cover's corners: a favorite, and a game that isn't on the device yet. */
+  .cell .tag { position: absolute; top: 5px; padding: 3px; border-radius: 50%; background: rgba(0, 0, 0, .6); color: #fff; font-size: 14px; line-height: 0; z-index: 1; }
+  .cell .tag.l { left: 5px; } .cell .tag.r { right: 5px; }
   .cell.on { transform: scale(1.08); z-index: 2; box-shadow: 0 0 0 3px var(--primary), 0 10px 28px rgba(0, 0, 0, .5); }
   .cell.away img { filter: brightness(.55) saturate(.7); }   /* not on this device yet */
   .empty { padding: 18vh 10vw; text-align: center; color: var(--on-surface-variant); font-size: 18px; line-height: 1.5; }
@@ -35,7 +46,7 @@
          background: linear-gradient(transparent, color-mix(in srgb, var(--background) 85%, transparent)); }
   .what { flex: 1; min-width: 0; }
   .name { font-size: 22px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .meta { font-size: 14px; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .meta { font-size: 14px; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; margin-top: 2px; display: flex; gap: 14px; }
   .hints { display: flex; gap: 14px; font-size: 13px; color: var(--on-surface-variant); white-space: nowrap; }
   .hints b { color: var(--on-background); }
   @media (max-width: 720px) { .hints { display: none; } }
@@ -62,6 +73,32 @@
   var cells = {};                             // position in the list -> its element, for the rows on screen
   var $ = function (id) { return document.getElementById(id); };
   var scroll = $("scroll"), wall = $("wall");
+
+  // Pictures for what words would say (paths from Material Icons, Apache 2.0).
+  var ICONS = {
+    heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+    star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+    clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+    here: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17 15.18 9l1.41 1.41L10 17z",
+    away: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z",
+    genre: "M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z"
+  };
+  function icon(name, color) { return '<svg class="i ' + (color || "") + '" viewBox="0 0 24 24"><path d="' + ICONS[name] + '"/></svg>'; }
+  /** Fills [el] with facts: plain text, or [picture, text, color]. Empty ones are left out. */
+  function put(el, parts) {
+    el.innerHTML = "";
+    parts.forEach(function (p) {
+      if (!p) return;
+      var s = el.appendChild(document.createElement("span"));
+      s.className = "fact";
+      if (typeof p === "string") s.textContent = p;
+      else { s.innerHTML = icon(p[0], p[2]); if (p[1]) s.appendChild(document.createTextNode(p[1])); }
+    });
+  }
+  function title(el, g) { el.textContent = g.title; if (g.favorite) el.insertAdjacentHTML("afterbegin", icon("heart", "heart") + " "); }
+  function played(minutes) { var h = Math.floor(minutes / 60), min = minutes % 60; return (h ? h + " h " : "") + (min || !h ? min + " min" : ""); }
+  function stored(g) { return [g.onDevice ? "here" : "away", "", g.onDevice ? "here" : ""]; }
+
 
   // ---------------------------------------------------------------- What's on the wall
 
@@ -135,6 +172,8 @@
     img.onerror = function () { img.remove(); };
     img.src = m.games.art(g.id, "box", Math.round(cellW * 2));
     el.appendChild(title); el.appendChild(img);
+    if (g.favorite) el.insertAdjacentHTML("beforeend", '<i class="tag l">' + icon("heart", "heart") + "</i>");
+    if (!g.onDevice) el.insertAdjacentHTML("beforeend", '<i class="tag r">' + icon("away") + "</i>");
     wall.appendChild(el);
     return el;
   }
@@ -164,11 +203,12 @@
 
   function describe() {
     var g = list[index];
-    $("name").textContent = g ? (g.favorite ? "♥ " : "") + g.title : "";
-    if (!g) { $("meta").textContent = ""; return; }
-    var h = Math.floor(g.playTimeMinutes / 60), min = g.playTimeMinutes % 60;
-    var played = g.playTimeMinutes ? "Played " + (h ? h + " h " : "") + min + " min" : "Not played yet";
-    $("meta").textContent = [g.systemName, played, g.onDevice ? "" : "Not on this device", (index + 1) + " of " + list.length].filter(Boolean).join(" · ");
+    $("name").textContent = "";
+    $("meta").innerHTML = "";
+    if (!g) return;
+    title($("name"), g);
+    put($("meta"), [stored(g), g.systemName, g.playTimeMinutes ? ["clock", played(g.playTimeMinutes)] : null,
+      g.rating ? ["star", g.rating.toFixed(1), "star"] : null, (index + 1) + " of " + list.length]);
   }
 
   // ---------------------------------------------------------------- Buttons and touch
@@ -191,7 +231,8 @@
       if (!g) return;
       g.favorite = !g.favorite;
       m.games.favorite(g.id, g.favorite);
-      if (tabs[tab].id === "favorites") show(g.id); else describe();
+      if (tabs[tab].id === "favorites") show(g.id);
+      else { if (cells[index]) { cells[index].remove(); delete cells[index]; } draw(); describe(); }   // its cover gains or loses the heart
     }
     else if (b === "select") m.bigPicture.search();
     else if (b === "b") {

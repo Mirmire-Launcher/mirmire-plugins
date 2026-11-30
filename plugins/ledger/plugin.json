@@ -1,0 +1,12 @@
+{
+  "id": "ledger",
+  "name": "Ledger",
+  "author": "Mirmire",
+  "version": 1,
+  "description": "A Big Picture made of text: your consoles and games as large plain rows, with dotted leaders running to a count or your play time, and one cover with the facts for the game you're on. Almost no pictures, so it stays quick on any device. Reads only your library, and nothing leaves your device.",
+  "kind": "bigpicture",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "permissions": ["library"],
+  "api": 4
+}
