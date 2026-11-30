@@ -7,7 +7,12 @@
   html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
   body { display: flex; align-items: center; gap: 6vw; padding: 0 7vw; box-sizing: border-box;
          font-family: system-ui, sans-serif; color: var(--on-surface); }
-  .mark { flex: none; height: 46vh; aspect-ratio: 1; border-radius: 26%; object-fit: cover; }
+  .markwrap { position: relative; flex: none; height: 46vh; aspect-ratio: 1; }
+  .mark { width: 100%; height: 100%; border-radius: 26%; object-fit: cover; display: block; }
+  .badge { position: absolute; top: -6%; right: -10%; min-width: 1.5em; height: 1.5em; padding: 0 .35em; box-sizing: border-box;
+           border-radius: 1em; background: var(--error); color: #fff; font-weight: 800; font-size: min(11vh, 5vw);
+           display: none; align-items: center; justify-content: center; box-shadow: 0 0 0 .15em var(--surface); }
+  body.has-updates .badge { display: flex; }
   .text { min-width: 0; }
   .name { font-weight: 700; font-size: min(15vh, 7.5vw); line-height: 1.15; }
   .sub, .hint { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -15,28 +20,74 @@
   .hint { color: var(--primary); font-size: min(9vh, 4.5vw); font-weight: 600; margin-top: 5vh; }
   /* small (1×1) and medium (2×2): stack, since there's no room beside the mark */
   body.small, body.medium { flex-direction: column; justify-content: center; text-align: center; gap: 5vh; padding: 0 6vw; }
-  body.small .mark { height: 38vh; }
+  body.small .markwrap { height: 38vh; }
   body.small .name { font-size: 13vw; }
   body.small .sub { display: none; }
   body.small .hint { font-size: 9vw; margin-top: 2vh; }
-  body.medium .mark { height: 34vh; }
+  body.medium .markwrap { height: 34vh; }
   body.medium .name { font-size: 9vw; }
   body.medium .sub { font-size: 5.5vw; }
   body.medium .hint { font-size: 5vw; }
 </style>
 </head>
 <body>
-  <img class="mark" src="icon.png" alt="">
+  <div class="markwrap"><img class="mark" src="icon.png" alt=""><div class="badge" id="badge"></div></div>
   <div class="text">
     <div class="name">EmuHub</div>
-    <div class="sub">Android emulator catalog</div>
-    <div class="hint">Select to browse</div>
+    <div class="sub" id="sub">Android emulator catalog</div>
+    <div class="hint" id="hint">Select to browse</div>
   </div>
 <script>
-  document.body.classList.add(mirmire.size);
-  function browse() { mirmire.openSite("https://getemuhub.app/"); }
-  window.addEventListener("mirmire:select", browse);
-  document.addEventListener("click", browse);
+"use strict";
+let updates = [];
+
+// Newer Mirmire versions tell the plugin which of your emulators have a newer version ("emulators" permission).
+// Older ones don't have mirmire.emulators: the widget is then just the catalog, as before.
+function read() {
+  try { return (mirmire.emulators && mirmire.emulators.updates()) || []; } catch (e) { return []; }
+}
+
+function seen() { try { return JSON.parse(mirmire.storage.get("seen") || "[]"); } catch (e) { return []; } }
+
+function render() {
+  updates = read();
+  const size = mirmire.size;
+  document.body.className = size + (updates.length ? " has-updates" : "");
+  document.getElementById("badge").textContent = updates.length;
+  const sub = document.getElementById("sub"), hint = document.getElementById("hint");
+  if (!updates.length) {
+    sub.textContent = "Android emulator catalog";
+    hint.textContent = "Select to browse";
+  } else if (updates.length === 1) {
+    const u = updates[0];
+    sub.textContent = u.name + " " + u.latest + " is out";
+    hint.textContent = size === "small" ? "Update" : "Select to see it";
+  } else {
+    sub.textContent = updates.map((u) => u.name).join(", ");
+    hint.textContent = size === "small" ? updates.length + " updates" : updates.length + " emulator updates · select";
+  }
+  // A bubble the first time each new version shows up; once it's been said, the badge is enough.
+  const known = seen();
+  const fresh = updates.filter((u) => !known.includes(u.package + "@" + u.latest));
+  if (fresh.length) {
+    mirmire.bubble(fresh.length === 1 ? fresh[0].name + " " + fresh[0].latest + " is out" : fresh.length + " emulator updates are out", { ms: 5000 });
+    // Keep only what's still current, so the list doesn't grow.
+    mirmire.storage.set("seen", JSON.stringify(updates.map((u) => u.package + "@" + u.latest)));
+  }
+}
+
+function select() {
+  if (updates.length === 1) mirmire.openSite(updates[0].page);
+  else if (updates.length > 1) mirmire.openPage("updates.html");
+  else mirmire.openSite("https://getemuhub.app/");
+}
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) render(); });
+render();
+// Mirmire works the list out again each time Home shows; a few seconds in, look again for what it found.
+setTimeout(render, 4000);
+setInterval(render, 10 * 60000);
 </script>
 </body>
 </html>

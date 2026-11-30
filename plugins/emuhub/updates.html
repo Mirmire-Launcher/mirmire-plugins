@@ -1,0 +1,50 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 760px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #ffd18a); margin: 18px 0 10px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; }
+  button { font: inherit; width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer;
+           color: var(--on-surface, #fff); background: var(--surface-variant, #333); border: 2px solid transparent;
+           border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; outline: none; }
+  button:focus { border-color: var(--primary, #ffd18a); }
+  img { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; flex: none; background: var(--surface, #222); }
+  .t { flex: 1; min-width: 0; }
+  .t b { display: block; font-size: 16px; }
+  .t span { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  .go { color: var(--primary, #ffd18a); font-weight: 700; font-size: 14px; flex: none; }
+</style>
+</head>
+<body>
+  <h2>Emulator updates</h2>
+  <div id="list"></div>
+  <p>Versions from EmuHub (getemuhub.app). Each opens the emulator's page there, with its download. Mirmire can also install them for you: Settings › Emulators.</p>
+<script>
+"use strict";
+function esc(s) { return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]); }
+let updates = [];
+try { updates = (mirmire.emulators && mirmire.emulators.updates()) || []; } catch (e) {}
+const list = document.getElementById("list");
+list.innerHTML = updates.length ? updates.map((u, i) =>
+  '<button data-i="' + i + '">' + (u.icon && !/\.svg(\?|$)/i.test(u.icon) ? '<img src="' + esc(u.icon) + '" alt="">' : '<img src="icon.png" alt="">') +
+  '<span class="t"><b>' + esc(u.name) + " " + esc(u.latest) + "</b><span>You have " + esc(u.installed) + '</span></span><span class="go">Open</span></button>').join("")
+  : "<p>Every emulator you have is up to date.</p>";
+list.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) mirmire.openSite(updates[Number(b.dataset.i)].page); });
+// A controller's arrows move between the rows.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const all = [...document.querySelectorAll("button")];
+  const i = all.indexOf(document.activeElement);
+  const next = all[Math.max(0, Math.min(all.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+  if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: "nearest" }); }
+});
+const first = document.querySelector("button");
+if (first) first.focus();
+</script>
+</body>
+</html>

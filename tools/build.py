@@ -17,14 +17,16 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGINS = ROOT / "plugins"
 DIST = ROOT / "dist"
 
-API = 2                       # the newest window.mirmire API a released Mirmire offers
+API = 4                       # the newest window.mirmire API a released Mirmire offers
 MAX_BYTES = 20 * 1024 * 1024  # Mirmire refuses bigger plugins
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 HOST = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 ICON = re.compile(r"^[A-Za-z0-9_./-]{1,80}\.(png|jpe?g|webp)$", re.I)
 SIZES = {"small", "wide", "medium", "large"}
-PERMISSIONS = {"internet", "library", "achievements", "ai"}
-KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon"}
+PERMISSIONS = {"internet", "library", "achievements", "ai", "emulators"}
+KINDS = {"widget", "bigpicture"}  # a widget for the Home page (the default), or a whole Big Picture
+BIG_PICTURE_API = 4               # the first window.mirmire with Big Picture plugins
+KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind"}
 # Files a plugin's pages can use; anything else (apps, archives, scripts for a computer) doesn't belong in one.
 EXTENSIONS = {"html", "htm", "js", "mjs", "css", "json", "svg", "png", "jpg", "jpeg", "gif", "webp",
               "woff2", "ttf", "otf", "mp3", "ogg", "wav", "md", "txt"}
@@ -80,6 +82,15 @@ def check(folder: Path):
             problems.append(f'"{key}" must be a whole number, 1 or more')
     if isinstance(m.get("api", 1), int) and m.get("api", 1) > API:
         problems.append(f'"api" is {m["api"]}, but Mirmire offers {API}')
+    kind = m.get("kind", "widget")
+    if kind not in KINDS:
+        problems.append(f'"kind" must be one of {", ".join(sorted(KINDS))}')
+    elif kind == "bigpicture":
+        # An older Mirmire would take it for a widget; "api" makes it say the plugin needs a newer Mirmire instead.
+        if isinstance(m.get("api", 1), int) and m.get("api", 1) < BIG_PICTURE_API:
+            problems.append(f'a Big Picture needs "api": {BIG_PICTURE_API} or more')
+        if "sizes" in m or "defaultSize" in m:
+            problems.append('"sizes" and "defaultSize" are for widgets; a Big Picture fills the screen')
     sizes = names("sizes", SIZES) if "sizes" in m else ["wide"]
     if not sizes:
         problems.append('"sizes" needs at least one size')
@@ -161,7 +172,7 @@ def main():
         entries.append({
             "id": m["id"], "name": m["name"], "author": m["author"], "version": m.get("version", 1),
             "description": m["description"], "permissions": m.get("permissions", []), "sites": m.get("sites", []),
-            "api": m.get("api", 1), "icon": icon, "zip": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+            "api": m.get("api", 1), "kind": m.get("kind", "widget"), "icon": icon, "zip": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
         })
     if failed:
         sys.exit(1)
