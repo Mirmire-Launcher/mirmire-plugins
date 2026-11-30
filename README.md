@@ -47,11 +47,19 @@ A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain
 
 A Big Picture made of one thing: a wall of your covers. **L1** and **R1** step through the lists along the top (all games, recent, favorites, then each console), the D-pad moves, **L2** and **R2** jump four rows, **A** plays, **Y** opens the game's page, **X** marks a favorite and **Select** searches. **B** goes back to the top, then to All games. By touch, tap a cover to select it and again to play, and **☰ Menu** for Mirmire's menu. Games that aren't on the device yet are dimmed. It reads only your library, asks Mirmire for the covers (so it needs no internet permission), and nothing leaves your device.
 
+| **All games** | **One console** |
+|---|---|
+| ![Game Wall: a wall of covers with Bubble Bobble selected](screenshots/game-wall-all-games.jpg) | ![Game Wall on the Mega Drive / Genesis tab](screenshots/game-wall-console.jpg) |
+
 It's also the example to start from when you make a Big Picture of your own: one file, [plugins/game-wall/index.html](plugins/game-wall/index.html), with comments.
 
 ### Crossbar
 
 A Big Picture in the style of the console menus of the 2000s. Your categories run along a bar: Mirmire's own places (Search, Settings, Quick settings, Exit Big Picture), Recent, Favorites, All games, then each console with the icon from your theme. The selected one's games run down a column that crosses the bar, the one you're on just under it. Behind it all a wave drifts slowly, in your theme's main color. **Left** and **Right** move along the bar (**L2** and **R2** five at a time), **Up** and **Down** move through the games (**L1** and **R1** ten at a time), **A** plays, **Y** opens the game's page, **X** marks a favorite, and **B** goes back to the top of the column.
+
+| **All games** | **One console** |
+|---|---|
+| ![Crossbar on All games: the bar of categories, a column of games, the weather and the clock](screenshots/crossbar-all-games.jpg) | ![Crossbar on the Mega Drive / Genesis column, with the selected game's rating, year, genre, players and achievements](screenshots/crossbar-console.jpg) |
 
 - **The selected game** shows what Mirmire knows about it as small pictures: a cloud with a tick when it's on the device (an arrow when it's still to download), the time you've played, its rating, year, genre, players and achievements. A name or line too long for the screen slides along once you've stayed on the game for five seconds.
 - **Weather** sits in the top left corner once you choose a city: **Mirmire › Weather** on the bar, or tap the corner. It's from [Open-Meteo](https://open-meteo.com/), and only that city is sent to it. The clock is in the top right.
