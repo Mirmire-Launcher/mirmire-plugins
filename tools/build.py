@@ -26,7 +26,7 @@ SIZES = {"small", "wide", "medium", "large"}
 PERMISSIONS = {"internet", "library", "achievements", "ai", "emulators", "system"}
 KINDS = {"widget", "bigpicture"}  # a widget for the Home page (the default), or a whole Big Picture
 BIG_PICTURE_API = 4               # the first window.mirmire with Big Picture plugins
-KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind", "sounds", "music", "edgeToEdge"}
+KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind", "sounds", "music", "edgeToEdge", "category"}
 # A Big Picture's own menu sounds, named as a theme names them; any it leaves out stay the player's theme's.
 SOUNDS = {"move", "select", "back", "tab", "menu", "favorite", "launch", "edge"}
 AUDIO = re.compile(r"^[A-Za-z0-9_./-]{1,80}\.(wav|ogg|mp3)$", re.I)
@@ -94,6 +94,12 @@ def check(folder: Path):
             problems.append(f'a Big Picture needs "api": {BIG_PICTURE_API} or more')
         if "sizes" in m or "defaultSize" in m:
             problems.append('"sizes" and "defaultSize" are for widgets; a Big Picture fills the screen')
+    # The heading Mirmire lists a widget under in Settings › Plugins; a Big Picture is always under Big Picture.
+    if "category" in m:
+        if kind == "bigpicture":
+            problems.append('"category" is for widgets; a Big Picture is listed under Big Picture')
+        else:
+            text("category", limit=30)
     sizes = names("sizes", SIZES) if "sizes" in m else ["wide"]
     if not sizes:
         problems.append('"sizes" needs at least one size')
@@ -195,7 +201,7 @@ def main():
         entries.append({
             "id": m["id"], "name": m["name"], "author": m["author"], "version": m.get("version", 1),
             "description": m["description"], "permissions": m.get("permissions", []), "sites": m.get("sites", []),
-            "api": m.get("api", 1), "kind": m.get("kind", "widget"), "icon": icon, "zip": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
+            "api": m.get("api", 1), "kind": m.get("kind", "widget"), "category": m.get("category"), "icon": icon, "zip": target.name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest(),
         })
     if failed:
         sys.exit(1)

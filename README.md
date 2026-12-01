@@ -16,7 +16,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
-**Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page.
+**Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
 
 ### EmuHub catalog
 
@@ -120,7 +120,7 @@ A plugin is a folder with a `plugin.json` and a small web page: a widget, or wit
    ```
 
    The ZIP is `dist/<your-plugin-id>.zip`.
-5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add a row to the table above, with its category: **Big Picture** for a Big Picture, or for a widget one of the categories already there (or a new one, if none fits). A screenshot of the widget or Big Picture in `screenshots/` is welcome.
+5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add a row to the table above, with its category: **Big Picture** for a Big Picture, or for a widget the `category` in its `plugin.json`, which is one of the categories already there (or a new one, if none fits). A screenshot of the widget or Big Picture in `screenshots/` is welcome.
 
 When the pull request is merged, the plugin appears in Mirmire within a few minutes. To update it, change its files, raise `version` in `plugin.json`, and open another pull request. Players who have it see **Update**.
 
@@ -157,6 +157,7 @@ These go with the fields in [Make plugins](https://github.com/Mirmire-Launcher/m
 | `sites` | Host names the plugin may open inside Mirmire, such as `["example.com"]`. Needs the `internet` permission. |
 | `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
 | `kind` | `"widget"` (the default) or `"bigpicture"`. |
+| `category` | For a widget: the heading Mirmire lists it under, 30 characters at most, such as `"Emulators"` or `"Play stats"`. Use one from the table above if it fits. A Big Picture has none: it is listed under Big Picture. |
 
 ## How it works
 
