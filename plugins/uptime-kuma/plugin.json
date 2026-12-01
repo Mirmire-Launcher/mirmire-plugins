@@ -1,0 +1,15 @@
+{
+  "id": "uptime-kuma",
+  "name": "Uptime Kuma",
+  "author": "Mirmire · for Uptime Kuma",
+  "version": 1,
+  "category": "Home server",
+  "description": "Your Uptime Kuma on the Home page, with Uptime Kuma's logo: what's up and what's down, each monitor's last checks as bars, its uptime today and this month, its response time and how long its certificate has left. It updates live as each check happens. It only reads, and talks only to your Uptime Kuma. Unofficial.",
+  "entry": "index.html",
+  "settings": "settings.html",
+  "icon": "icon.png",
+  "sizes": ["small", "wide", "medium", "large", "tall", "full"],
+  "defaultSize": "large",
+  "permissions": ["internet"],
+  "api": 7
+}

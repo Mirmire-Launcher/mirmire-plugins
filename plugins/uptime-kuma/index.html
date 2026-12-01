@@ -1,0 +1,195 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .6em;
+         padding: .95em 1.1em; font-size: min(5.6vh, 4.2vw); }
+  body.wide { font-size: min(11vh, 3.1vw); flex-direction: row; align-items: center; gap: 1em; }
+  body.small { font-size: min(12vh, 8vw); align-items: center; justify-content: center; gap: .25em; text-align: center; }
+  body.large { font-size: min(5.6vh, 2.2vw); }
+  * { box-sizing: border-box; }
+
+  /* Uptime Kuma's colors for a check: green up, red down, amber pending, blue maintenance. */
+  :root { --k-up: #5cdd8b; --k-down: #dc3545; --k-pending: #f8a306; --k-maint: #1747f5; --k-off: color-mix(in srgb, var(--on-surface-variant) 45%, transparent); }
+
+  .logo { flex: none; width: 2.1em; height: 2.1em; display: block; }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .head { display: flex; align-items: center; gap: .6em; flex: none; min-width: 0; }
+  .title { min-width: 0; flex: 1; line-height: 1.15; }
+  .title b { display: block; font-size: 1.12em; font-weight: 800; }
+  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+          color: var(--k-up); background: color-mix(in srgb, var(--k-up) 16%, transparent); white-space: nowrap; }
+  .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
+  .pill.off { color: var(--k-down); background: color-mix(in srgb, var(--k-down) 18%, transparent); }
+  .pill.wait { color: var(--on-surface-variant); background: var(--surface-variant); }
+  .pill.wait::before { box-shadow: none; }
+
+  /* The counts: how many are up, down, pending and paused. */
+  .counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: .45em; flex: none; }
+  .ct { display: flex; align-items: center; gap: .5em; padding: .35em .6em; border-radius: .7em; background: color-mix(in srgb, var(--surface-variant) 75%, transparent); min-width: 0; }
+  .ct i { flex: none; width: .7em; height: .7em; border-radius: 50%; background: var(--c); }
+  .ct b { display: block; font-size: 1em; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .ct span { display: block; font-size: .58em; color: var(--on-surface-variant); white-space: nowrap; }
+  .ct.hot { background: color-mix(in srgb, var(--k-down) 20%, transparent); }
+
+  /* One row a monitor: a dot, its name, its last checks as bars, and its uptime today. */
+  .list { flex: 1; min-height: 0; display: grid; gap: .35em; align-content: start; overflow: hidden; }
+  body.large .list { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .8em; }
+  .m { display: flex; align-items: center; gap: .55em; min-width: 0; height: 2.05em; padding: 0 .6em; border-radius: .6em;
+       background: color-mix(in srgb, var(--surface-variant) 60%, transparent); }
+  .m.down { background: color-mix(in srgb, var(--k-down) 16%, transparent); }
+  .dot { flex: none; width: .65em; height: .65em; border-radius: 50%; background: var(--k-off); }
+  .dot.up { background: var(--k-up); box-shadow: 0 0 .45em color-mix(in srgb, var(--k-up) 70%, transparent); }
+  .dot.down { background: var(--k-down); box-shadow: 0 0 .45em var(--k-down); }
+  .dot.pending { background: var(--k-pending); }
+  .dot.maintenance { background: var(--k-maint); }
+  .m .n { flex: 1; min-width: 0; font-size: .74em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m .n small { font-weight: 500; color: var(--on-surface-variant); margin-left: .45em; }
+  .m .pc { flex: none; width: 3.4em; text-align: right; font-size: .66em; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .m .ms { flex: none; width: 4.2em; text-align: right; white-space: nowrap; font-size: .6em; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+  .beats { flex: none; display: flex; gap: .12em; height: 1.05em; align-items: stretch; }
+  .beats i { width: .26em; border-radius: .13em; background: var(--k-off); opacity: .5; }
+  .beats i.s0 { background: var(--k-down); opacity: 1; }
+  .beats i.s1 { background: var(--k-up); opacity: 1; }
+  .beats i.s2 { background: var(--k-pending); opacity: 1; }
+  .beats i.s3 { background: var(--k-maint); opacity: 1; }
+  .beats i.e { opacity: .25; }
+  .m.paused .beats { opacity: .4; }
+  .m.paused .n { color: var(--on-surface-variant); }
+
+  body.wide .logo { width: 3em; height: 3em; }
+  body.wide .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .45em; }
+  body.wide .counts { gap: .35em; }
+  body.wide .downs { font-size: .62em; color: var(--on-surface-variant); }
+  body.wide .downs b { color: var(--k-down); }
+
+  body.small .logo { width: 2.3em; height: 2.3em; }
+  body.small .big { font-weight: 800; font-size: 1.15em; line-height: 1.1; }
+  body.small .big.bad { color: var(--k-down); }
+  body.small .line { font-size: .64em; color: var(--on-surface-variant); font-weight: 600; }
+
+  .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
+  .setup .logo { width: 3em; height: 3em; }
+  .setup b { font-size: 1.15em; }
+  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .empty { font-size: .8em; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<script>
+// Tall and Full, the sizes that take every row of a page of widgets: drawn as Medium and Large, with the rows below
+// them to fill. Lengths written against the height (vh) stay what they are at the usual two rows. mirmire.realSize
+// keeps the size the player chose, and mirmire.rows says how many rows there are.
+(function () {
+  var real = mirmire.size, rows = mirmire.rows || 2;
+  if (real !== "tall" && real !== "full") return;
+  mirmire.realSize = real;
+  mirmire.size = real === "tall" ? "medium" : "large";
+  document.documentElement.classList.add(real);
+  if (rows > 2) document.querySelectorAll("style").forEach(function (s) {
+    s.textContent = s.textContent.replace(/(\d*\.?\d+)vh\b/g, function (m, n) { return +(n * 2 / rows).toFixed(3) + "vh"; });
+  });
+})();
+</script>
+<script src="kuma.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = KUMA.esc;
+let data = KUMA.cached(), live = false, problem = "", stop = null;
+
+function logo() { return '<img class="logo" src="logo.svg" alt="">'; }
+
+function pill() {
+  if (problem) return '<div class="pill off">' + esc(problem) + "</div>";
+  if (!data || !live) return '<div class="pill wait">Checking</div>';
+  const down = data.counts.down;
+  return down ? '<div class="pill off">' + down + " down</div>" : '<div class="pill">All up</div>';
+}
+function head(withLogo) {
+  const where = [KUMA.host(KUMA.settings().server), data && data.version ? "v" + data.version : ""].filter(Boolean).join(" · ");
+  return '<div class="head">' + (withLogo === false ? "" : logo()) + '<div class="title"><b>Uptime Kuma</b><span class="one">' + esc(where) + "</span></div>" + pill() + "</div>";
+}
+function counts() {
+  const c = (data && data.counts) || {};
+  const one = (n, label, color, hot) => '<div class="ct' + (hot && n ? " hot" : "") + '" style="--c:' + color + '"><i></i><div><b>' + (n || 0) + "</b><span>" + label + "</span></div></div>";
+  return '<div class="counts">' + one(c.up, "Up", "var(--k-up)") + one(c.down, "Down", "var(--k-down)", true) +
+    one((c.pending || 0) + (c.maintenance || 0), c.maintenance && !c.pending ? "Maintenance" : "Pending", "var(--k-pending)") + one(c.paused, "Paused", "var(--k-off)") + "</div>";
+}
+function row(m, n, withPing) {
+  const why = m.status === "down" && m.since ? "<small>" + KUMA.forHow(m.since) + "</small>" : m.status === "paused" ? "<small>Paused</small>" : "";
+  return '<div class="m ' + m.status + '"><i class="dot ' + m.status + '"></i><div class="n">' + esc(m.name) + why + "</div>" + KUMA.bars(m.beats, n) +
+    (withPing ? '<div class="ms">' + (m.status === "up" ? KUMA.ms(m.ping) : "") + "</div>" : "") + '<div class="pc">' + KUMA.pct(m.up24) + "</div></div>";
+}
+
+function render() {
+  const S = KUMA.settings();
+  document.body.className = size;
+  const list = ((data && data.monitors) || []).filter((m) => !m.group);
+  let html;
+  if (!S.server) {
+    html = size === "small" ? logo() + '<div class="line">Connect</div>'
+      : '<div class="setup">' + logo() + "<div><b>Uptime Kuma</b><p>Select to connect your Uptime Kuma and see what's up and what's down.</p></div></div>";
+  } else if (size === "small") {
+    const down = data ? data.counts.down : 0;
+    html = logo() + (problem && !data ? '<div class="line">' + esc(problem) + "</div>"
+      : '<div class="big' + (down ? " bad" : "") + '">' + (!data ? "…" : down ? down + " down" : "All up") + '</div><div class="line">' + list.length + " monitors</div>");
+  } else if (size === "wide") {
+    const downs = list.filter((m) => m.status === "down");
+    html = logo() + '<div class="col">' + head(false) + counts() +
+      (downs.length ? '<div class="downs one">Down: <b>' + downs.map((m) => esc(m.name)).join("</b>, <b>") + "</b></div>" : "") + "</div>";
+  } else {
+    const large = size === "large";
+    html = head() + (large ? counts() : "") + (list.length ? '<div class="list">' + list.map((m) => row(m, large ? 16 : 12, large)).join("") + "</div>"
+      : '<div class="empty">' + (problem ? "Can't reach Uptime Kuma." : data ? "No monitors yet." : "Loading…") + "</div>");
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+  fit();
+}
+/**
+ * The rows share the card's height: as many as fit whole (the list starts with what's down, so the healthiest are
+ * left out first), each a little taller when there's room, up to half again.
+ */
+function fit() {
+  const box = document.querySelector(".list");
+  if (!box) return;
+  const rows = [...box.querySelectorAll(".m")];
+  if (!rows.length) return;
+  const cols = size === "large" ? 2 : 1, gap = parseFloat(getComputedStyle(box).rowGap) || 0;
+  const h = rows[0].getBoundingClientRect().height, space = box.clientHeight;
+  const fits = Math.max(1, Math.floor((space + gap) / (h + gap)));
+  rows.slice(fits * cols).forEach((r) => r.remove());
+  const used = Math.min(fits, Math.ceil(rows.length / cols));
+  const each = Math.min(h * 1.5, (space - gap * (used - 1)) / used);
+  box.querySelectorAll(".m").forEach((r) => { r.style.height = each + "px"; });
+}
+
+function start() {
+  if (stop || !KUMA.settings().server) return;
+  stop = KUMA.watch((snap, p) => {
+    if (snap) { data = snap; live = true; problem = ""; } else problem = p;
+    render();
+  });
+}
+function pause() { if (stop) { stop(); stop = null; live = false; } }
+
+function select() { if (KUMA.settings().server) mirmire.openPage("page.html"); else mirmire.openSettings(); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+// One connection while Home is on screen; none while it isn't.
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); else { render(); start(); } });
+window.addEventListener("resize", render);
+// "5 min" next to a monitor that's down moves on even when nothing else does.
+setInterval(() => { if (!document.hidden) render(); }, 60000);
+
+render();
+if (!document.hidden) start();
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  :root { --k-up: #5cdd8b; --k-down: #dc3545; --k-pending: #f8a306; --k-maint: #1747f5; --k-off: color-mix(in srgb, var(--on-surface-variant, #bbb) 45%, transparent); }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; flex-wrap: wrap; }
+  header img { width: 52px; height: 52px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 20px 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+
+  .counts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+  @media (max-width: 700px) { .counts { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .ct { background: var(--surface, #222); border-radius: 16px; padding: 12px 16px; border-left: 5px solid var(--c); }
+  .ct b { display: block; font-size: 28px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .ct span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 10px; }
+  @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } }
+  .mon { background: var(--surface, #222); border-radius: 16px; padding: 12px 16px; min-width: 0; }
+  .mon.down { background: color-mix(in srgb, var(--k-down) 14%, var(--surface, #222)); }
+  .top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .dot { flex: none; width: 12px; height: 12px; border-radius: 50%; background: var(--k-off); }
+  .dot.up { background: var(--k-up); box-shadow: 0 0 8px color-mix(in srgb, var(--k-up) 70%, transparent); }
+  .dot.down { background: var(--k-down); box-shadow: 0 0 8px var(--k-down); }
+  .dot.pending { background: var(--k-pending); }
+  .dot.maintenance { background: var(--k-maint); }
+  .top .n { flex: 1; min-width: 0; }
+  .top b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top span { display: block; font-size: 12px; color: var(--on-surface-variant, #bbb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .badge { flex: none; font-size: 12px; font-weight: 800; padding: 4px 10px; border-radius: 20px; color: #10131a; background: var(--k-off); }
+  .badge.up { background: var(--k-up); }
+  .badge.down { background: var(--k-down); color: #fff; }
+  .badge.pending { background: var(--k-pending); }
+  .badge.maintenance { background: var(--k-maint); color: #fff; }
+  .beats { display: flex; gap: 3px; height: 26px; margin: 10px 0 8px; }
+  .beats i { flex: 1; max-width: 9px; border-radius: 3px; background: var(--k-off); opacity: .5; }
+  .beats i.s0 { background: var(--k-down); opacity: 1; }
+  .beats i.s1 { background: var(--k-up); opacity: 1; }
+  .beats i.s2 { background: var(--k-pending); opacity: 1; }
+  .beats i.s3 { background: var(--k-maint); opacity: 1; }
+  .beats i.e { opacity: .2; }
+  .stats { display: flex; gap: 18px; flex-wrap: wrap; font-size: 12px; color: var(--on-surface-variant, #bbb); }
+  .stats b { display: block; font-size: 15px; color: var(--on-surface, #fff); font-variant-numeric: tabular-nums; }
+  .stats .bad b { color: var(--k-down); }
+  .stats .warn b { color: var(--k-pending); }
+  .last { margin-top: 8px; font-size: 12px; color: var(--on-surface-variant, #bbb); overflow-wrap: anywhere; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="logo.svg" alt="">
+    <div><h1>Uptime Kuma</h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div id="content"></div>
+<script src="kuma.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = KUMA.esc;
+let data = KUMA.cached(), live = false, problem = "", stop = null;
+
+function stat(label, value, cls) { return '<div class="' + (cls || "") + '"><b>' + value + "</b>" + label + "</div>"; }
+
+function card(m) {
+  const cert = m.cert ? (m.cert.valid ? m.cert.days + " days" : "Not valid") : null;
+  const status = m.status === "down" && m.since ? "Down for " + KUMA.forHow(m.since) : KUMA.LABEL[m.status];
+  return '<div class="mon ' + m.status + '"><div class="top"><i class="dot ' + m.status + '"></i><div class="n"><b>' + esc(m.name) + "</b><span>" +
+    esc([KUMA.type(m.type), m.target].filter(Boolean).join(" · ")) + '</span></div><div class="badge ' + m.status + '">' + esc(status) + "</div></div>" +
+    KUMA.bars(m.beats, 40) + '<div class="stats">' + stat("Response", m.status === "up" ? KUMA.ms(m.ping) : "–") + stat("Average", KUMA.ms(m.avg)) +
+    stat("24 hours", KUMA.pct(m.up24), m.up24 != null && m.up24 < 0.95 ? "bad" : "") + stat("30 days", KUMA.pct(m.up30), m.up30 != null && m.up30 < 0.95 ? "bad" : "") +
+    (cert ? stat("Certificate", cert, !m.cert.valid || m.cert.days < 7 ? "bad" : m.cert.days < 21 ? "warn" : "") : "") + "</div>" +
+    (m.msg && m.status !== "paused" ? '<div class="last">' + esc(m.msg) + (m.last ? " · " + KUMA.ago(m.last) : "") + "</div>" : "") + "</div>";
+}
+
+function render() {
+  const S = KUMA.settings();
+  $("state").textContent = problem ? problem + (data ? " · updated " + KUMA.ago(data.at) : "")
+    : [KUMA.host(S.server), data && data.version ? "Uptime Kuma " + data.version : "", live ? "live" : ""].filter(Boolean).join(" · ");
+  if (!data) { $("content").innerHTML = '<p class="msg">' + (problem ? "Can't reach Uptime Kuma." : "Loading…") + "</p>"; return; }
+  const c = data.counts, list = data.monitors.filter((m) => !m.group), groups = data.monitors.filter((m) => m.group);
+  const ct = (n, label, color) => '<div class="ct" style="--c:' + color + '"><b>' + n + "</b><span>" + label + "</span></div>";
+  let html = '<div class="counts">' + ct(c.up, "Up", "var(--k-up)") + ct(c.down, "Down", "var(--k-down)") + ct(c.pending, "Pending", "var(--k-pending)") +
+    ct(c.maintenance, "Maintenance", "var(--k-maint)") + ct(c.paused, "Paused", "var(--k-off)") + "</div>";
+  html += "<h2>Monitors · " + list.length + "</h2>" + (list.length ? '<div class="grid">' + list.map(card).join("") + "</div>" : '<p class="msg">No monitors yet: add them in Uptime Kuma.</p>');
+  if (groups.length) html += "<h2>Groups · " + groups.length + '</h2><div class="grid">' + groups.map(card).join("") + "</div>";
+  $("content").innerHTML = html;
+}
+
+function start() {
+  if (stop) return;
+  stop = KUMA.watch((snap, p) => { if (snap) { data = snap; live = true; problem = ""; } else problem = p; render(); });
+}
+function pause() { if (stop) { stop(); stop = null; live = false; } }
+
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); window.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * innerHeight * 0.6, behavior: "smooth" }); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); $("options").focus(); }
+  if (e.key === "ArrowRight") { e.preventDefault(); $("close").focus(); }
+});
+document.addEventListener("visibilitychange", () => { if (document.hidden) pause(); else start(); });
+setInterval(() => { if (!document.hidden) render(); }, 30000);
+
+render();
+start();
+$("close").focus();
+</script>
+</body>
+</html>

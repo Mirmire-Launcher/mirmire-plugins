@@ -15,6 +15,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#nas" title="NAS"><img src="plugins/nas/icon.png" width="64" height="64" alt="NAS"></a>
   <a href="#tailscale" title="Tailscale"><img src="plugins/tailscale/icon.png" width="64" height="64" alt="Tailscale"></a>
   <a href="#openwrt" title="OpenWrt"><img src="plugins/openwrt/icon.png" width="64" height="64" alt="OpenWrt"></a>
+  <a href="#uptime-kuma" title="Uptime Kuma"><img src="plugins/uptime-kuma/icon.png" width="64" height="64" alt="Uptime Kuma"></a>
   <a href="#play-calendar" title="Play Calendar"><img src="plugins/play-calendar/icon.png" width="64" height="64" alt="Play Calendar"></a>
   <a href="#speedrun-clock" title="Speedrun clock"><img src="plugins/speedrun-clock/icon.png" width="64" height="64" alt="Speedrun clock"></a>
   <a href="#steam" title="Steam"><img src="plugins/steam/icon.png" width="64" height="64" alt="Steam"></a>
@@ -23,7 +24,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#sky-clock" title="Sky Clock"><img src="plugins/sky-clock/icon.png" width="64" height="64" alt="Sky Clock"></a>
 </p>
 
-18 plugins in 6 categories: [Big Picture](#big-picture) (4), [Home server](#home-server) (8), [Play stats](#play-stats) (3), [Emulators](#emulators) (1), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+19 plugins in 6 categories: [Big Picture](#big-picture) (4), [Home server](#home-server) (9), [Play stats](#play-stats) (3), [Emulators](#emulators) (1), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 **Install one** in Mirmire: **Settings › Plugins › Available plugins**, then **Install**. [More on installing](#install-a-plugin) · [Add your own](#add-your-plugin) · [Browse them on the website](https://mirmire-launcher.github.io/mirmire/catalog.html)
 
@@ -116,6 +117,7 @@ Your own servers on the Home page: what they're doing now, and a press to the de
 | <img src="plugins/nas/icon.png" width="36" height="36" alt=""><br>**[NAS](#nas)** | Your [Synology](https://www.synology.com/) or [TrueNAS](https://www.truenas.com/): dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
 | <img src="plugins/tailscale/icon.png" width="36" height="36" alt=""><br>**[Tailscale](#tailscale)** | Your [Tailscale](https://tailscale.com/) tailnet or [Headscale](https://headscale.net/) server: which devices are online, when the others were last seen, their addresses, keys about to expire, updates waiting and subnet routers, each device with a picture of what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (Tailscale's API, or your Headscale server) |
 | <img src="plugins/openwrt/icon.png" width="36" height="36" alt=""><br>**[OpenWrt](#openwrt)** | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
+| <img src="plugins/uptime-kuma/icon.png" width="36" height="36" alt=""><br>**[Uptime Kuma](#uptime-kuma)** | Your [Uptime Kuma](https://uptime.kuma.pet/): what's up and what's down, each monitor's last checks as bars, its uptime today and this month, its response time and how long its certificate has left, updated live as each check happens. It only reads. Needs Mirmire with plugin API 7. Unofficial. | Use the internet (only the Uptime Kuma you type in) |
 
 <a id="romm"></a>
 
@@ -302,6 +304,26 @@ Your OpenWrt router on the Home page, with OpenWrt's logo: how fast it's downloa
 Select the widget for the full page: the internet connection's address, gateway and DNS, the router's model, version, uptime, load, memory and storage, its networks, and each connected device with its address and MAC. On a router with Wi-Fi, a device on Wi-Fi also shows its band and signal.
 
 To connect, open the widget's options, type the address you open LuCI at (like `192.168.1.1`), and sign in with LuCI's user name and password (usually `root`). It reads the router the way LuCI does, through ubus, so the router needs LuCI, or at least `uhttpd-mod-ubus` and `rpcd`. It only reads, and changes nothing on the router. The password stays in the widget's storage on your device and goes only to your router. OpenWrt's logo is its own, used to say what the widget shows. Unofficial.
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="uptime-kuma"></a>
+
+### <img src="plugins/uptime-kuma/icon.png" width="32" height="32" alt=""> Uptime Kuma
+
+`Widget · Home server` · Can: Use the internet (only the Uptime Kuma you type in) · Needs plugin API 7 · [Files](plugins/uptime-kuma)
+
+Your Uptime Kuma on the Home page, with Uptime Kuma's logo: how many monitors are up, down, pending and paused, and a row for each, with what's down at the top. Each row has the monitor's last checks as green and red bars, its response time and its uptime over the last 24 hours. It updates live, as Uptime Kuma runs each check, while Home is on screen.
+
+![Uptime Kuma at its large size: five up, two down and one paused, each monitor with its last checks as bars, its response time and its uptime today](screenshots/uptime-kuma-large.jpg)
+
+| **Selected: every monitor** | **With its checks and numbers** |
+|---|---|
+| ![The Uptime Kuma page: the counts, and the monitors that are down at the top with the error each last gave](screenshots/uptime-kuma-page.jpg) | ![Further down: each monitor with its last 40 checks, response time, average, uptime over 24 hours and 30 days, and how long a website's certificate has left](screenshots/uptime-kuma-page2.jpg) |
+
+Select the widget for the full page: each monitor with its type and what it checks, its last 40 checks, its response time and average, its uptime over 24 hours and 30 days, how many days its certificate has left (for a website on https), and what its last check said.
+
+To connect, open the widget's options, type the address you open Uptime Kuma at (like `192.168.1.20:3001`), and sign in with your Uptime Kuma user name and password, and the 6-digit code if you use two-factor sign-in. An Uptime Kuma with sign-in turned off needs neither. Mirmire signs in once and keeps only the key Uptime Kuma gives back, never the password; changing your password in Uptime Kuma cancels it. Uptime Kuma 1.23 and 2.x work. It only reads, and changes nothing. Uptime Kuma's logo is its own, used to say what the widget shows. Unofficial.
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 
