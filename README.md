@@ -13,6 +13,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [EmuHub catalog](plugins/emuhub) | Emulators | The latest emulator releases from [EmuHub](https://getemuhub.app/)'s catalog, an emulator of the day, and a note when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
 | [Play Calendar](plugins/play-calendar) | Play stats | A heatmap of the days you played, with your streaks. | Read your library |
 | [Speedrun clock](plugins/speedrun-clock) | Play stats | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
+| [Steam](plugins/steam) | Play stats | Your [Steam](https://store.steampowered.com/) profile: your level, what you're playing, how many games you own and the hours in them, what you played lately and your most played; select it to search and sort your whole Steam library. Unofficial. | Use the internet · open steamcommunity.com and store.steampowered.com inside Mirmire |
 | [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
 | [RomM](plugins/romm) | Home server | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
 | [Ad blocker](plugins/ad-blocker) | Home server | Your [Pi-hole](https://pi-hole.net/) or [AdGuard Home](https://adguard.com/adguard-home/overview.html): queries and blocked queries today, the last 24 hours and what it blocked most, with a button to pause blocking. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
@@ -55,6 +56,26 @@ A heatmap of the days you played: half a year on the wide and medium sizes, a wh
 The world record for the game you're playing, or played last, with the next two runs and how many record runs your own play time adds up to. Press A to step through the game's categories. It sends only the game's title to speedrun.com, and keeps the records for 12 hours. Unofficial.
 
 ![Speedrun clock at each size](screenshots/speedrun-clock.jpg)
+
+### Steam
+
+Your Steam profile on the Home page: your picture with a ring that's blue when you're online and green when you're in a game, what you're playing, your Steam level in a ring whose color changes every ten levels, how many games you own, the hours in all of them and in the last two weeks. The medium size lists what you played lately; the large size adds your most played games.
+
+![Steam at each size: the level, games, hours, and what was played lately and most](screenshots/steam.jpg)
+
+| **Selected: your profile** | **Your whole library** |
+|---|---|
+| ![The Steam page: level and how close the next one is, games, hours, games not played yet, badges and friends, and what was played lately](screenshots/steam-page.jpg) | ![The library sorted by most played, with a search box](screenshots/steam-library.jpg) |
+
+Select the widget for the full page: your level and the XP to the next one, how many games you haven't played yet, your badges and friends, what you played lately, and every game you own. Search them, or sort by played last, most played, A–Z or not played yet; big libraries come in a page at a time as you scroll. **Open profile** shows your Steam profile, and pressing a game opens its store page, both inside Mirmire.
+
+To connect, open the widget's options:
+
+1. On your computer or phone, open **steamcommunity.com/dev/apikey**, sign in, type any domain name (such as `mirmire.local`) and press **Register**. The options page can open that page too.
+2. Type the key, and your profile's address, custom name or SteamID64.
+3. To see your games, set **Game details** to **Public** in Steam's **Privacy Settings**.
+
+It only reads. Your key stays in the widget's storage on your device and goes only to Steam. Steam's logo is Valve's, used to say what the widget shows. Unofficial.
 
 ### Sky Clock
 

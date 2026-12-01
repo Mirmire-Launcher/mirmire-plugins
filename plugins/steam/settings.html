@@ -1,0 +1,136 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 720px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; line-height: 1.45; }
+  button, input { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus, input:focus { border-color: var(--primary, #9cf); }
+  button { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .grow { flex: 1 1 220px; min-width: 0; }
+  .card { background: var(--surface, #222); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; display: flex; gap: 12px; align-items: center; }
+  .card img { width: 48px; height: 48px; border-radius: 10px; flex: none; object-fit: cover; }
+  .card .n { flex: 1; min-width: 0; }
+  .card b { display: block; font-size: 15px; }
+  .card span { font-size: 12px; color: var(--on-surface-variant, #bbb); word-break: break-all; }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 13px; }
+  .msg.bad { color: var(--error, #f88); }
+  .primary { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .done { margin-top: 26px; width: 100%; }
+  ol { color: var(--on-surface-variant, #bbb); font-size: 13px; line-height: 1.5; padding-left: 20px; margin: 4px 0 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="connected" hidden>
+    <h2>Connected</h2>
+    <div class="card"><img id="cAvatar" alt=""><div class="n"><b id="cName"></b><span id="cWhere"></span></div></div>
+    <div class="row"><button id="change">Change</button><button id="forget">Disconnect</button></div>
+    <p id="cPrivate" hidden>Steam doesn't share your games: in Steam, open <b>Edit Profile › Privacy Settings</b> and set <b>Game details</b> to <b>Public</b>.</p>
+  </div>
+
+  <div id="setup">
+    <h2>Steam Web API key</h2>
+    <ol>
+      <li>On your computer or phone, open <b>steamcommunity.com/dev/apikey</b> and sign in to Steam.</li>
+      <li>Type any domain name, such as <b>mirmire.local</b>, agree to the terms and press <b>Register</b>.</li>
+      <li>Type or paste the key it shows here.</li>
+    </ol>
+    <div class="row"><input class="grow" id="key" type="password" placeholder="Web API key" autocomplete="off" autocapitalize="off" spellcheck="false"><button id="getKey">Open that page here</button></div>
+    <h2>Your profile</h2>
+    <p>Your profile's address, its custom name or your SteamID64. In Steam, it's under your name › <b>View my profile</b>.</p>
+    <div class="row"><input class="grow" id="who" placeholder="steamcommunity.com/id/yourname" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"></div>
+    <p>To see your games here, set <b>Game details</b> to <b>Public</b> in Steam's <b>Privacy Settings</b>.</p>
+    <div class="row"><button id="save" class="primary">Connect</button></div>
+    <p class="msg" id="msg"></p>
+  </div>
+
+  <button class="done" id="done">Done</button>
+  <p>Mirmire reads your profile, level and games, and changes nothing. Your key stays in this widget's storage on this device, and goes only to Steam.</p>
+<script src="steam.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let S = STEAM.settings(), editing = !(S.key && S.id);
+
+function show() {
+  $("connected").hidden = editing;
+  $("setup").hidden = !editing;
+  if (!editing) {
+    const d = STEAM.cached(), p = d && d.profile;
+    $("cAvatar").src = (p && p.avatar) || "steam.svg";
+    $("cName").textContent = p ? p.name + (d.level ? " · level " + d.level.level : "") : "Steam";
+    $("cWhere").textContent = p ? (d.private ? "" : STEAM.count(d.games) + " games · ") + p.url : S.id;
+    $("cPrivate").hidden = !(d && d.private);
+  }
+}
+function message(text, bad) { $("msg").textContent = text || ""; $("msg").classList.toggle("bad", !!bad); }
+
+async function save() {
+  const key = $("key").value.trim(), who = $("who").value.trim();
+  if (!/^[0-9A-Fa-f]{32}$/.test(key)) { message("A Steam Web API key is 32 letters and numbers (0–9, A–F).", true); $("key").focus(); return; }
+  if (!who) { message("Type your profile's address, custom name or SteamID64.", true); $("who").focus(); return; }
+  message("Checking…");
+  try {
+    const id = await STEAM.resolve(who, key);
+    await STEAM.profile(id, key);
+    STEAM.saveSettings({ key, id });
+    mirmire.storage.set("cache", null);
+    const d = await STEAM.load();
+    S = STEAM.settings(); editing = false; message("");
+    show();
+    $("done").focus();
+    if (d && !d.profile.open) message("Your profile is private, so Steam only shares your name and picture.");
+  } catch (e) {
+    message(e.status === 401 || e.status === 403 ? "Steam doesn't accept that key." : e.message, true);
+  }
+}
+
+$("save").addEventListener("click", save);
+$("getKey").addEventListener("click", () => mirmire.openSite("https://steamcommunity.com/dev/apikey"));
+$("change").addEventListener("click", () => {
+  editing = true; $("key").value = ""; $("who").value = S.id || "";
+  show(); $("key").focus();
+});
+$("forget").addEventListener("click", () => {
+  STEAM.saveSettings({ key: "", id: "" }); mirmire.storage.set("cache", null);
+  S = STEAM.settings(); editing = true; $("key").value = ""; $("who").value = ""; show(); $("key").focus();
+});
+$("done").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows move between the buttons and boxes as they're laid out.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) return;
+  const rowTop = down ? Math.min(...rows.map((x) => x.getBoundingClientRect().top)) : Math.max(...rows.map((x) => x.getBoundingClientRect().top));
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+
+show();
+(editing ? $("key") : $("done")).focus();
+</script>
+</body>
+</html>

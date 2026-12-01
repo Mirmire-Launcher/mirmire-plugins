@@ -1,0 +1,164 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .6em;
+         padding: .95em 1.1em; font-size: min(5.6vh, 4.2vw); }
+  body.wide { font-size: min(11vh, 3.1vw); flex-direction: row; align-items: center; gap: 1em; }
+  body.small { font-size: min(12vh, 8vw); align-items: center; justify-content: center; gap: .3em; text-align: center; }
+  body.large { font-size: min(5.6vh, 2.2vw); }
+  * { box-sizing: border-box; }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Steam's mark, in the theme's text color. */
+  .mark { flex: none; width: 2.1em; height: 2.1em; border-radius: 26%; background: color-mix(in srgb, var(--on-surface) 10%, transparent); display: flex; }
+  .mark i { flex: 1; background: var(--on-surface); -webkit-mask: url(steam.svg) center / 62% no-repeat; mask: url(steam.svg) center / 62% no-repeat; }
+
+  /* The avatar, with a ring for online (blue) or in a game (green), as Steam shows it. */
+  .av { position: relative; flex: none; width: 2.3em; height: 2.3em; border-radius: 18%; padding: .12em; background: color-mix(in srgb, var(--on-surface-variant) 45%, transparent); }
+  .av img { width: 100%; height: 100%; border-radius: 14%; display: block; object-fit: cover; }
+  .av.on { background: #57cbde; }
+  .av.game { background: #90ba3c; }
+  .av .lvl { position: absolute; right: -.45em; bottom: -.45em; font-size: .62em; }
+
+  /* The level, in a ring whose color changes every ten levels. */
+  .lvl { flex: none; width: 1.9em; height: 1.9em; border-radius: 50%; border: .16em solid var(--lc); display: flex; align-items: center; justify-content: center;
+         background: var(--surface); box-shadow: 0 0 .5em color-mix(in srgb, var(--lc) 45%, transparent); }
+  .lvl b { font-size: .78em; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  .head { display: flex; align-items: center; gap: .7em; flex: none; min-width: 0; }
+  .title { min-width: 0; flex: 1; line-height: 1.15; }
+  .title b { display: block; font-size: 1.1em; font-weight: 800; }
+  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .title span.on { color: #57cbde; }
+  .title span.game { color: #90ba3c; font-weight: 700; }
+  .head .lvl { width: 2.1em; height: 2.1em; }
+  .head .lvl b { font-size: .85em; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4em; flex: none; }
+  .stat { min-width: 0; padding: .35em .6em; border-radius: .7em; background: color-mix(in srgb, var(--surface-variant) 75%, transparent); line-height: 1.1; }
+  .stat b { display: block; font-size: .95em; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat span { display: block; font-size: .58em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .label { font-size: .62em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); flex: none; }
+  .list { flex: 1; min-height: 0; display: grid; gap: .38em; grid-auto-rows: minmax(0, 1fr); }
+  .g { display: flex; align-items: center; gap: .6em; min-width: 0; min-height: 0; padding: .25em; padding-right: .6em; border-radius: .65em;
+          background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
+  .g img { flex: none; height: 100%; max-height: 2.4em; aspect-ratio: 460 / 215; border-radius: .4em; object-fit: cover; display: block; background: var(--surface); }
+  .g .n { flex: 1; min-width: 0; line-height: 1.15; }
+  .g b { display: block; font-size: .74em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g .bar { height: .2em; margin-top: .3em; border-radius: 1em; background: color-mix(in srgb, var(--on-surface) 10%, transparent); overflow: hidden; }
+  .g .bar i { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
+  .g .h { flex: none; font-size: .62em; font-weight: 700; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+  .note { font-size: .66em; color: var(--on-surface-variant); }
+
+  /* large (4×2): two columns, recently played and most played. */
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
+  .col { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: .4em; }
+
+  /* wide (2×1) */
+  body.wide .av { width: 3em; height: 3em; }
+  body.wide .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .45em; }
+  body.wide .stats { grid-template-columns: repeat(3, 1fr); }
+
+  /* small (1×1) */
+  body.small .av { width: 2.5em; height: 2.5em; }
+  body.small .line { font-size: .66em; color: var(--on-surface-variant); font-weight: 600; max-width: 100%; }
+  body.small .line b { color: var(--on-surface); font-size: 1.25em; }
+
+  .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
+  .setup .mark { width: 3em; height: 3em; }
+  .setup b { font-size: 1.15em; }
+  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<script src="steam.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = STEAM.esc;
+let data = STEAM.cached(), problem = "";
+
+function avatar(withLevel) {
+  const p = data.profile;
+  return '<div class="av' + (p.playing ? " game" : p.state ? " on" : "") + '"><img src="' + esc(p.avatar) + '" alt="">' + (withLevel ? STEAM.badge(data.level) : "") + "</div>";
+}
+function status() {
+  const p = data.profile;
+  if (problem) return '<span class="one">' + esc(problem) + (data.at ? " · " + STEAM.ago(data.at) : "") + "</span>";
+  return '<span class="one' + (p.playing ? " game" : p.state ? " on" : "") + '">' + esc(STEAM.state(p)) + "</span>";
+}
+function head() {
+  return '<div class="head">' + avatar(false) + '<div class="title"><b class="one">' + esc(data.profile.name) + "</b>" + status() + "</div>" + STEAM.badge(data.level) + "</div>";
+}
+function stats(keys) {
+  const all = {
+    games: [STEAM.count(data.private ? null : data.games), "Games"],
+    hours: [data.private ? "–" : STEAM.hours(data.minutes), "Played"],
+    two: [STEAM.hours(data.two), "Last 2 weeks"],
+    unplayed: [data.private ? "–" : STEAM.count(data.unplayed), "Not played yet"],
+    friends: [STEAM.count(data.friends), "Friends"],
+  };
+  return '<div class="stats">' + keys.map((k) => '<div class="stat"><b class="one">' + esc(all[k][0]) + "</b><span>" + all[k][1] + "</span></div>").join("") + "</div>";
+}
+/** Recently played (hours in the last two weeks), or most played (hours in all), as rows with the game's picture. */
+function games(list, n, recent) {
+  const most = Math.max(1, ...list.map((g) => (recent ? g.two : g.minutes)));
+  if (!list.length) return '<div class="note">' + (recent ? "Nothing played in the last two weeks." : data.private ? "Your game details are private on Steam." : "No play time yet.") + "</div>";
+  return '<div class="list" style="grid-template-rows:repeat(' + n + ',minmax(0,1fr))">' + list.slice(0, n).map((g) => {
+    const v = recent ? g.two : g.minutes;
+    return '<div class="g">' + STEAM.img(g.id, "capsule") + '<div class="n"><b>' + esc(g.name) + '</b><div class="bar"><i style="width:' +
+      Math.max(4, Math.round((v / most) * 100)) + '%"></i></div></div><div class="h">' + STEAM.hours(v) + "</div></div>";
+  }).join("") + "</div>";
+}
+
+function render() {
+  const S = STEAM.settings();
+  document.body.className = size;
+  let html;
+  if (!S.key || !S.id) {
+    html = size === "small" ? STEAM.mark("mark") + '<div class="line">Connect</div>'
+      : '<div class="setup">' + STEAM.mark("mark") + "<div><b>Steam</b><p>Select to connect your Steam profile.</p></div></div>";
+  } else if (!data) {
+    html = size === "small" ? STEAM.mark("mark") + '<div class="line">' + esc(problem || "Loading…") + "</div>"
+      : '<div class="setup">' + STEAM.mark("mark") + "<div><b>Steam</b><p>" + esc(problem || "Loading your profile…") + "</p></div></div>";
+  } else if (size === "small") {
+    html = avatar(true) + '<div class="line one">' + (data.private ? esc(STEAM.state(data.profile)) : "<b>" + STEAM.count(data.games) + "</b> games") + "</div>";
+  } else if (size === "wide") {
+    html = avatar(false) + '<div class="side"><div class="head"><div class="title"><b class="one">' + esc(data.profile.name) + "</b>" + status() + "</div>" +
+      STEAM.badge(data.level) + "</div>" + stats(["games", "hours", "two"]) + "</div>";
+  } else if (size === "medium") {
+    html = head() + stats(["games", "hours", "two"]) + '<div class="label">' + (data.recent.length ? "Recently played" : "Most played") + "</div>" +
+      (data.recent.length ? games(data.recent, 3, true) : games(data.top, 3, false));
+  } else {
+    html = head() + stats(["games", "hours", "two"]) +
+      '<div class="cols"><div class="col"><div class="label">Recently played</div>' + games(data.recent, 4, true) +
+      '</div><div class="col"><div class="label">Most played</div>' + games(data.top, 4, false) + "</div></div>";
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+}
+
+async function refresh() {
+  if (!STEAM.settings().key) { render(); return; }
+  try { data = await STEAM.load(); problem = ""; }
+  catch (e) { problem = e.status === 401 || e.status === 403 ? "Check the key" : e.message || "Offline"; }
+  render();
+}
+
+function select() { const S = STEAM.settings(); if (S.key && S.id) mirmire.openPage("page.html"); else mirmire.openSettings(); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+// Every two minutes, so "Playing …" stays current; Steam allows far more than that.
+setInterval(() => { if (!document.hidden) refresh(); }, 120000);
+</script>
+</body>
+</html>

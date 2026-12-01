@@ -1,0 +1,229 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  button, input { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; }
+  button { cursor: pointer; }
+  button:focus, input:focus { border-color: var(--primary, #9cf); }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 10px; display: flex; gap: 10px; align-items: baseline; }
+  h2 small { font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--on-surface-variant, #bbb); font-weight: 600; }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  header { display: flex; align-items: center; gap: 16px; margin: 4px 0 6px; flex-wrap: wrap; }
+  .av { position: relative; flex: none; width: 72px; height: 72px; border-radius: 12px; padding: 3px; background: color-mix(in srgb, var(--on-surface-variant, #bbb) 45%, transparent); }
+  .av img { width: 100%; height: 100%; border-radius: 9px; display: block; object-fit: cover; }
+  .av.on { background: #57cbde; }
+  .av.game { background: #90ba3c; }
+  .who { min-width: 0; flex: 1 1 220px; }
+  .who h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .who .state { font-size: 13px; color: var(--on-surface-variant, #bbb); margin-top: 2px; }
+  .who .state.on { color: #57cbde; }
+  .who .state.game { color: #90ba3c; font-weight: 700; }
+  .lvl { flex: none; width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--lc); display: flex; align-items: center; justify-content: center;
+         background: var(--surface, #222); box-shadow: 0 0 10px color-mix(in srgb, var(--lc) 45%, transparent); }
+  .lvl b { font-size: 13px; font-weight: 800; }
+  .xp { display: flex; align-items: center; gap: 10px; margin-top: 6px; font-size: 12px; color: var(--on-surface-variant, #bbb); max-width: 380px; }
+  .xp .bar { flex: 1; height: 6px; border-radius: 6px; background: color-mix(in srgb, var(--on-surface, #fff) 12%, transparent); overflow: hidden; }
+  .xp .bar i { display: block; height: 100%; background: var(--lc); border-radius: inherit; }
+  .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .sum { display: flex; gap: 10px; flex-wrap: wrap; }
+  .s { background: var(--surface, #222); border-radius: 14px; padding: 10px 16px; min-width: 110px; }
+  .s b { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .s span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+
+  /* A game: its Steam header picture, name and hours. A press opens its store page. */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .recent { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+  .t { display: flex; flex-direction: column; gap: 0; padding: 0; text-align: left; border-radius: 12px; overflow: hidden; background: var(--surface, #222); min-width: 0; }
+  .t .pic { position: relative; aspect-ratio: 460 / 215; background: color-mix(in srgb, var(--on-surface, #fff) 6%, transparent); }
+  .t .pic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .t .pic .alt { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; text-align: center; font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  .t .txt { padding: 7px 10px 9px; min-width: 0; }
+  .t b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .t span { display: block; font-size: 11px; font-weight: 600; color: var(--on-surface-variant, #bbb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .t .two { color: #90ba3c; }
+  .t:focus { border-color: var(--primary, #9cf); box-shadow: 0 0 0 2px var(--primary, #9cf); }
+
+  .tools { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+  .tools input { flex: 1 1 240px; min-width: 0; font-weight: 500; }
+  .sort.on { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  #more { height: 1px; }
+  .end { text-align: center; margin-top: 14px; font-size: 12px; color: var(--on-surface-variant, #bbb); }
+</style>
+</head>
+<body>
+  <header>
+    <div class="av" id="av"><img id="avImg" alt=""></div>
+    <div class="who">
+      <h1><span class="one" id="name">Steam</span><span id="lvl"></span></h1>
+      <div class="state" id="state"></div>
+      <div class="xp" id="xp" hidden><div class="bar"><i id="xpBar"></i></div><span id="xpText"></span></div>
+    </div>
+    <div class="buttons"><button id="profile">Open profile</button><button id="options">Options</button><button id="close">Close</button></div>
+  </header>
+  <div id="summary"></div>
+  <div id="recentBox"></div>
+  <h2>Library <small id="count"></small></h2>
+  <div class="tools">
+    <input id="search" type="search" placeholder="Search your games" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="sort on" data-sort="recent">Played last</button><button class="sort" data-sort="most">Most played</button>
+    <button class="sort" data-sort="name">A–Z</button><button class="sort" data-sort="unplayed">Not played yet</button>
+  </div>
+  <div class="tiles" id="library"></div>
+  <div id="more"></div>
+  <div class="end" id="end"></div>
+<script src="steam.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = STEAM.esc;
+const PAGE = 48;   // covers drawn at a time; the next page comes as you near the end
+let data = STEAM.cached(), library = null, problem = "", sort = mirmire.storage.get("sort") || "recent", query = "", shown = [], drawn = 0;
+
+function header() {
+  const p = data && data.profile;
+  if (!p) { $("state").textContent = problem || "Loading…"; return; }
+  $("avImg").src = p.avatar;
+  $("av").className = "av" + (p.playing ? " game" : p.state ? " on" : "");
+  $("name").textContent = p.name;
+  $("lvl").innerHTML = STEAM.badge(data.level);
+  const bits = [STEAM.state(p)];
+  if (p.since) bits.push("on Steam since " + new Date(p.since).getFullYear());
+  if (p.country) bits.push(p.country);
+  if (problem) bits.push(problem + " · updated " + STEAM.ago(data.at));
+  $("state").textContent = bits.join(" · ");
+  $("state").className = "state" + (p.playing ? " game" : p.state ? " on" : "");
+  const lv = data.level;
+  $("xp").hidden = !(lv && lv.to > lv.from);
+  if (lv && lv.to > lv.from) {
+    $("xp").style.setProperty("--lc", STEAM.levelColor(lv.level));
+    $("xpBar").style.width = Math.round(STEAM.progress(lv) * 100) + "%";
+    $("xpText").textContent = STEAM.count(lv.to - lv.xp) + " XP to level " + (lv.level + 1);
+  }
+}
+
+function summary() {
+  if (!data) { $("summary").innerHTML = ""; return; }
+  const s = [
+    data.private ? null : [STEAM.count(data.games), "Games"],
+    data.private ? null : [STEAM.hours(data.minutes), "Played in all"],
+    [STEAM.hours(data.two), "Last 2 weeks"],
+    data.private ? null : [STEAM.count(data.unplayed), "Not played yet"],
+    data.level && data.level.badges ? [STEAM.count(data.level.badges), "Badges"] : null,
+    data.friends != null ? [STEAM.count(data.friends), "Friends"] : null,
+  ].filter(Boolean);
+  $("summary").innerHTML = '<div class="sum">' + s.map((x) => '<div class="s"><b>' + esc(x[0]) + "</b><span>" + x[1] + "</span></div>").join("") + "</div>";
+}
+
+function tile(g, line) {
+  return '<button class="t" data-id="' + g.id + '"><div class="pic"><div class="alt">' + esc(g.name) + "</div>" + STEAM.img(g.id, "header", "", true) +
+    '</div><div class="txt"><b>' + esc(g.name) + "</b>" + line + "</div></button>";
+}
+
+function recent() {
+  const list = (data && data.recent) || [];
+  $("recentBox").innerHTML = list.length ? "<h2>Recently played</h2>" + '<div class="tiles recent">' +
+    list.map((g) => tile(g, '<span><span class="two" style="display:inline">' + STEAM.hours(g.two) + " in 2 weeks</span> · " + STEAM.hours(g.minutes) + " in all</span>")).join("") + "</div>" : "";
+}
+
+// ------------------------------------------------------------------ The library: filtered and sorted in memory, drawn a page at a time.
+function line(g) {
+  return "<span>" + (g.minutes ? STEAM.hours(g.minutes) + (g.last ? " · " + STEAM.ago(g.last) : "") : "Not played yet") + "</span>";
+}
+function choose() {
+  const q = query.toLowerCase();
+  let list = (library || []).filter((g) => !q || g.name.toLowerCase().includes(q));
+  if (sort === "unplayed") list = list.filter((g) => !g.minutes);
+  const by = {
+    recent: (a, b) => b.last - a.last || b.minutes - a.minutes || a.name.localeCompare(b.name),
+    most: (a, b) => b.minutes - a.minutes || a.name.localeCompare(b.name),
+    name: (a, b) => a.name.localeCompare(b.name),
+    unplayed: (a, b) => a.name.localeCompare(b.name),
+  }[sort];
+  shown = list.sort(by);
+  drawn = 0;
+  $("library").innerHTML = "";
+  more();
+  fill();
+}
+function more() {
+  if (drawn >= shown.length) { ends(); return; }
+  $("library").insertAdjacentHTML("beforeend", shown.slice(drawn, drawn + PAGE).map((g) => tile(g, line(g))).join(""));
+  drawn = Math.min(shown.length, drawn + PAGE);
+  ends();
+}
+function ends() {
+  const total = (library || []).length;
+  $("count").textContent = library ? (shown.length === total ? STEAM.count(total) + " games" : STEAM.count(shown.length) + " of " + STEAM.count(total)) : "";
+  $("end").textContent = !library ? (problem ? "Can't load your library: " + problem : data && data.private ? "Steam doesn't share your games. In Steam's Privacy Settings, set Game details to Public." : "Loading your library…")
+    : !shown.length ? (query ? "No games called “" + query + "”." : "No games here.") : drawn < shown.length ? "Showing " + drawn + " of " + shown.length : "";
+}
+// The next page whenever the end is within a screen of view, whether by scrolling or by moving along with the controller.
+function fill() { while (drawn < shown.length && $("more").getBoundingClientRect().top < innerHeight * 2) more(); }
+let filling = 0;
+window.addEventListener("scroll", () => { if (!filling) filling = setTimeout(() => { filling = 0; fill(); }, 60); }, { passive: true });
+
+async function loadLibrary() {
+  const S = STEAM.settings();
+  try { library = await STEAM.owned(S.id); if (!library) data && (data.private = true); }
+  catch (e) { problem = problem || e.message; }
+  choose();
+}
+async function refresh() {
+  try { data = await STEAM.load(); problem = ""; }
+  catch (e) { problem = e.status === 401 || e.status === 403 ? "Check the key in Options" : e.message; }
+  header(); summary(); recent();
+}
+
+$("search").addEventListener("input", () => { clearTimeout(window.typing); window.typing = setTimeout(() => { query = $("search").value.trim(); choose(); }, 150); });
+document.querySelectorAll(".sort").forEach((b) => b.addEventListener("click", () => {
+  sort = b.dataset.sort; mirmire.storage.set("sort", sort);
+  document.querySelectorAll(".sort").forEach((x) => x.classList.toggle("on", x === b));
+  choose();
+}));
+document.querySelectorAll(".sort").forEach((x) => x.classList.toggle("on", x.dataset.sort === sort));
+document.addEventListener("click", (e) => { const t = e.target.closest(".t"); if (t) mirmire.openSite(STEAM.storeUrl(t.dataset.id)); });
+$("profile").addEventListener("click", () => { const p = data && data.profile; mirmire.openSite(p && p.url ? p.url : "https://steamcommunity.com/profiles/" + STEAM.settings().id); });
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows move between buttons, the search box and the games as they're laid out on screen.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const cur = document.activeElement;
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  const all = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null);
+  e.preventDefault();
+  if (all.indexOf(cur) < 0) { $("close").focus(); return; }
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  const dir = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[e.key];
+  let best = null, score = Infinity;
+  for (const x of all) {
+    if (x === cur) continue;
+    const q = x.getBoundingClientRect(), dx = q.left + q.width / 2 - cx, dy = q.top + q.height / 2 - cy;
+    const along = dx * dir[0] + dy * dir[1], across = Math.abs(dx * dir[1] + dy * dir[0]);
+    if (along <= 4) continue;
+    // Left and right stay on the same row.
+    if (dir[0] && Math.abs(dy) > (r.height + q.height) / 2 - 4) continue;
+    const s = along + across * 2.5;
+    if (s < score) { score = s; best = x; }
+  }
+  if (best) { best.focus({ preventScroll: true }); best.scrollIntoView({ block: "nearest", behavior: "smooth" }); }
+  else if (e.key === "ArrowUp") window.scrollTo({ top: 0, behavior: "smooth" });
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+header(); summary(); recent(); ends();
+refresh();
+loadLibrary();
+$("close").focus();
+</script>
+</body>
+</html>
