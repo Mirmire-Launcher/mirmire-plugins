@@ -55,6 +55,16 @@ A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain
 
 ![Sky Clock at each size](screenshots/sky-clock.jpg)
 
+### Vitals
+
+A live performance monitor: the processor, graphics, memory and storage, with the temperatures the device shares. The medium and large sizes add a graph of the last minute and a bar for each processor core. Pick one of four styles in its options: rings in your theme's colors, a neon halo with the time, a segmented gauge or a retro LCD. Press A for **Settings › Tools**, where you can close background apps and clear caches. It needs Mirmire with plugin API 5, and nothing leaves your device.
+
+| **Rings** | **Neon** |
+|---|---|
+| ![Vitals in the rings style at each size: rings for CPU, GPU and memory around the CPU temperature](screenshots/vitals-rings.jpg) | ![Vitals in the neon style at each size: a colored halo around the time and two temperatures](screenshots/vitals-neon.jpg) |
+| **Gauge** | **Retro LCD** |
+| ![Vitals in the gauge style at each size: a ring of segments around the CPU temperature](screenshots/vitals-gauge.jpg) | ![Vitals in the retro LCD style at each size: bar meters on a green screen](screenshots/vitals-retro.jpg) |
+
 ### Game Wall
 
 A Big Picture made of one thing: a wall of your covers. **L1** and **R1** step through the lists along the top (all games, recent, favorites, then each console), the D-pad moves, **L2** and **R2** jump four rows, **A** plays, **Y** opens the game's page, **X** marks a favorite and **Select** searches. **B** goes back to the top, then to All games. By touch, tap a cover to select it and again to play, and **☰ Menu** for Mirmire's menu. A heart on a cover marks a favorite, and a cloud one that isn't on the device yet (those are dimmed too); the line under the title shows the console, your play time and the rating the same way, as small pictures. It reads only your library, asks Mirmire for the covers (so it needs no internet permission), and nothing leaves your device.
