@@ -31,12 +31,12 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 
 A whole Big Picture of your own, picked in **Settings › Layout › Big Picture style**: a different idea of what a library can look like, driven by the controller.
 
-| | Plugin | What it does | Can |
-|:-:|---|---|---|
-| <img src="plugins/game-wall/icon.png" width="40" height="40" alt=""> | **[Game Wall](#game-wall)** | One wall of covers: every game, your favorites, what you played last, or one console at a time. | Read your library |
-| <img src="plugins/crossbar/icon.png" width="40" height="40" alt=""> | **[Crossbar](#crossbar)** | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
-| <img src="plugins/ledger/icon.png" width="40" height="40" alt=""> | **[Ledger](#ledger)** | Made of text: consoles and games as large plain rows with dotted leaders to a count or your play time, and one cover with the facts for the game you're on. | Read your library |
-| <img src="plugins/timeline/icon.png" width="40" height="40" alt=""> | **[Timeline](#timeline)** | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
+| Plugin | What it does | Can |
+|:-:|---|---|
+| <img src="plugins/game-wall/icon.png" width="36" height="36" alt=""><br>**[Game Wall](#game-wall)** | One wall of covers: every game, your favorites, what you played last, or one console at a time. | Read your library |
+| <img src="plugins/crossbar/icon.png" width="36" height="36" alt=""><br>**[Crossbar](#crossbar)** | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
+| <img src="plugins/ledger/icon.png" width="36" height="36" alt=""><br>**[Ledger](#ledger)** | Made of text: consoles and games as large plain rows with dotted leaders to a count or your play time, and one cover with the facts for the game you're on. | Read your library |
+| <img src="plugins/timeline/icon.png" width="36" height="36" alt=""><br>**[Timeline](#timeline)** | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
 
 <a id="game-wall"></a>
 
@@ -106,16 +106,16 @@ Your library as a walk through time. Every game stands on one line in the order 
 
 Your own servers on the Home page: what they're doing now, and a press to the details. Each one only talks to the server you point it at.
 
-| | Plugin | What it does | Can |
-|:-:|---|---|---|
-| <img src="plugins/romm/icon.png" width="40" height="40" alt=""> | **[RomM](#romm)** | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
-| <img src="plugins/ad-blocker/icon.png" width="40" height="40" alt=""> | **[Ad blocker](#ad-blocker)** | Your [Pi-hole](https://pi-hole.net/) or [AdGuard Home](https://adguard.com/adguard-home/overview.html): queries and blocked queries today, the last 24 hours and what it blocked most, with a button to pause blocking. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
-| <img src="plugins/home-assistant/icon.png" width="40" height="40" alt=""> | **[Home Assistant](#home-assistant)** | Your [Home Assistant](https://www.home-assistant.io/): the lights, sensors, locks, doors, climate and media you pick, with what each is doing, and a press to switch them. Uses the connection in **Settings › Home Assistant**, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Use your Home Assistant (it never sees your token) |
-| <img src="plugins/jellyfin/icon.png" width="40" height="40" alt=""> | **[Jellyfin](#jellyfin)** | Your [Jellyfin](https://jellyfin.org/) server: who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with Quick Connect. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
-| <img src="plugins/plex/icon.png" width="40" height="40" alt=""> | **[Plex](#plex)** | Your [Plex Media Server](https://www.plex.tv/): who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with a code at plex.tv/link. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (your server, and plex.tv to sign in) |
-| <img src="plugins/nas/icon.png" width="40" height="40" alt=""> | **[NAS](#nas)** | Your [Synology](https://www.synology.com/) or [TrueNAS](https://www.truenas.com/): dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
-| <img src="plugins/tailscale/icon.png" width="40" height="40" alt=""> | **[Tailscale](#tailscale)** | Your [Tailscale](https://tailscale.com/) tailnet or [Headscale](https://headscale.net/) server: which devices are online, when the others were last seen, their addresses, keys about to expire, updates waiting and subnet routers, each device with a picture of what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (Tailscale's API, or your Headscale server) |
-| <img src="plugins/openwrt/icon.png" width="40" height="40" alt=""> | **[OpenWrt](#openwrt)** | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
+| Plugin | What it does | Can |
+|:-:|---|---|
+| <img src="plugins/romm/icon.png" width="36" height="36" alt=""><br>**[RomM](#romm)** | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
+| <img src="plugins/ad-blocker/icon.png" width="36" height="36" alt=""><br>**[Ad blocker](#ad-blocker)** | Your [Pi-hole](https://pi-hole.net/) or [AdGuard Home](https://adguard.com/adguard-home/overview.html): queries and blocked queries today, the last 24 hours and what it blocked most, with a button to pause blocking. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| <img src="plugins/home-assistant/icon.png" width="36" height="36" alt=""><br>**[Home Assistant](#home-assistant)** | Your [Home Assistant](https://www.home-assistant.io/): the lights, sensors, locks, doors, climate and media you pick, with what each is doing, and a press to switch them. Uses the connection in **Settings › Home Assistant**, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Use your Home Assistant (it never sees your token) |
+| <img src="plugins/jellyfin/icon.png" width="36" height="36" alt=""><br>**[Jellyfin](#jellyfin)** | Your [Jellyfin](https://jellyfin.org/) server: who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with Quick Connect. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| <img src="plugins/plex/icon.png" width="36" height="36" alt=""><br>**[Plex](#plex)** | Your [Plex Media Server](https://www.plex.tv/): who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with a code at plex.tv/link. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (your server, and plex.tv to sign in) |
+| <img src="plugins/nas/icon.png" width="36" height="36" alt=""><br>**[NAS](#nas)** | Your [Synology](https://www.synology.com/) or [TrueNAS](https://www.truenas.com/): dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| <img src="plugins/tailscale/icon.png" width="36" height="36" alt=""><br>**[Tailscale](#tailscale)** | Your [Tailscale](https://tailscale.com/) tailnet or [Headscale](https://headscale.net/) server: which devices are online, when the others were last seen, their addresses, keys about to expire, updates waiting and subnet routers, each device with a picture of what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (Tailscale's API, or your Headscale server) |
+| <img src="plugins/openwrt/icon.png" width="36" height="36" alt=""><br>**[OpenWrt](#openwrt)** | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
 
 <a id="romm"></a>
 
@@ -309,11 +309,11 @@ To connect, open the widget's options, type the address you open LuCI at (like `
 
 How, when and what you play.
 
-| | Plugin | What it does | Can |
-|:-:|---|---|---|
-| <img src="plugins/play-calendar/icon.png" width="40" height="40" alt=""> | **[Play Calendar](#play-calendar)** | A heatmap of the days you played, with your streaks. | Read your library |
-| <img src="plugins/speedrun-clock/icon.png" width="40" height="40" alt=""> | **[Speedrun clock](#speedrun-clock)** | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
-| <img src="plugins/steam/icon.png" width="40" height="40" alt=""> | **[Steam](#steam)** | Your [Steam](https://store.steampowered.com/) profile: your level, what you're playing, how many games you own and the hours in them, what you played lately and your most played; select it to search and sort your whole Steam library. Unofficial. | Use the internet · open steamcommunity.com and store.steampowered.com inside Mirmire |
+| Plugin | What it does | Can |
+|:-:|---|---|
+| <img src="plugins/play-calendar/icon.png" width="36" height="36" alt=""><br>**[Play Calendar](#play-calendar)** | A heatmap of the days you played, with your streaks. | Read your library |
+| <img src="plugins/speedrun-clock/icon.png" width="36" height="36" alt=""><br>**[Speedrun clock](#speedrun-clock)** | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
+| <img src="plugins/steam/icon.png" width="36" height="36" alt=""><br>**[Steam](#steam)** | Your [Steam](https://store.steampowered.com/) profile: your level, what you're playing, how many games you own and the hours in them, what you played lately and your most played; select it to search and sort your whole Steam library. Unofficial. | Use the internet · open steamcommunity.com and store.steampowered.com inside Mirmire |
 
 <a id="play-calendar"></a>
 
@@ -369,9 +369,9 @@ It only reads. Your key stays in the widget's storage on your device and goes on
 
 What's new for the emulators you use.
 
-| | Plugin | What it does | Can |
-|:-:|---|---|---|
-| <img src="plugins/emuhub/icon.png" width="40" height="40" alt=""> | **[EmuHub catalog](#emuhub-catalog)** | The latest emulator releases from [EmuHub](https://getemuhub.app/)'s catalog, an emulator of the day, and a note when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
+| Plugin | What it does | Can |
+|:-:|---|---|
+| <img src="plugins/emuhub/icon.png" width="36" height="36" alt=""><br>**[EmuHub catalog](#emuhub-catalog)** | The latest emulator releases from [EmuHub](https://getemuhub.app/)'s catalog, an emulator of the day, and a note when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
 
 <a id="emuhub-catalog"></a>
 
@@ -402,9 +402,9 @@ Select the widget for the full list: your updates, the 24 newest releases with a
 
 The handheld or phone Mirmire runs on.
 
-| | Plugin | What it does | Can |
-|:-:|---|---|---|
-| <img src="plugins/vitals/icon.png" width="40" height="40" alt=""> | **[Vitals](#vitals)** | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
+| Plugin | What it does | Can |
+|:-:|---|---|
+| <img src="plugins/vitals/icon.png" width="36" height="36" alt=""><br>**[Vitals](#vitals)** | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 <a id="vitals"></a>
 
@@ -426,9 +426,9 @@ A live performance monitor: the processor, graphics, memory and storage, with th
 
 The time, and the sky outside.
 
-| | Plugin | What it does | Can |
-|:-:|---|---|---|
-| <img src="plugins/sky-clock/icon.png" width="40" height="40" alt=""> | **[Sky Clock](#sky-clock)** | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
+| Plugin | What it does | Can |
+|:-:|---|---|
+| <img src="plugins/sky-clock/icon.png" width="36" height="36" alt=""><br>**[Sky Clock](#sky-clock)** | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
 
 <a id="sky-clock"></a>
 
@@ -467,7 +467,7 @@ A plugin is a folder with a `plugin.json` and a small web page: a widget, or wit
    ```
 
    The ZIP is `dist/<your-plugin-id>.zip`.
-5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add it to the catalog above: a row in its category's table, with `<img src="plugins/<your-plugin-id>/icon.png" width="40" height="40" alt="">` for its logo, its logo in the row of logos at the top, and a section under the table. Its category is **Big Picture** for a Big Picture, or for a widget the `category` in its `plugin.json`, which is one of the categories already there (or a new one, if none fits). A screenshot of the widget or Big Picture in `screenshots/` is welcome.
+5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add it to the catalog above: a row in its category's table, with `<img src="plugins/<your-plugin-id>/icon.png" width="36" height="36" alt=""><br>` before its name for its logo, its logo in the row of logos at the top, and a section under the table. Its category is **Big Picture** for a Big Picture, or for a widget the `category` in its `plugin.json`, which is one of the categories already there (or a new one, if none fits). A screenshot of the widget or Big Picture in `screenshots/` is welcome.
 
 When the pull request is merged, the plugin appears in Mirmire within a few minutes. To update it, change its files, raise `version` in `plugin.json`, and open another pull request. Players who have it see **Update**.
 
