@@ -2,99 +2,126 @@
 
 The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Settings › Plugins › Available plugins**. Most add a widget to the Home page; a **Big Picture** plugin is a whole Big Picture of its own, picked in **Settings › Layout › Big Picture style**. Anyone can add a plugin here with a pull request.
 
-## Plugins
+<p align="center">
+  <a href="#game-wall" title="Game Wall"><img src="plugins/game-wall/icon.png" width="64" height="64" alt="Game Wall"></a>
+  <a href="#crossbar" title="Crossbar"><img src="plugins/crossbar/icon.png" width="64" height="64" alt="Crossbar"></a>
+  <a href="#ledger" title="Ledger"><img src="plugins/ledger/icon.png" width="64" height="64" alt="Ledger"></a>
+  <a href="#timeline" title="Timeline"><img src="plugins/timeline/icon.png" width="64" height="64" alt="Timeline"></a>
+  <a href="#romm" title="RomM"><img src="plugins/romm/icon.png" width="64" height="64" alt="RomM"></a>
+  <a href="#ad-blocker" title="Ad blocker"><img src="plugins/ad-blocker/icon.png" width="64" height="64" alt="Ad blocker"></a>
+  <a href="#home-assistant" title="Home Assistant"><img src="plugins/home-assistant/icon.png" width="64" height="64" alt="Home Assistant"></a>
+  <a href="#jellyfin" title="Jellyfin"><img src="plugins/jellyfin/icon.png" width="64" height="64" alt="Jellyfin"></a>
+  <a href="#plex" title="Plex"><img src="plugins/plex/icon.png" width="64" height="64" alt="Plex"></a>
+  <a href="#nas" title="NAS"><img src="plugins/nas/icon.png" width="64" height="64" alt="NAS"></a>
+  <a href="#tailscale" title="Tailscale"><img src="plugins/tailscale/icon.png" width="64" height="64" alt="Tailscale"></a>
+  <a href="#openwrt" title="OpenWrt"><img src="plugins/openwrt/icon.png" width="64" height="64" alt="OpenWrt"></a>
+  <a href="#play-calendar" title="Play Calendar"><img src="plugins/play-calendar/icon.png" width="64" height="64" alt="Play Calendar"></a>
+  <a href="#speedrun-clock" title="Speedrun clock"><img src="plugins/speedrun-clock/icon.png" width="64" height="64" alt="Speedrun clock"></a>
+  <a href="#steam" title="Steam"><img src="plugins/steam/icon.png" width="64" height="64" alt="Steam"></a>
+  <a href="#emuhub-catalog" title="EmuHub catalog"><img src="plugins/emuhub/icon.png" width="64" height="64" alt="EmuHub catalog"></a>
+  <a href="#vitals" title="Vitals"><img src="plugins/vitals/icon.png" width="64" height="64" alt="Vitals"></a>
+  <a href="#sky-clock" title="Sky Clock"><img src="plugins/sky-clock/icon.png" width="64" height="64" alt="Sky Clock"></a>
+</p>
 
-| Plugin | Category | What it does | Can |
-|---|---|---|---|
-| [Game Wall](plugins/game-wall) | Big Picture | One wall of covers: every game, your favorites, what you played last, or one console at a time. | Read your library |
-| [Crossbar](plugins/crossbar) | Big Picture | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
-| [Ledger](plugins/ledger) | Big Picture | Made of text: consoles and games as large plain rows with dotted leaders to a count or your play time, and one cover with the facts for the game you're on. | Read your library |
-| [Timeline](plugins/timeline) | Big Picture | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
-| [EmuHub catalog](plugins/emuhub) | Emulators | The latest emulator releases from [EmuHub](https://getemuhub.app/)'s catalog, an emulator of the day, and a note when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
-| [Play Calendar](plugins/play-calendar) | Play stats | A heatmap of the days you played, with your streaks. | Read your library |
-| [Speedrun clock](plugins/speedrun-clock) | Play stats | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
-| [Steam](plugins/steam) | Play stats | Your [Steam](https://store.steampowered.com/) profile: your level, what you're playing, how many games you own and the hours in them, what you played lately and your most played; select it to search and sort your whole Steam library. Unofficial. | Use the internet · open steamcommunity.com and store.steampowered.com inside Mirmire |
-| [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
-| [RomM](plugins/romm) | Home server | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
-| [Ad blocker](plugins/ad-blocker) | Home server | Your [Pi-hole](https://pi-hole.net/) or [AdGuard Home](https://adguard.com/adguard-home/overview.html): queries and blocked queries today, the last 24 hours and what it blocked most, with a button to pause blocking. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
-| [Home Assistant](plugins/home-assistant) | Home server | Your [Home Assistant](https://www.home-assistant.io/): the lights, sensors, locks, doors, climate and media you pick, with what each is doing, and a press to switch them. Uses the connection in **Settings › Home Assistant**, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Use your Home Assistant (it never sees your token) |
-| [Jellyfin](plugins/jellyfin) | Home server | Your [Jellyfin](https://jellyfin.org/) server: who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with Quick Connect. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
-| [Plex](plugins/plex) | Home server | Your [Plex Media Server](https://www.plex.tv/): who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with a code at plex.tv/link. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (your server, and plex.tv to sign in) |
-| [NAS](plugins/nas) | Home server | Your [Synology](https://www.synology.com/) or [TrueNAS](https://www.truenas.com/): dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
-| [Tailscale](plugins/tailscale) | Home server | Your [Tailscale](https://tailscale.com/) tailnet or [Headscale](https://headscale.net/) server: which devices are online, when the others were last seen, their addresses, keys about to expire, updates waiting and subnet routers, each device with a picture of what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (Tailscale's API, or your Headscale server) |
-| [OpenWrt](plugins/openwrt) | Home server | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
-| [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
+18 plugins in 6 categories: [Big Picture](#big-picture) (4), [Home server](#home-server) (8), [Play stats](#play-stats) (3), [Emulators](#emulators) (1), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
-**Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom. Mirmire lists plugins under these categories in **Settings › Plugins**.
+**Install one** in Mirmire: **Settings › Plugins › Available plugins**, then **Install**. [More on installing](#install-a-plugin) · [Add your own](#add-your-plugin) · [Browse them on the website](https://mirmire-launcher.github.io/mirmire/catalog.html)
 
-### EmuHub catalog
+## Big Picture
 
-What's new in Android emulation, on your Home page, from [EmuHub](https://getemuhub.app/)'s public list:
+A whole Big Picture of your own, picked in **Settings › Layout › Big Picture style**: a different idea of what a library can look like, driven by the controller.
 
-- **The latest releases:** each with its icon, version, what it emulates and how long ago it was updated. The wide size shows one at a time and moves on every few seconds; the medium and large sizes list four.
-- **Emulator of the day** on the large size: one emulator a day, with what it says about itself.
-- **Updates for your emulators** come first, with a count on the icon, when a newer version of one you have is out.
-- **How big the catalog is,** and how many entries were updated this week.
+| | Plugin | What it does | Can |
+|:-:|---|---|---|
+| <img src="plugins/game-wall/icon.png" width="40" height="40" alt=""> | **[Game Wall](#game-wall)** | One wall of covers: every game, your favorites, what you played last, or one console at a time. | Read your library |
+| <img src="plugins/crossbar/icon.png" width="40" height="40" alt=""> | **[Crossbar](#crossbar)** | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
+| <img src="plugins/ledger/icon.png" width="40" height="40" alt=""> | **[Ledger](#ledger)** | Made of text: consoles and games as large plain rows with dotted leaders to a count or your play time, and one cover with the facts for the game you're on. | Read your library |
+| <img src="plugins/timeline/icon.png" width="40" height="40" alt=""> | **[Timeline](#timeline)** | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
 
-Select the widget for the full list: your updates, the 24 newest releases with a line about each, and **Browse the whole catalog on EmuHub**. Every row opens that emulator's page on EmuHub inside Mirmire, with its guides and downloads; downloads open in your browser. The list is read at most every six hours and kept on the device, so it shows offline too. Nothing about you is sent: the widget only reads EmuHub's list. Unofficial.
+<a id="game-wall"></a>
 
-![The EmuHub widget at its large size: the latest releases and the emulator of the day](screenshots/emuhub-widget.jpg)
+### <img src="plugins/game-wall/icon.png" width="32" height="32" alt=""> Game Wall
 
-![The EmuHub widget at its medium, wide and small sizes](screenshots/emuhub-sizes.jpg)
+`Big Picture` · Can: Read your library · [Files](plugins/game-wall)
 
-| **The full list** | **The catalog, full screen** |
+A Big Picture made of one thing: a wall of your covers. **L1** and **R1** step through the lists along the top (all games, recent, favorites, then each console), the D-pad moves, **L2** and **R2** jump four rows, **A** plays, **Y** opens the game's page, **X** marks a favorite and **Select** searches. **B** goes back to the top, then to All games. By touch, tap a cover to select it and again to play, and **☰ Menu** for Mirmire's menu. A heart on a cover marks a favorite, and a cloud one that isn't on the device yet (those are dimmed too); the line under the title shows the console, your play time and the rating the same way, as small pictures. It reads only your library, asks Mirmire for the covers (so it needs no internet permission), and nothing leaves your device.
+
+| **All games** | **One console** |
 |---|---|
-| ![Updates for your emulators and the latest releases](screenshots/emuhub-list.jpg) | ![EmuHub's catalog open inside Mirmire](screenshots/emuhub-catalog.jpg) |
+| ![Game Wall: a wall of covers with Bubble Bobble selected](screenshots/game-wall-all-games.jpg) | ![Game Wall on the Mega Drive / Genesis tab](screenshots/game-wall-console.jpg) |
 
-### Play Calendar
+It's also the example to start from when you make a Big Picture of your own: one file, [plugins/game-wall/index.html](plugins/game-wall/index.html), with comments.
 
-A heatmap of the days you played: half a year on the wide and medium sizes, a whole year on the large one, with your current streak, best streak and hours this year. Mirmire tells plugins each game's last-played time and total play time, so the calendar keeps its own diary from the day you install it. It reads only your library, and stays on your device. Press A to open the game you played last.
+<sub>[Back to the top](#mirmire-plugins)</sub>
 
-![Play Calendar at each size](screenshots/play-calendar.jpg)
+<a id="crossbar"></a>
 
-### Speedrun clock
+### <img src="plugins/crossbar/icon.png" width="32" height="32" alt=""> Crossbar
 
-The world record for the game you're playing, or played last, with the next two runs and how many record runs your own play time adds up to. Press A to step through the game's categories. It sends only the game's title to speedrun.com, and keeps the records for 12 hours. Unofficial.
+`Big Picture` · Can: Read your library · use the internet · [Files](plugins/crossbar)
 
-![Speedrun clock at each size](screenshots/speedrun-clock.jpg)
+A Big Picture in the style of the console menus of the 2000s. Your categories run along a bar: Mirmire's own places (Search, Settings, Quick settings, Exit Big Picture), Recent, Favorites, All games, then each console with the icon from your theme. The selected one's games run down a column that crosses the bar, the one you're on just under it. Behind it all a wave drifts slowly, in your theme's main color. **Left** and **Right** move along the bar (**L2** and **R2** five at a time), **Up** and **Down** move through the games (**L1** and **R1** ten at a time), **A** plays, **Y** opens the game's page, **X** marks a favorite, and **B** goes back to the top of the column.
 
-### Steam
-
-Your Steam profile on the Home page: your picture with a ring that's blue when you're online and green when you're in a game, what you're playing, your Steam level in a ring whose color changes every ten levels, how many games you own, the hours in all of them and in the last two weeks. The medium size lists what you played lately; the large size adds your most played games.
-
-![Steam at each size: the level, games, hours, and what was played lately and most](screenshots/steam.jpg)
-
-| **Selected: your profile** | **Your whole library** |
+| **All games** | **One console** |
 |---|---|
-| ![The Steam page: level and how close the next one is, games, hours, games not played yet, badges and friends, and what was played lately](screenshots/steam-page.jpg) | ![The library sorted by most played, with a search box](screenshots/steam-library.jpg) |
+| ![Crossbar on All games: the bar of categories, a column of games, the weather and the clock](screenshots/crossbar-all-games.jpg) | ![Crossbar on the Mega Drive / Genesis column, with the selected game's rating, year, genre, players and achievements](screenshots/crossbar-console.jpg) |
 
-Select the widget for the full page: your level and the XP to the next one, how many games you haven't played yet, your badges and friends, what you played lately, and every game you own. Search them, or sort by played last, most played, A–Z or not played yet; big libraries come in a page at a time as you scroll. **Open profile** shows your Steam profile, and pressing a game opens its store page, both inside Mirmire.
+- **The selected game** shows what Mirmire knows about it as small pictures: a cloud with a tick when it's on the device (an arrow when it's still to download), the time you've played, its rating, year, genre, players and achievements. A name or line too long for the screen slides along once you've stayed on the game for five seconds.
+- **Weather** sits in the top left corner once you choose a city: **Mirmire › Weather** on the bar, or tap the corner. It's from [Open-Meteo](https://open-meteo.com/), and only that city is sent to it. The clock is in the top right.
+- **Sounds and music** are its own: soft menu sounds and a slow piece of music, both made for it (`tools/crossbar_sounds.py` builds them from sine waves). **Menu sounds** and **Background music** in Quick settings turn them on and off.
 
-To connect, open the widget's options:
+It reads your library to list and start your games, and nothing about it leaves your device.
 
-1. On your computer or phone, open **steamcommunity.com/dev/apikey**, sign in, type any domain name (such as `mirmire.local`) and press **Register**. The options page can open that page too.
-2. Type the key, and your profile's address, custom name or SteamID64.
-3. To see your games, set **Game details** to **Public** in Steam's **Privacy Settings**.
+<sub>[Back to the top](#mirmire-plugins)</sub>
 
-It only reads. Your key stays in the widget's storage on your device and goes only to Steam. Steam's logo is Valve's, used to say what the widget shows. Unofficial.
+<a id="ledger"></a>
 
-### Sky Clock
+### <img src="plugins/ledger/icon.png" width="32" height="32" alt=""> Ledger
 
-A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain, snow, fog and storms follow the weather. The bigger sizes add the next hours and the next three days. Add up to three cities in its options, each with its own time, and press A to switch. Prefer your theme's colors to the sky? That's in the options too. Weather from [Open-Meteo](https://open-meteo.com/); only the cities you add are sent to it.
+`Big Picture` · Can: Read your library · [Files](plugins/ledger)
 
-![Sky Clock at each size](screenshots/sky-clock.jpg)
+A Big Picture with almost no pictures. Every list is large plain rows: a name, a dotted leader, and what it adds up to on the right, like a table of contents. The first list has **Continue**, **Recent**, **Favorites**, **All games**, your consoles and **Tools** (Search, Settings, Quick settings, Exit Big Picture). The path along the top says where you are. On a game, a pane beside the list shows its cover and what Mirmire knows about it: console, year, genre, players, rating, time played, trophies and whether it's on the device. A heart leads a favorite, a clock the time you've played, and a cloud marks a game that's still to download (those are dimmed too). **Up** and **Down** move, **L1** and **R1** (or **Left** and **Right**) a page at a time, **L2** and **R2** four pages, **A** opens or plays, **B** goes back a list, **X** marks a favorite and **Y** opens the game's page. Only the rows on screen are drawn, so it's as quick with thousands of games as with ten. It reads only your library, and nothing leaves your device.
 
-### Vitals
-
-A live performance monitor: the processor, graphics, memory and storage, with the temperatures the device shares. The medium and large sizes add a graph of the last minute and a bar for each processor core. Pick one of four styles in its options: rings in your theme's colors, a neon halo with the time, a segmented gauge or a retro LCD. In the rings style each reading has a small picture of its part. Press A for **Settings › Tools**, where you can close background apps and clear caches. It needs Mirmire with plugin API 5, and nothing leaves your device.
-
-| **Rings** | **Neon** |
+| **The first list** | **A console's games** |
 |---|---|
-| ![Vitals in the rings style at each size: rings for CPU, GPU and memory around the CPU temperature](screenshots/vitals-rings.jpg) | ![Vitals in the neon style at each size: a colored halo around the time and two temperatures](screenshots/vitals-neon.jpg) |
-| **Gauge** | **Retro LCD** |
-| ![Vitals in the gauge style at each size: a ring of segments around the CPU temperature](screenshots/vitals-gauge.jpg) | ![Vitals in the retro LCD style at each size: bar meters on a green screen](screenshots/vitals-retro.jpg) |
+| ![Ledger's first list: Continue, Recent, Favorites, All games and consoles, each with a dotted leader to its count](screenshots/ledger-home.jpg) | ![Ledger on Mega Drive / Genesis, with the selected game's cover and facts beside the list](screenshots/ledger-console.jpg) |
 
-### RomM
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="timeline"></a>
+
+### <img src="plugins/timeline/icon.png" width="32" height="32" alt=""> Timeline
+
+`Big Picture` · Can: Read your library · [Files](plugins/timeline)
+
+Your library as a walk through time. Every game stands on one line in the order it came out, a mark where each year begins, with that year very large and faint behind. Along the bottom is a map of the whole span, a bar for each year from your earliest game to your latest, taller where more of your games came out, so the gaps and the busy years show. **Left** and **Right** step a game at a time, **L1** and **R1** (or **Down** and **Up**) a year, **L2** and **R2** a decade, **A** plays, **Y** opens the game's page, **X** marks a favorite, and **B** goes back to your earliest game. By touch, tap a bar on the map to go to that year. Covers carry a heart for a favorite and a cloud for a game still to download, and the line under the title shows the console, genre, rating and play time as small pictures. Games with no release date come last, under **No date**. It reads only your library, and nothing leaves your device.
+
+| **1992** | **1994** |
+|---|---|
+| ![Timeline on 1992: covers along the line, the year behind them, and the map of years along the bottom](screenshots/timeline-1992.jpg) | ![Timeline on 1994](screenshots/timeline-1994.jpg) |
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+## Home server
+
+Your own servers on the Home page: what they're doing now, and a press to the details. Each one only talks to the server you point it at.
+
+| | Plugin | What it does | Can |
+|:-:|---|---|---|
+| <img src="plugins/romm/icon.png" width="40" height="40" alt=""> | **[RomM](#romm)** | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
+| <img src="plugins/ad-blocker/icon.png" width="40" height="40" alt=""> | **[Ad blocker](#ad-blocker)** | Your [Pi-hole](https://pi-hole.net/) or [AdGuard Home](https://adguard.com/adguard-home/overview.html): queries and blocked queries today, the last 24 hours and what it blocked most, with a button to pause blocking. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| <img src="plugins/home-assistant/icon.png" width="40" height="40" alt=""> | **[Home Assistant](#home-assistant)** | Your [Home Assistant](https://www.home-assistant.io/): the lights, sensors, locks, doors, climate and media you pick, with what each is doing, and a press to switch them. Uses the connection in **Settings › Home Assistant**, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Use your Home Assistant (it never sees your token) |
+| <img src="plugins/jellyfin/icon.png" width="40" height="40" alt=""> | **[Jellyfin](#jellyfin)** | Your [Jellyfin](https://jellyfin.org/) server: who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with Quick Connect. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| <img src="plugins/plex/icon.png" width="40" height="40" alt=""> | **[Plex](#plex)** | Your [Plex Media Server](https://www.plex.tv/): who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with a code at plex.tv/link. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (your server, and plex.tv to sign in) |
+| <img src="plugins/nas/icon.png" width="40" height="40" alt=""> | **[NAS](#nas)** | Your [Synology](https://www.synology.com/) or [TrueNAS](https://www.truenas.com/): dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| <img src="plugins/tailscale/icon.png" width="40" height="40" alt=""> | **[Tailscale](#tailscale)** | Your [Tailscale](https://tailscale.com/) tailnet or [Headscale](https://headscale.net/) server: which devices are online, when the others were last seen, their addresses, keys about to expire, updates waiting and subnet routers, each device with a picture of what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (Tailscale's API, or your Headscale server) |
+| <img src="plugins/openwrt/icon.png" width="40" height="40" alt=""> | **[OpenWrt](#openwrt)** | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
+
+<a id="romm"></a>
+
+### <img src="plugins/romm/icon.png" width="32" height="32" alt=""> RomM
+
+`Widget · Home server` · Can: Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) · Needs plugin API 6 · [Files](plugins/romm)
 
 Your [RomM](https://romm.app/) server on the Home page, the way a home server dashboard shows it: how many games, platforms, saves, states and screenshots it holds, how much space they take, and whether it's online. The medium size adds the consoles with the most games; the large size adds covers of what you played last on RomM, or what was added last. Select the widget for every platform with its game count and the newest games.
 
@@ -109,7 +136,13 @@ Your [RomM](https://romm.app/) server on the Home page, the way a home server da
 
 It only reads: it never changes anything in RomM. It talks only to your server, and keeps the last numbers so it still shows them offline. Needs Mirmire with plugin API 6. RomM's logo is RomM's own, used to say what the widget shows. Unofficial.
 
-### Ad blocker
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="ad-blocker"></a>
+
+### <img src="plugins/ad-blocker/icon.png" width="32" height="32" alt=""> Ad blocker
+
+`Widget · Home server` · Can: Use the internet (only the server you type in) · Needs plugin API 6 · [Files](plugins/ad-blocker)
 
 Your Pi-hole or AdGuard Home on the Home page, with its own logo: how many queries it answered today, how many it blocked and what share that is, how many domains are on its blocklists, and whether it's blocking right now. The medium size adds the last 24 hours as a chart; the large size adds the domains it blocked most.
 
@@ -133,7 +166,13 @@ To connect, open the widget's options and type the address you open the dashboar
 
 The password stays in the widget's storage on your device and goes only to your server. Pi-hole and AdGuard Home's logos are their own, used to say which one the widget shows. Unofficial.
 
-### Home Assistant
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="home-assistant"></a>
+
+### <img src="plugins/home-assistant/icon.png" width="32" height="32" alt=""> Home Assistant
+
+`Widget · Home server` · Can: Use your Home Assistant (it never sees your token) · Needs plugin API 6 · [Files](plugins/home-assistant)
 
 Your Home Assistant on the Home page, with its logo: a tile for each of the lights, sensors, locks, doors, climate, media players and more that you pick, with what it's doing now. A light that's on glows in its own color; an unlocked door shows in gold. The medium size shows six tiles, the large size twelve.
 
@@ -152,7 +191,13 @@ Select the widget for the full page, where each tile is a button: lights, switch
 
 Home Assistant's logo is its own, used to say what the widget shows. Unofficial.
 
-### Jellyfin
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="jellyfin"></a>
+
+### <img src="plugins/jellyfin/icon.png" width="32" height="32" alt=""> Jellyfin
+
+`Widget · Home server` · Can: Use the internet (only the server you type in) · Needs plugin API 6 · [Files](plugins/jellyfin)
 
 Your Jellyfin server on the Home page, with Jellyfin's logo. Who's watching what, on which device, how far along, and whether the server sends the file as it is (**Direct**) or converts it (**Transcode**, the one that keeps a server busy). When nobody is watching, it shows what was added last and how many movies, shows and episodes there are. The large size has both, side by side.
 
@@ -166,7 +211,13 @@ Select the widget for the full page: every stream with its time left and the app
 
 To connect, open the widget's options and type the address you open Jellyfin at (like `192.168.1.20`; without a port it tries 8096). Mirmire shows a six-digit code: in Jellyfin on your phone or computer, open your profile, then **Quick Connect**, and enter it. No password is typed on the handheld. If Quick Connect is off on your server, sign in with your user name and password instead; Mirmire trades them for a token once and doesn't keep the password. Jellyfin's logo is its own, used to say what the widget shows. Unofficial.
 
-### Plex
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="plex"></a>
+
+### <img src="plugins/plex/icon.png" width="32" height="32" alt=""> Plex
+
+`Widget · Home server` · Can: Use the internet (your server, and plex.tv to sign in) · Needs plugin API 6 · [Files](plugins/plex)
 
 The same for Plex Media Server, with Plex's logo: who's watching what and where, direct or transcoding, what was added last and how many movies, shows and episodes there are.
 
@@ -178,7 +229,13 @@ The same for Plex Media Server, with Plex's logo: who's watching what and where,
 
 To connect, open the widget's options and type your server's address (like `192.168.1.20`; without a port it tries 32400). Mirmire shows a four-letter code: open **plex.tv/link** on your phone or computer, sign in to Plex if it asks, and enter it. Mirmire then gets this server's own access token from your account, so it works for a server someone shared with you too. You can paste an `X-Plex-Token` instead. The token stays on the device; remove Mirmire under **Authorized Devices** on plex.tv to sign it out. Plex's logo is its own, used to say what the widget shows. Unofficial.
 
-### NAS
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="nas"></a>
+
+### <img src="plugins/nas/icon.png" width="32" height="32" alt=""> NAS
+
+`Widget · Home server` · Can: Use the internet (only the server you type in) · Needs plugin API 6 · [Files](plugins/nas)
 
 Your Synology or TrueNAS on the Home page, drawn with a bay for each drive, lit green, gold or red by how that drive is doing. Dials show the processor, memory and how full it is (and the system temperature where the server gives one); the medium size adds the network as a graph of the last minutes, and the large size each drive with its temperature and every volume or pool with its space. Each dial has a small picture of its part (a processor, a memory stick, a drive, a fan), each drive a picture of what it is (a hard drive, an SSD or an NVMe stick), and a dot in front of every drive and volume says how it's doing: green for healthy, gold or red when it needs a look. Select the widget for the full page: the same, with graphs for the network and the load, every drive's model and state, and each network port.
 
@@ -201,7 +258,13 @@ An `https` address works with the certificate your NAS made for itself: Mirmire 
 
 It only reads: nothing it does changes anything on the server. What you sign in with stays in the widget's storage on your device and goes only to your NAS, and the last numbers are kept so it still shows them offline. TrueNAS shares no graphics numbers, and neither do most Synology models, so there's no dial for those. Needs Mirmire with plugin API 6; API 7 for the above. Unofficial.
 
-### Tailscale
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="tailscale"></a>
+
+### <img src="plugins/tailscale/icon.png" width="32" height="32" alt=""> Tailscale
+
+`Widget · Home server` · Can: Use the internet (Tailscale's API, or your Headscale server) · Needs plugin API 6 · [Files](plugins/tailscale)
 
 Your tailnet on the Home page, from Tailscale or from your own Headscale server, with that one's logo. Each device has a picture of what it is (a laptop, phone, tablet, game handheld, TV box, server, Raspberry Pi or router, worked out from its system and name) with a light that's green when it's online, its 100.x address and whose it is. Devices that need a look come first: a key that's expired or expires within two weeks, or an update waiting; offline ones say when they were last seen. The large size adds chips for what needs a look and how many subnet routers and exit nodes there are.
 
@@ -220,7 +283,13 @@ To connect, open the widget's options and pick one:
 
 It only reads, and changes nothing on your tailnet. What you type stays in the widget's storage on your device and goes only to Tailscale's API or your Headscale server. Tailscale's and Headscale's logos are their own, used to say which one the widget shows. Unofficial.
 
-### OpenWrt
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="openwrt"></a>
+
+### <img src="plugins/openwrt/icon.png" width="32" height="32" alt=""> OpenWrt
+
+`Widget · Home server` · Can: Use the internet (only the router you type in) · Needs plugin API 6 · [Files](plugins/openwrt)
 
 Your OpenWrt router on the Home page, with OpenWrt's logo: how fast it's downloading and uploading right now, with a graph of the last few minutes, whether the internet is up and how long it's been, the router's load and memory, and every device that has an address from it, each drawn as what it is (a phone, tablet, TV, game handheld, server, laptop and so on, worked out from its name), as the NAS and Tailscale plugins draw theirs.
 
@@ -234,45 +303,144 @@ Select the widget for the full page: the internet connection's address, gateway 
 
 To connect, open the widget's options, type the address you open LuCI at (like `192.168.1.1`), and sign in with LuCI's user name and password (usually `root`). It reads the router the way LuCI does, through ubus, so the router needs LuCI, or at least `uhttpd-mod-ubus` and `rpcd`. It only reads, and changes nothing on the router. The password stays in the widget's storage on your device and goes only to your router. OpenWrt's logo is its own, used to say what the widget shows. Unofficial.
 
-### Game Wall
+<sub>[Back to the top](#mirmire-plugins)</sub>
 
-A Big Picture made of one thing: a wall of your covers. **L1** and **R1** step through the lists along the top (all games, recent, favorites, then each console), the D-pad moves, **L2** and **R2** jump four rows, **A** plays, **Y** opens the game's page, **X** marks a favorite and **Select** searches. **B** goes back to the top, then to All games. By touch, tap a cover to select it and again to play, and **☰ Menu** for Mirmire's menu. A heart on a cover marks a favorite, and a cloud one that isn't on the device yet (those are dimmed too); the line under the title shows the console, your play time and the rating the same way, as small pictures. It reads only your library, asks Mirmire for the covers (so it needs no internet permission), and nothing leaves your device.
+## Play stats
 
-| **All games** | **One console** |
+How, when and what you play.
+
+| | Plugin | What it does | Can |
+|:-:|---|---|---|
+| <img src="plugins/play-calendar/icon.png" width="40" height="40" alt=""> | **[Play Calendar](#play-calendar)** | A heatmap of the days you played, with your streaks. | Read your library |
+| <img src="plugins/speedrun-clock/icon.png" width="40" height="40" alt=""> | **[Speedrun clock](#speedrun-clock)** | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
+| <img src="plugins/steam/icon.png" width="40" height="40" alt=""> | **[Steam](#steam)** | Your [Steam](https://store.steampowered.com/) profile: your level, what you're playing, how many games you own and the hours in them, what you played lately and your most played; select it to search and sort your whole Steam library. Unofficial. | Use the internet · open steamcommunity.com and store.steampowered.com inside Mirmire |
+
+<a id="play-calendar"></a>
+
+### <img src="plugins/play-calendar/icon.png" width="32" height="32" alt=""> Play Calendar
+
+`Widget · Play stats` · Can: Read your library · [Files](plugins/play-calendar)
+
+A heatmap of the days you played: half a year on the wide and medium sizes, a whole year on the large one, with your current streak, best streak and hours this year. Mirmire tells plugins each game's last-played time and total play time, so the calendar keeps its own diary from the day you install it. It reads only your library, and stays on your device. Press A to open the game you played last.
+
+![Play Calendar at each size](screenshots/play-calendar.jpg)
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="speedrun-clock"></a>
+
+### <img src="plugins/speedrun-clock/icon.png" width="32" height="32" alt=""> Speedrun clock
+
+`Widget · Play stats` · Can: Read your library · use the internet · [Files](plugins/speedrun-clock)
+
+The world record for the game you're playing, or played last, with the next two runs and how many record runs your own play time adds up to. Press A to step through the game's categories. It sends only the game's title to speedrun.com, and keeps the records for 12 hours. Unofficial.
+
+![Speedrun clock at each size](screenshots/speedrun-clock.jpg)
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="steam"></a>
+
+### <img src="plugins/steam/icon.png" width="32" height="32" alt=""> Steam
+
+`Widget · Play stats` · Can: Use the internet · open steamcommunity.com and store.steampowered.com inside Mirmire · [Files](plugins/steam)
+
+Your Steam profile on the Home page: your picture with a ring that's blue when you're online and green when you're in a game, what you're playing, your Steam level in a ring whose color changes every ten levels, how many games you own, the hours in all of them and in the last two weeks. The medium size lists what you played lately; the large size adds your most played games.
+
+![Steam at each size: the level, games, hours, and what was played lately and most](screenshots/steam.jpg)
+
+| **Selected: your profile** | **Your whole library** |
 |---|---|
-| ![Game Wall: a wall of covers with Bubble Bobble selected](screenshots/game-wall-all-games.jpg) | ![Game Wall on the Mega Drive / Genesis tab](screenshots/game-wall-console.jpg) |
+| ![The Steam page: level and how close the next one is, games, hours, games not played yet, badges and friends, and what was played lately](screenshots/steam-page.jpg) | ![The library sorted by most played, with a search box](screenshots/steam-library.jpg) |
 
-It's also the example to start from when you make a Big Picture of your own: one file, [plugins/game-wall/index.html](plugins/game-wall/index.html), with comments.
+Select the widget for the full page: your level and the XP to the next one, how many games you haven't played yet, your badges and friends, what you played lately, and every game you own. Search them, or sort by played last, most played, A–Z or not played yet; big libraries come in a page at a time as you scroll. **Open profile** shows your Steam profile, and pressing a game opens its store page, both inside Mirmire.
 
-### Crossbar
+To connect, open the widget's options:
 
-A Big Picture in the style of the console menus of the 2000s. Your categories run along a bar: Mirmire's own places (Search, Settings, Quick settings, Exit Big Picture), Recent, Favorites, All games, then each console with the icon from your theme. The selected one's games run down a column that crosses the bar, the one you're on just under it. Behind it all a wave drifts slowly, in your theme's main color. **Left** and **Right** move along the bar (**L2** and **R2** five at a time), **Up** and **Down** move through the games (**L1** and **R1** ten at a time), **A** plays, **Y** opens the game's page, **X** marks a favorite, and **B** goes back to the top of the column.
+1. On your computer or phone, open **steamcommunity.com/dev/apikey**, sign in, type any domain name (such as `mirmire.local`) and press **Register**. The options page can open that page too.
+2. Type the key, and your profile's address, custom name or SteamID64.
+3. To see your games, set **Game details** to **Public** in Steam's **Privacy Settings**.
 
-| **All games** | **One console** |
+It only reads. Your key stays in the widget's storage on your device and goes only to Steam. Steam's logo is Valve's, used to say what the widget shows. Unofficial.
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+## Emulators
+
+What's new for the emulators you use.
+
+| | Plugin | What it does | Can |
+|:-:|---|---|---|
+| <img src="plugins/emuhub/icon.png" width="40" height="40" alt=""> | **[EmuHub catalog](#emuhub-catalog)** | The latest emulator releases from [EmuHub](https://getemuhub.app/)'s catalog, an emulator of the day, and a note when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
+
+<a id="emuhub-catalog"></a>
+
+### <img src="plugins/emuhub/icon.png" width="32" height="32" alt=""> EmuHub catalog
+
+`Widget · Emulators` · Can: Use the internet · open getemuhub.app inside Mirmire · see your emulators · [Files](plugins/emuhub)
+
+What's new in Android emulation, on your Home page, from [EmuHub](https://getemuhub.app/)'s public list:
+
+- **The latest releases:** each with its icon, version, what it emulates and how long ago it was updated. The wide size shows one at a time and moves on every few seconds; the medium and large sizes list four.
+- **Emulator of the day** on the large size: one emulator a day, with what it says about itself.
+- **Updates for your emulators** come first, with a count on the icon, when a newer version of one you have is out.
+- **How big the catalog is,** and how many entries were updated this week.
+
+Select the widget for the full list: your updates, the 24 newest releases with a line about each, and **Browse the whole catalog on EmuHub**. Every row opens that emulator's page on EmuHub inside Mirmire, with its guides and downloads; downloads open in your browser. The list is read at most every six hours and kept on the device, so it shows offline too. Nothing about you is sent: the widget only reads EmuHub's list. Unofficial.
+
+![The EmuHub widget at its large size: the latest releases and the emulator of the day](screenshots/emuhub-widget.jpg)
+
+![The EmuHub widget at its medium, wide and small sizes](screenshots/emuhub-sizes.jpg)
+
+| **The full list** | **The catalog, full screen** |
 |---|---|
-| ![Crossbar on All games: the bar of categories, a column of games, the weather and the clock](screenshots/crossbar-all-games.jpg) | ![Crossbar on the Mega Drive / Genesis column, with the selected game's rating, year, genre, players and achievements](screenshots/crossbar-console.jpg) |
+| ![Updates for your emulators and the latest releases](screenshots/emuhub-list.jpg) | ![EmuHub's catalog open inside Mirmire](screenshots/emuhub-catalog.jpg) |
 
-- **The selected game** shows what Mirmire knows about it as small pictures: a cloud with a tick when it's on the device (an arrow when it's still to download), the time you've played, its rating, year, genre, players and achievements. A name or line too long for the screen slides along once you've stayed on the game for five seconds.
-- **Weather** sits in the top left corner once you choose a city: **Mirmire › Weather** on the bar, or tap the corner. It's from [Open-Meteo](https://open-meteo.com/), and only that city is sent to it. The clock is in the top right.
-- **Sounds and music** are its own: soft menu sounds and a slow piece of music, both made for it (`tools/crossbar_sounds.py` builds them from sine waves). **Menu sounds** and **Background music** in Quick settings turn them on and off.
+<sub>[Back to the top](#mirmire-plugins)</sub>
 
-It reads your library to list and start your games, and nothing about it leaves your device.
+## Device
 
-### Ledger
+The handheld or phone Mirmire runs on.
 
-A Big Picture with almost no pictures. Every list is large plain rows: a name, a dotted leader, and what it adds up to on the right, like a table of contents. The first list has **Continue**, **Recent**, **Favorites**, **All games**, your consoles and **Tools** (Search, Settings, Quick settings, Exit Big Picture). The path along the top says where you are. On a game, a pane beside the list shows its cover and what Mirmire knows about it: console, year, genre, players, rating, time played, trophies and whether it's on the device. A heart leads a favorite, a clock the time you've played, and a cloud marks a game that's still to download (those are dimmed too). **Up** and **Down** move, **L1** and **R1** (or **Left** and **Right**) a page at a time, **L2** and **R2** four pages, **A** opens or plays, **B** goes back a list, **X** marks a favorite and **Y** opens the game's page. Only the rows on screen are drawn, so it's as quick with thousands of games as with ten. It reads only your library, and nothing leaves your device.
+| | Plugin | What it does | Can |
+|:-:|---|---|---|
+| <img src="plugins/vitals/icon.png" width="40" height="40" alt=""> | **[Vitals](#vitals)** | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
-| **The first list** | **A console's games** |
+<a id="vitals"></a>
+
+### <img src="plugins/vitals/icon.png" width="32" height="32" alt=""> Vitals
+
+`Widget · Device` · Can: See how busy the device is · Needs plugin API 5 · [Files](plugins/vitals)
+
+A live performance monitor: the processor, graphics, memory and storage, with the temperatures the device shares. The medium and large sizes add a graph of the last minute and a bar for each processor core. Pick one of four styles in its options: rings in your theme's colors, a neon halo with the time, a segmented gauge or a retro LCD. In the rings style each reading has a small picture of its part. Press A for **Settings › Tools**, where you can close background apps and clear caches. It needs Mirmire with plugin API 5, and nothing leaves your device.
+
+| **Rings** | **Neon** |
 |---|---|
-| ![Ledger's first list: Continue, Recent, Favorites, All games and consoles, each with a dotted leader to its count](screenshots/ledger-home.jpg) | ![Ledger on Mega Drive / Genesis, with the selected game's cover and facts beside the list](screenshots/ledger-console.jpg) |
+| ![Vitals in the rings style at each size: rings for CPU, GPU and memory around the CPU temperature](screenshots/vitals-rings.jpg) | ![Vitals in the neon style at each size: a colored halo around the time and two temperatures](screenshots/vitals-neon.jpg) |
+| **Gauge** | **Retro LCD** |
+| ![Vitals in the gauge style at each size: a ring of segments around the CPU temperature](screenshots/vitals-gauge.jpg) | ![Vitals in the retro LCD style at each size: bar meters on a green screen](screenshots/vitals-retro.jpg) |
 
-### Timeline
+<sub>[Back to the top](#mirmire-plugins)</sub>
 
-Your library as a walk through time. Every game stands on one line in the order it came out, a mark where each year begins, with that year very large and faint behind. Along the bottom is a map of the whole span, a bar for each year from your earliest game to your latest, taller where more of your games came out, so the gaps and the busy years show. **Left** and **Right** step a game at a time, **L1** and **R1** (or **Down** and **Up**) a year, **L2** and **R2** a decade, **A** plays, **Y** opens the game's page, **X** marks a favorite, and **B** goes back to your earliest game. By touch, tap a bar on the map to go to that year. Covers carry a heart for a favorite and a cloud for a game still to download, and the line under the title shows the console, genre, rating and play time as small pictures. Games with no release date come last, under **No date**. It reads only your library, and nothing leaves your device.
+## Clock and weather
 
-| **1992** | **1994** |
-|---|---|
-| ![Timeline on 1992: covers along the line, the year behind them, and the map of years along the bottom](screenshots/timeline-1992.jpg) | ![Timeline on 1994](screenshots/timeline-1994.jpg) |
+The time, and the sky outside.
+
+| | Plugin | What it does | Can |
+|:-:|---|---|---|
+| <img src="plugins/sky-clock/icon.png" width="40" height="40" alt=""> | **[Sky Clock](#sky-clock)** | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
+
+<a id="sky-clock"></a>
+
+### <img src="plugins/sky-clock/icon.png" width="32" height="32" alt=""> Sky Clock
+
+`Widget · Clock and weather` · Can: Use the internet · [Files](plugins/sky-clock)
+
+A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain, snow, fog and storms follow the weather. The bigger sizes add the next hours and the next three days. Add up to three cities in its options, each with its own time, and press A to switch. Prefer your theme's colors to the sky? That's in the options too. Weather from [Open-Meteo](https://open-meteo.com/); only the cities you add are sent to it.
+
+![Sky Clock at each size](screenshots/sky-clock.jpg)
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
 
 ## Install a plugin
 
@@ -299,7 +467,7 @@ A plugin is a folder with a `plugin.json` and a small web page: a widget, or wit
    ```
 
    The ZIP is `dist/<your-plugin-id>.zip`.
-5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add a row to the table above, with its category: **Big Picture** for a Big Picture, or for a widget the `category` in its `plugin.json`, which is one of the categories already there (or a new one, if none fits). A screenshot of the widget or Big Picture in `screenshots/` is welcome.
+5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add it to the catalog above: a row in its category's table, with `<img src="plugins/<your-plugin-id>/icon.png" width="40" height="40" alt="">` for its logo, its logo in the row of logos at the top, and a section under the table. Its category is **Big Picture** for a Big Picture, or for a widget the `category` in its `plugin.json`, which is one of the categories already there (or a new one, if none fits). A screenshot of the widget or Big Picture in `screenshots/` is welcome.
 
 When the pull request is merged, the plugin appears in Mirmire within a few minutes. To update it, change its files, raise `version` in `plugin.json`, and open another pull request. Players who have it see **Update**.
 
@@ -324,7 +492,7 @@ A maintainer then reads the plugin. These are the rules:
 - **`sites` are for a site the plugin is about.** A plugin can open a website full screen inside Mirmire with `mirmire.openSite()`, limited to the hosts in `sites`. Name it plainly in the description.
 - **A Big Picture leaves the way out alone.** Start and L3 are Mirmire's, and B must reach Mirmire from your first screen: call `preventDefault()` on B only when it took the player back somewhere. It works with a controller alone, and stays quick with a library of thousands of games.
 - **Sounds and music you may share.** Made by you, or under a license that allows it, with the credit in your pull request.
-- **One plugin per pull request**, and change only your own folder, your screenshots and the table above.
+- **One plugin per pull request**, and change only your own folder, your screenshots and your plugin's place in the catalog above.
 
 ### plugin.json fields this catalog adds
 
@@ -337,7 +505,7 @@ These go with the fields in [Make plugins](https://github.com/Mirmire-Launcher/m
 | `sites` | Host names the plugin may open inside Mirmire, such as `["example.com"]`. Needs the `internet` permission. |
 | `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`; `mirmire.system` needs `5`; `mirmire.http()` needs `6`; `mirmire.socket()` and `selfSigned` need `7`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
 | `kind` | `"widget"` (the default) or `"bigpicture"`. |
-| `category` | For a widget: the heading Mirmire lists it under, 30 characters at most, such as `"Emulators"` or `"Play stats"`. Use one from the table above if it fits. A Big Picture has none: it is listed under Big Picture. |
+| `category` | For a widget: the heading Mirmire lists it under, 30 characters at most, such as `"Emulators"` or `"Play stats"`. Use one of the catalog's categories above if it fits. A Big Picture has none: it is listed under Big Picture. |
 
 ## How it works
 
