@@ -14,6 +14,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [Play Calendar](plugins/play-calendar) | Play stats | A heatmap of the days you played, with your streaks. | Read your library |
 | [Speedrun clock](plugins/speedrun-clock) | Play stats | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
 | [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
+| [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 **Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page.
 

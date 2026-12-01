@@ -1,0 +1,87 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 760px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #ffd18a); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 12px; }
+  button { font: inherit; color: var(--on-surface, #fff); background: var(--surface-variant, #333); border: 2px solid transparent; border-radius: 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #ffd18a); }
+  .styles { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+  .style { padding: 10px; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+  .style.on { border-color: var(--primary, #ffd18a); background: color-mix(in srgb, var(--primary, #ffd18a) 16%, var(--surface-variant, #333)); }
+  .style b { font-size: 15px; display: flex; justify-content: space-between; align-items: center; }
+  .style b::after { content: "✓"; color: var(--primary, #ffd18a); visibility: hidden; }
+  .style.on b::after { visibility: visible; }
+  .style span { font-size: 12px; color: var(--on-surface-variant, #bbb); line-height: 1.35; }
+  /* A small picture of each look, drawn in CSS. */
+  .pic { height: 84px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 12px; overflow: hidden; position: relative; }
+  .pic i { display: block; }
+  .p-rings { background: var(--surface, #1c1b22); }
+  .p-rings i, .p-rings i::after { border-radius: 50%; -webkit-mask: radial-gradient(circle, transparent 0 58%, #000 60%); mask: radial-gradient(circle, transparent 0 58%, #000 60%); }
+  .p-rings i { width: 60px; height: 60px; position: relative; background: conic-gradient(var(--primary, #f5b54a) 62%, rgba(128, 128, 128, .25) 0); -webkit-mask: none; mask: none; }
+  .p-rings i::before { content: ""; position: absolute; inset: 7px; border-radius: 50%; background: var(--surface, #1c1b22); }
+  .p-rings i::after { content: ""; position: absolute; inset: 11px; background: conic-gradient(var(--tertiary, #ff8fb1) 40%, rgba(128, 128, 128, .25) 0); }
+  .p-neon { background: #07060d; }
+  .p-neon i { width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle, #000 0 22px, transparent 25px),
+      conic-gradient(#ff2d95, #a56bff, #19d3ff, #2dff9a, #ffe14d, #ff7a2d, #ff2d95); box-shadow: 0 0 14px rgba(165, 107, 255, .7); }
+  .p-neon::after { content: "12:00"; position: absolute; color: #fff; font-weight: 300; font-size: 14px; }
+  .p-gauge { background: #04070b; }
+  .p-gauge i { width: 60px; height: 60px; border-radius: 50%; background: radial-gradient(circle, #04070b 0 19px, transparent 20px),
+      repeating-conic-gradient(#04070b 0 4deg, transparent 4deg 10deg),
+      conic-gradient(from 225deg, #18d6e8, #40e06a 45%, rgba(255, 255, 255, .12) 45% 75%, #04070b 75%); }
+  .p-gauge::after { content: "46°"; position: absolute; color: #7CFF8A; font-weight: 600; font-size: 14px; }
+  .p-retro { background: #9bbc0f; gap: 7px; align-items: flex-end; padding-bottom: 14px; box-shadow: inset 0 0 0 2px #306230; }
+  .p-retro i { width: 14px; height: 52px; background: repeating-linear-gradient(0deg, transparent 0 4px, #9bbc0f 4px 6px), linear-gradient(0deg, #0f380f var(--v), #8bac0f 0); }
+  .done { margin-top: 26px; background: var(--primary, #ffd18a); color: var(--on-primary, #000); width: 100%; padding: 12px; font-size: 15px; font-weight: 700; }
+</style>
+</head>
+<body>
+  <h2>Style</h2>
+  <p>How Vitals looks on your Home page. Every style shows the same readings and opens Settings › Tools when you press A.</p>
+  <div class="styles" id="styles">
+    <button class="style" data-v="rings"><div class="pic p-rings"><i></i></div><b>Rings</b><span>Three rings in your theme's colors.</span></button>
+    <button class="style" data-v="neon"><div class="pic p-neon"><i></i></div><b>Neon</b><span>A turning halo of color around the time and two readings.</span></button>
+    <button class="style" data-v="gauge"><div class="pic p-gauge"><i></i></div><b>Gauge</b><span>Segments that light from cool to hot around the temperature.</span></button>
+    <button class="style" data-v="retro"><div class="pic p-retro"><i style="--v:60%"></i><i style="--v:30%"></i><i style="--v:80%"></i></div><b>Retro</b><span>A handheld's green LCD, in blocks.</span></button>
+  </div>
+  <button class="done" id="done">Done</button>
+<script>
+"use strict";
+const buttons = [...document.querySelectorAll(".style")];
+function show() {
+  const now = mirmire.storage.get("style") || "rings";
+  buttons.forEach((b) => b.classList.toggle("on", b.dataset.v === now));
+}
+buttons.forEach((b) => b.addEventListener("click", () => { mirmire.storage.set("style", b.dataset.v); show(); }));
+document.getElementById("done").addEventListener("click", () => mirmire.close());
+
+// A controller's D-pad arrives as arrow keys: move to the nearest button that way.
+document.addEventListener("keydown", (e) => {
+  const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+  if (!dir) return;
+  e.preventDefault();
+  const all = [...document.querySelectorAll("button")], from = document.activeElement;
+  if (all.indexOf(from) < 0) { all[0].focus(); return; }
+  const a = from.getBoundingClientRect(), ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  let best = null, bestScore = Infinity;
+  all.forEach((b) => {
+    if (b === from) return;
+    const r = b.getBoundingClientRect(), dx = r.left + r.width / 2 - ax, dy = r.top + r.height / 2 - ay;
+    const along = dx * dir[0] + dy * dir[1], across = Math.abs(dx * dir[1]) + Math.abs(dy * dir[0]);
+    if (along <= 4) return;
+    const score = along + across * 3;
+    if (score < bestScore) { bestScore = score; best = b; }
+  });
+  if (best) { best.focus(); best.scrollIntoView({ block: "nearest" }); }
+});
+
+show();
+(buttons.find((b) => b.classList.contains("on")) || buttons[0]).focus();
+</script>
+</body>
+</html>

@@ -17,13 +17,13 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGINS = ROOT / "plugins"
 DIST = ROOT / "dist"
 
-API = 4                       # the newest window.mirmire API a released Mirmire offers
+API = 5                       # the newest window.mirmire API a released Mirmire offers
 MAX_BYTES = 20 * 1024 * 1024  # Mirmire refuses bigger plugins
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 HOST = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
 ICON = re.compile(r"^[A-Za-z0-9_./-]{1,80}\.(png|jpe?g|webp)$", re.I)
 SIZES = {"small", "wide", "medium", "large"}
-PERMISSIONS = {"internet", "library", "achievements", "ai", "emulators"}
+PERMISSIONS = {"internet", "library", "achievements", "ai", "emulators", "system"}
 KINDS = {"widget", "bigpicture"}  # a widget for the Home page (the default), or a whole Big Picture
 BIG_PICTURE_API = 4               # the first window.mirmire with Big Picture plugins
 KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind", "sounds", "music", "edgeToEdge"}
