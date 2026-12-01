@@ -1,0 +1,101 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 760px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; line-height: 1.45; }
+  button, input { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus, input:focus { border-color: var(--primary, #9cf); }
+  button { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .grow { flex: 1 1 220px; min-width: 0; }
+  .card { background: var(--surface, #222); border-radius: 14px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+  .card img { width: 44px; height: 44px; }
+  .card b { display: block; font-size: 15px; }
+  .card span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+  .ent { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; margin-bottom: 6px; background: var(--surface, #222); }
+  .ent .ico { width: 20px; height: 20px; flex: none; color: var(--on-surface-variant, #bbb); }
+  .ent .n { flex: 1; min-width: 0; }
+  .ent .n b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ent .n span { font-size: 12px; color: var(--on-surface-variant, #bbb); font-weight: 400; }
+  .ent .mark { flex: none; min-width: 28px; height: 28px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+               border: 2px solid var(--outline, #666); color: transparent; }
+  .ent.on .mark { background: var(--primary, #9cf); border-color: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 13px; }
+  .done { margin-top: 26px; width: 100%; }
+</style>
+</head>
+<body>
+  <div class="card" id="server"><img src="logo.png" alt=""><div><b>Home Assistant</b><span id="where"></span></div></div>
+  <p>The widget uses the Home Assistant connection in Mirmire's <b>Settings › Home Assistant</b>: no sign-in of its own, and it never sees the token.</p>
+
+  <h2>Show on the widget</h2>
+  <p id="count"></p>
+  <div class="row"><button id="suggested">Use the suggested ones</button></div>
+  <div class="row"><input class="grow" id="filter" placeholder="Find a light, sensor or room" autocomplete="off" spellcheck="false"></div>
+  <div id="list"><p class="msg">Loading…</p></div>
+
+  <button class="done" id="done">Done</button>
+<script src="ha.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = HA.esc;
+let all = [], chosen = HA.settings().entities.slice(), filter = "";
+const KIND = { weather: "Weather", sensor: "Sensors", binary_sensor: "Sensors", climate: "Climate", light: "Lights", switch: "Switches", input_boolean: "Switches",
+  fan: "Fans", lock: "Locks", cover: "Doors and blinds", media_player: "Media", vacuum: "Vacuums", scene: "Scenes", script: "Scripts", button: "Buttons", automation: "Automations", person: "People" };
+
+function draw() {
+  const s = HA.server();
+  $("where").textContent = s ? s.url : "Not connected: set it up in Mirmire's Settings › Home Assistant";
+  $("count").textContent = chosen.length ? chosen.length + " of " + HA.MAX + " chosen, shown in the order you picked them." : "None chosen: the widget shows a suggested set. Pick up to " + HA.MAX + ".";
+  const shown = all.filter((e) => !filter || (HA.name(e) + " " + e.entity_id).toLowerCase().includes(filter));
+  let last = "", html = "";
+  shown.forEach((e) => {
+    const k = KIND[HA.domain(e)] || "Other";
+    if (k !== last) { html += "<h2>" + esc(k) + "</h2>"; last = k; }
+    const d = HA.describe(e), at = chosen.indexOf(e.entity_id);
+    html += '<button class="ent' + (at >= 0 ? " on" : "") + '" data-id="' + esc(e.entity_id) + '">' + HA.icon(d.icon) + '<div class="n"><b>' + esc(d.name) +
+      "</b><span>" + esc(d.text) + " · " + esc(e.entity_id) + '</span></div><div class="mark">' + (at >= 0 ? at + 1 : "") + "</div></button>";
+  });
+  $("list").innerHTML = html || '<p class="msg">' + (all.length ? "Nothing matches." : s ? "Loading…" : "") + "</p>";
+}
+
+$("list").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-id]");
+  if (!b) return;
+  const id = b.dataset.id, at = chosen.indexOf(id);
+  if (at >= 0) chosen.splice(at, 1); else if (chosen.length < HA.MAX) chosen.push(id);
+  HA.saveSettings({ entities: chosen });
+  draw();
+  const again = document.querySelector('[data-id="' + CSS.escape(id) + '"]');
+  if (again) again.focus({ preventScroll: true });
+});
+$("suggested").addEventListener("click", () => { chosen = []; HA.saveSettings({ entities: [] }); draw(); });
+$("filter").addEventListener("input", () => { filter = $("filter").value.trim().toLowerCase(); draw(); });
+$("done").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows: up and down through the list, left and right along a row.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all2 = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all2.indexOf(cur);
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  e.preventDefault();
+  if (i < 0) { all2[0] && all2[0].focus(); return; }
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") return;
+  const next = all2[i + (e.key === "ArrowDown" ? 1 : -1)];
+  if (next) { next.focus(); next.scrollIntoView({ block: "nearest" }); }
+});
+
+draw();
+$("suggested").focus();
+if (HA.server()) HA.everything().then((l) => { all = l; draw(); }, (err) => { $("list").innerHTML = '<p class="msg">' + esc(err.message) + "</p>"; });
+</script>
+</body>
+</html>

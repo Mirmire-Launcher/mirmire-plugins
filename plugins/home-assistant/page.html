@@ -1,0 +1,129 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; flex-wrap: wrap; }
+  header img { width: 52px; height: 52px; object-fit: contain; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  .bar { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+         border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  .bar:focus { border-color: var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+  .msg.bad { color: var(--error, #f88); }
+
+  /* Every tile is a button: A (or a tap) does what its bottom line says. */
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+  .tile { --c: var(--primary, #9cf); font: inherit; text-align: left; color: var(--on-surface, #fff); display: flex; flex-direction: column; gap: 10px;
+          padding: 14px; border-radius: 16px; border: 2px solid transparent; outline: none; background: var(--surface, #222); min-height: 128px; cursor: pointer; }
+  .tile:focus { border-color: var(--primary, #9cf); }
+  .tile .top { display: flex; align-items: center; gap: 10px; }
+  .tile .badge { flex: none; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                 color: var(--on-surface-variant, #bbb); background: color-mix(in srgb, var(--on-surface-variant, #bbb) 14%, transparent); }
+  .tile .ico { width: 22px; height: 22px; }
+  .tile b { font-size: 14px; font-weight: 600; color: var(--on-surface-variant, #bbb); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tile .v { font-size: 18px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile .do { margin-top: auto; font-size: 12px; font-weight: 700; color: var(--primary, #9cf); text-transform: uppercase; letter-spacing: .06em; }
+  .tile.ask .do { color: var(--gold, #fc3); }
+  .tile.on { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, var(--surface, #222)), var(--surface, #222)); }
+  .tile.on .badge { color: #10131a; background: var(--c); box-shadow: 0 0 12px color-mix(in srgb, var(--c) 60%, transparent); }
+  .tile.warn { --c: var(--gold, #fc3); }
+  .tile.sensor .badge { color: var(--primary, #9cf); background: color-mix(in srgb, var(--primary, #9cf) 17%, transparent); }
+  .tile.busy { opacity: .6; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="logo.png" alt="">
+    <div><h1>Home Assistant</h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button class="bar" id="options">Choose what to show</button><button class="bar" id="close">Close</button>
+  </header>
+  <p class="msg" id="note"></p>
+  <div class="grid" id="grid"></div>
+<script src="ha.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = HA.esc;
+let data = HA.cached(), offline = "", armed = "", armedTimer = 0, busy = "";
+
+function render() {
+  const s = HA.server();
+  $("state").textContent = offline ? offline + (data ? " · updated " + HA.ago(data.at) : "")
+    : [(data && data.name) || HA.host(s && s.url), data && data.version ? "Home Assistant " + data.version : ""].filter(Boolean).join(" · ");
+  if (!s) { $("grid").innerHTML = '<p class="msg">Connect Home Assistant in Mirmire\'s Settings › Home Assistant first.</p>'; return; }
+  const focused = document.activeElement && document.activeElement.dataset.id;
+  const list = ((data && data.states) || []).map(HA.describe);
+  $("grid").innerHTML = list.map((d) => {
+    const ask = armed === d.id;
+    const cls = ["tile", d.active ? "on" : "", d.warn ? "warn" : "", /sensor|weather/.test(d.domain) ? "sensor" : "", ask ? "ask" : "", busy === d.id ? "busy" : ""].join(" ");
+    return '<button class="' + cls + '" data-id="' + esc(d.id) + '"' + (d.color ? ' style="--c:' + d.color + '"' : "") + '><div class="top"><div class="badge">' + HA.icon(d.icon) +
+      "</div><b>" + esc(d.name) + '</b></div><div class="v">' + esc(d.text) + '</div><div class="do">' +
+      esc(d.action ? (ask ? "Press again to " + d.action.label.toLowerCase() : d.action.label) : "") + "</div></button>";
+  }).join("") || '<p class="msg">' + (offline ? "Can't reach Home Assistant." : "Loading…") + "</p>";
+  const again = focused && document.querySelector('[data-id="' + CSS.escape(focused) + '"]');
+  (again || document.querySelector(".tile") || $("close")).focus({ preventScroll: !!again });
+}
+
+async function refresh() {
+  try { data = await HA.load(); offline = ""; }
+  catch (e) { offline = e.status === 401 || e.status === 403 ? "Mirmire's token doesn't work: check Settings › Home Assistant" : e.status > 0 ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+$("grid").addEventListener("click", async (e) => {
+  const b = e.target.closest(".tile");
+  if (!b || busy) return;
+  const raw = ((data && data.states) || []).find((s) => s.entity_id === b.dataset.id);
+  const d = raw && HA.describe(raw);
+  if (!d || !d.action) return;
+  // Unlocking a door or opening a garage takes a second press, so a stray A doesn't do it.
+  if (d.action.confirm && armed !== d.id) {
+    armed = d.id; clearTimeout(armedTimer); armedTimer = setTimeout(() => { armed = ""; render(); }, 4000);
+    render(); return;
+  }
+  armed = ""; busy = d.id; $("note").textContent = ""; render();
+  try { await HA.run(d.id, d.action); }
+  catch (err) { $("note").textContent = "Couldn't " + d.action.label.toLowerCase() + " " + d.name + ": " + err.message; $("note").className = "msg bad"; }
+  busy = "";
+  setTimeout(refresh, 500);
+});
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows move between tiles (and up to the buttons at the top).
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) return;
+  const rowTop = down ? Math.min(...rows.map((x) => x.getBoundingClientRect().top)) : Math.max(...rows.map((x) => x.getBoundingClientRect().top));
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden && !busy) refresh(); }, 15000);
+</script>
+</body>
+</html>

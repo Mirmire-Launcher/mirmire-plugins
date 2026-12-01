@@ -16,6 +16,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
 | [RomM](plugins/romm) | Home server | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
 | [Ad blocker](plugins/ad-blocker) | Home server | Your [Pi-hole](https://pi-hole.net/) or [AdGuard Home](https://adguard.com/adguard-home/overview.html): queries and blocked queries today, the last 24 hours and what it blocked most, with a button to pause blocking. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| [Home Assistant](plugins/home-assistant) | Home server | Your [Home Assistant](https://www.home-assistant.io/): the lights, sensors, locks, doors, climate and media you pick, with what each is doing, and a press to switch them. Uses the connection in **Settings › Home Assistant**, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Use your Home Assistant (it never sees your token) |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 **Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
@@ -105,6 +106,25 @@ To connect, open the widget's options and type the address you open the dashboar
 - **AdGuard Home:** the user name and password you sign in with.
 
 The password stays in the widget's storage on your device and goes only to your server. Pi-hole and AdGuard Home's logos are their own, used to say which one the widget shows. Unofficial.
+
+### Home Assistant
+
+Your Home Assistant on the Home page, with its logo: a tile for each of the lights, sensors, locks, doors, climate, media players and more that you pick, with what it's doing now. A light that's on glows in its own color; an unlocked door shows in gold. The medium size shows six tiles, the large size twelve.
+
+![Home Assistant at its large size: weather, sensors, lights in their own colors, a switch, the heat pump, a lock, a window, a media player and a fan](screenshots/home-assistant-large.jpg)
+
+| **Medium** | **Selected: press a tile to switch it** |
+|---|---|
+| ![Home Assistant at its medium size](screenshots/home-assistant-medium.jpg) | ![The Home Assistant page: each tile says what pressing it does](screenshots/home-assistant-page.jpg) |
+
+Select the widget for the full page, where each tile is a button: lights, switches and fans turn on and off, locks lock and unlock, doors and blinds open and close, media plays and pauses, and scenes and scripts run. Unlocking a door or opening a garage takes a second press, so a stray A doesn't do it.
+
+![Further down the page: the front door, a window, a media player and a fan, each with what a press does](screenshots/home-assistant-page-2.jpg)
+
+- **No sign-in of its own.** It uses the Home Assistant connection in Mirmire's **Settings › Home Assistant**, the same one that turns your lights to match your games. Mirmire signs every request in; the widget never sees the token.
+- **Choose what it shows** in the widget's options: every entity, grouped by kind, with a search. Pick up to twelve, in the order you want them. Until you pick any, it shows a suggested set.
+
+Home Assistant's logo is its own, used to say what the widget shows. Unofficial.
 
 ### Game Wall
 

@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .7em;
+         padding: .95em 1.1em; font-size: min(5.6vh, 4.2vw); }
+  body.wide { font-size: min(11vh, 3.1vw); flex-direction: row; align-items: center; gap: 1em; }
+  body.small { font-size: min(12vh, 8vw); }
+  body.large { font-size: min(5.6vh, 2.2vw); }
+  * { box-sizing: border-box; }
+
+  .logo { flex: none; width: 2.1em; height: 2.1em; display: block; object-fit: contain; }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ico { width: 1em; height: 1em; display: block; flex: none; }
+
+  .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
+  .title { min-width: 0; flex: 1; line-height: 1.15; }
+  .title b { display: block; font-size: 1.12em; font-weight: 800; }
+  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+          color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
+  .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
+  .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
+  .pill.wait { color: var(--on-surface-variant); background: var(--surface-variant); }
+  .pill.wait::before { box-shadow: none; }
+
+  /* One tile per entity: its picture in a circle, its name, and what it's doing. On, open or playing lights it up;
+     a light glows in its own color. */
+  .tiles { flex: 1; min-height: 0; display: grid; gap: .5em; grid-auto-rows: 1fr; }
+  body.medium .tiles { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(3, 1fr); }
+  body.large .tiles { grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); }
+  body.wide .tiles { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; flex: 1; height: 100%; }
+  .tile { --c: var(--primary); display: flex; align-items: center; gap: .55em; min-width: 0; min-height: 0; padding: .45em .6em; border-radius: .8em;
+          background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
+  .tile .badge { flex: none; width: 1.9em; height: 1.9em; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                 color: var(--on-surface-variant); background: color-mix(in srgb, var(--on-surface-variant) 14%, transparent); }
+  .tile .badge .ico { width: 1.05em; height: 1.05em; }
+  .tile .n { min-width: 0; line-height: 1.15; }
+  .tile b { display: block; font-size: .72em; font-weight: 600; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile span { display: block; font-size: .9em; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile.on { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, transparent), color-mix(in srgb, var(--c) 8%, transparent)); }
+  .tile.on .badge { color: #10131a; background: var(--c); box-shadow: 0 0 .7em color-mix(in srgb, var(--c) 60%, transparent); }
+  .tile.warn { --c: var(--gold); }
+  .tile.sensor .badge { color: var(--primary); background: color-mix(in srgb, var(--primary) 17%, transparent); }
+  body.wide .tile { flex-direction: column; align-items: flex-start; justify-content: center; gap: .3em; }
+
+  body.wide .logo { width: 2.6em; height: 2.6em; }
+
+  /* small (1×1): the first entity, large. */
+  body.small { align-items: center; justify-content: center; text-align: center; gap: .25em; }
+  body.small .big { --c: var(--primary); width: 2.6em; height: 2.6em; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                     color: var(--on-surface-variant); background: color-mix(in srgb, var(--on-surface-variant) 14%, transparent); }
+  body.small .big.on { color: #10131a; background: var(--c); box-shadow: 0 0 .8em color-mix(in srgb, var(--c) 60%, transparent); }
+  body.small .big .ico { width: 1.4em; height: 1.4em; }
+  body.small .v { font-weight: 800; font-size: .95em; max-width: 100%; }
+  body.small .l { font-size: .62em; color: var(--on-surface-variant); max-width: 100%; }
+
+  .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
+  .setup .logo { width: 3em; height: 3em; }
+  .setup b { font-size: 1.15em; }
+  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .empty { font-size: .8em; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<script src="ha.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = HA.esc;
+let data = HA.cached(), state = "wait", problem = "";
+
+function logo() { return '<img class="logo" src="logo.png" alt="">'; }
+
+function tile(d) {
+  const cls = ["tile", d.active ? "on" : "", d.warn ? "warn" : "", /sensor|weather/.test(d.domain) ? "sensor" : ""].join(" ");
+  return '<div class="' + cls + '"' + (d.color ? ' style="--c:' + d.color + '"' : "") + '><div class="badge">' + HA.icon(d.icon) + '</div><div class="n"><b>' +
+    esc(d.name) + "</b><span>" + esc(d.text) + "</span></div></div>";
+}
+
+function head(withLogo) {
+  const s = HA.server();
+  const where = [(data && data.name) || HA.host(s && s.url), data && data.version].filter(Boolean).join(" · ");
+  const pill = state === "on" ? '<div class="pill">Connected</div>' : state === "off" ? '<div class="pill off">' + esc(problem || "Offline") + "</div>" : '<div class="pill wait">Checking</div>';
+  return '<div class="head">' + (withLogo === false ? "" : logo()) + '<div class="title"><b>Home Assistant</b><span class="one">' + esc(where) + "</span></div>" + pill + "</div>";
+}
+
+function render() {
+  document.body.className = size;
+  const list = ((data && data.states) || []).map(HA.describe);
+  let html;
+  if (!HA.server()) {
+    html = size === "small" ? logo() + '<div class="l">Set up in Settings</div>'
+      : '<div class="setup">' + logo() + "<div><b>Home Assistant</b><p>Connect Home Assistant in Mirmire's <b>Settings › Home Assistant</b>, and this shows your lights, sensors and more.</p></div></div>";
+  } else if (size === "small") {
+    const d = list[0];
+    html = d ? '<div class="big' + (d.active ? " on" : "") + '"' + (d.color ? ' style="--c:' + d.color + '"' : "") + ">" + HA.icon(d.icon) + '</div><div class="v one">' + esc(d.text) + '</div><div class="l one">' + esc(d.name) + "</div>"
+      : logo() + '<div class="l">' + (state === "off" ? esc(problem || "Offline") : "Home Assistant") + "</div>";
+  } else if (size === "wide") {
+    html = logo() + '<div class="tiles">' + list.slice(0, 4).map(tile).join("") + "</div>";
+  } else {
+    const n = size === "large" ? 12 : 6;
+    html = head() + (list.length ? '<div class="tiles">' + list.slice(0, n).map(tile).join("") + "</div>"
+      : '<div class="empty">' + (state === "off" ? "Can't reach Home Assistant." : "Loading…") + "</div>");
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+}
+
+async function refresh() {
+  if (!HA.server()) { render(); return; }
+  try { data = await HA.load(); state = "on"; problem = ""; }
+  catch (e) { state = "off"; problem = e.status === 401 || e.status === 403 ? "Check the token" : e.status > 0 ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+// A press opens the full page, where the tiles switch things; without a connection there's nothing to open.
+function select() { if (HA.server()) mirmire.openPage("page.html"); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+</script>
+</body>
+</html>
