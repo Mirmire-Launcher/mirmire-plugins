@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 720px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; line-height: 1.45; }
+  button, input { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus, input:focus { border-color: var(--primary, #9cf); }
+  button { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .grow { flex: 1 1 220px; min-width: 0; }
+  .card { background: var(--surface, #222); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; display: flex; gap: 12px; align-items: center; }
+  .card .n { flex: 1; min-width: 0; }
+  .card b { display: block; font-size: 15px; }
+  .card span { font-size: 12px; color: var(--on-surface-variant, #bbb); word-break: break-all; }
+  .mark { flex: none; width: 44px; height: 44px; border-radius: 12px; background: color-mix(in srgb, var(--on-surface, #fff) 10%, transparent); display: flex; }
+  .mark i { flex: 1; background: var(--on-surface, #fff); -webkit-mask: url(tailscale.svg) center / 64% no-repeat; mask: url(tailscale.svg) center / 64% no-repeat; }
+  .opt.on { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 13px; }
+  .msg.bad { color: var(--error, #f88); }
+  .primary { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .done { margin-top: 26px; width: 100%; }
+  ol { color: var(--on-surface-variant, #bbb); font-size: 13px; line-height: 1.5; padding-left: 20px; margin: 4px 0 12px; }
+  code { color: var(--on-surface, #fff); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="connected" hidden>
+    <h2>Connected</h2>
+    <div class="card"><img src="logo.svg" alt="" style="width:44px;height:44px;border-radius:10px"><div class="n"><b id="cName"></b><span id="cWhere"></span></div></div>
+    <div class="row"><button id="change">Change</button><button id="forget">Disconnect</button></div>
+  </div>
+
+  <div id="setup">
+    <img src="logo.svg" alt="" style="width:44px;height:44px;border-radius:10px;margin-top:8px">
+    <h2>Router address</h2>
+    <p>The address you open LuCI at, like <b>192.168.1.1</b> or <b>openwrt.lan</b>.</p>
+    <div class="row"><input class="grow" id="server" placeholder="192.168.1.1" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url"></div>
+    <h2>Sign in</h2>
+    <p>The user name and password you sign in to LuCI with, usually <b>root</b>. The router needs LuCI, or at least <code>uhttpd-mod-ubus</code> and <code>rpcd</code>, which LuCI brings.</p>
+    <div class="row"><input class="grow" id="user" placeholder="User name" value="root" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="row"><input class="grow" id="password" type="password" placeholder="Password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go"></div>
+    <div class="row"><button id="save" class="primary">Connect</button></div>
+    <p class="msg" id="msg"></p>
+  </div>
+
+  <button class="done" id="done">Done</button>
+  <p>Mirmire only reads from your router, and changes nothing. The password stays in this widget's storage on this device and goes only to your router.</p>
+<script src="owrt.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let S = OWRT.settings(), editing = !S.server;
+
+function show() {
+  $("connected").hidden = editing;
+  $("setup").hidden = !editing;
+  if (!editing) {
+    const d = OWRT.cached();
+    $("cName").textContent = (d && d.host ? d.host : "OpenWrt") + (d && d.version ? " · OpenWrt " + d.version.split(" ")[0] : "");
+    $("cWhere").textContent = S.server + " · " + S.user;
+  }
+}
+function message(text, bad) { $("msg").textContent = text || ""; $("msg").classList.toggle("bad", !!bad); }
+
+async function save() {
+  const server = OWRT.normalize($("server").value), user = $("user").value.trim() || "root", password = $("password").value;
+  if (!server) { message("Type the address you open LuCI at.", true); $("server").focus(); return; }
+  message("Signing in to " + server + "…");
+  try { await OWRT.check(server, user, password); }
+  catch (e) { message(e.status === 401 ? "Wrong user name or password." : "Can't reach OpenWrt at " + server + " (" + e.message + ").", true); return; }
+  S = { server, user, password };
+  OWRT.saveSettings(S);
+  mirmire.storage.set("cache", null);
+  try { await OWRT.load(); } catch (e) { /* the widget will try again */ }
+  editing = false; message(""); show(); $("done").focus();
+}
+
+$("save").addEventListener("click", save);
+$("password").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+$("change").addEventListener("click", () => { editing = true; $("server").value = S.server.replace(/^http:\/\//, ""); $("user").value = S.user; $("password").value = ""; show(); $("save").focus(); });
+$("forget").addEventListener("click", () => { OWRT.saveSettings({ server: "", user: "root", password: "" }); mirmire.storage.set("cache", null); S = OWRT.settings(); editing = true; show(); $("save").focus(); });
+$("done").addEventListener("click", () => mirmire.close());
+
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) return;
+  const rowTop = down ? Math.min(...rows.map((x) => x.getBoundingClientRect().top)) : Math.max(...rows.map((x) => x.getBoundingClientRect().top));
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+
+show();
+(editing ? $("save") : $("done")).focus();
+</script>
+</body>
+</html>

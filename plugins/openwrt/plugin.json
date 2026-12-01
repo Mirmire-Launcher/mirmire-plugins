@@ -1,0 +1,15 @@
+{
+  "id": "openwrt",
+  "name": "OpenWrt",
+  "author": "Mirmire · for OpenWrt routers",
+  "version": 1,
+  "category": "Home server",
+  "description": "Your OpenWrt router on the Home page, with OpenWrt's logo: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads, and talks only to your router. Unofficial.",
+  "entry": "index.html",
+  "settings": "settings.html",
+  "icon": "icon.png",
+  "sizes": ["small", "wide", "medium", "large"],
+  "defaultSize": "large",
+  "permissions": ["internet"],
+  "api": 6
+}

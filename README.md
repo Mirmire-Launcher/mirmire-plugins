@@ -22,6 +22,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [Plex](plugins/plex) | Home server | Your [Plex Media Server](https://www.plex.tv/): who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with a code at plex.tv/link. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (your server, and plex.tv to sign in) |
 | [NAS](plugins/nas) | Home server | Your [Synology](https://www.synology.com/) or [TrueNAS](https://www.truenas.com/): dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
 | [Tailscale](plugins/tailscale) | Home server | Your [Tailscale](https://tailscale.com/) tailnet or [Headscale](https://headscale.net/) server: which devices are online, when the others were last seen, their addresses, keys about to expire, updates waiting and subnet routers, each device with a picture of what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (Tailscale's API, or your Headscale server) |
+| [OpenWrt](plugins/openwrt) | Home server | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 **Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
@@ -218,6 +219,20 @@ To connect, open the widget's options and pick one:
 - **Headscale:** your server's address, and an API key from `headscale apikeys create --expiration 365d`.
 
 It only reads, and changes nothing on your tailnet. What you type stays in the widget's storage on your device and goes only to Tailscale's API or your Headscale server. Tailscale's and Headscale's logos are their own, used to say which one the widget shows. Unofficial.
+
+### OpenWrt
+
+Your OpenWrt router on the Home page, with OpenWrt's logo: how fast it's downloading and uploading right now, with a graph of the last few minutes, whether the internet is up and how long it's been, the router's load and memory, and every device that has an address from it, each drawn as what it is (a phone, tablet, TV, game handheld, server, laptop and so on, worked out from its name), as the NAS and Tailscale plugins draw theirs.
+
+![OpenWrt at its large size: download and upload with a graph of the last minutes, load and memory, and six connected devices, each with a picture of what it is](screenshots/openwrt-large.jpg)
+
+| **Selected: the internet and the router** | **Every connected device** |
+|---|---|
+| ![The OpenWrt page: download and upload with a large graph, and the router's model, version, uptime, load, memory and storage](screenshots/openwrt-page.jpg) | ![Further down: the networks, and each connected device with its address, MAC and how it's connected](screenshots/openwrt-page2.jpg) |
+
+Select the widget for the full page: the internet connection's address, gateway and DNS, the router's model, version, uptime, load, memory and storage, its networks, and each connected device with its address and MAC. On a router with Wi-Fi, a device on Wi-Fi also shows its band and signal.
+
+To connect, open the widget's options, type the address you open LuCI at (like `192.168.1.1`), and sign in with LuCI's user name and password (usually `root`). It reads the router the way LuCI does, through ubus, so the router needs LuCI, or at least `uhttpd-mod-ubus` and `rpcd`. It only reads, and changes nothing on the router. The password stays in the widget's storage on your device and goes only to your router. OpenWrt's logo is its own, used to say what the widget shows. Unofficial.
 
 ### Game Wall
 

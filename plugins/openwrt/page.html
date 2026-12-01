@@ -1,0 +1,112 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; flex-wrap: wrap; }
+  header img { width: 52px; height: 52px; border-radius: 12px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 20px 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+  .ico { width: 20px; height: 20px; display: block; flex: none; }
+  .card { background: var(--surface, #222); border-radius: 16px; padding: 14px 16px; }
+
+  .top { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 12px; }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr; } }
+  .rates { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+  .r { display: flex; align-items: center; gap: 8px; }
+  .r b { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .r span { font-size: 12px; color: var(--on-surface-variant, #bbb); display: block; }
+  .r.dn .ico { color: var(--primary, #9cf); width: 26px; height: 26px; }
+  .r.upl .ico { color: var(--gold, #fc3); width: 26px; height: 26px; }
+  .graph { width: 100%; height: 120px; display: block; margin-top: 10px; }
+  .graph .rx { fill: none; stroke: var(--primary, #9cf); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .graph .rxa { fill: color-mix(in srgb, var(--primary, #9cf) 22%, transparent); }
+  .graph .tx { fill: none; stroke: var(--gold, #fc3); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .graph .base { stroke: var(--surface-variant, #333); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  dl { margin: 12px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; }
+  dt { color: var(--on-surface-variant, #bbb); }
+  dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .bar { height: 6px; border-radius: 3px; background: var(--surface-variant, #333); overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; background: var(--primary, #9cf); border-radius: 3px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 10px; }
+  .dev { display: flex; gap: 12px; align-items: center; background: var(--surface, #222); border-radius: 16px; padding: 12px 14px; min-width: 0; }
+  .dev .art { flex: none; width: 52px; height: 52px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  .dev .n { min-width: 0; }
+  .dev b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev span { display: block; font-size: 12px; color: var(--on-surface-variant, #bbb); font-variant-numeric: tabular-nums; }
+  .nets { display: flex; gap: 10px; flex-wrap: wrap; }
+  .nets .card { display: flex; gap: 10px; align-items: center; padding: 10px 14px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success, #4fd18b); }
+  .dot.off { background: var(--on-surface-variant, #bbb); }
+</style>
+</head>
+<body>
+  <header>
+    <img src="logo.svg" alt="">
+    <div><h1 id="name">OpenWrt</h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div id="content"></div>
+<script src="owrt.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = OWRT.esc;
+let data = OWRT.cached(), offline = "";
+
+function render() {
+  const S = OWRT.settings();
+  $("name").textContent = (data && data.host) || "OpenWrt";
+  $("state").textContent = offline ? offline + (data ? " · updated " + OWRT.ago(data.at) : "") : ["OpenWrt " + ((data && data.version) || ""), OWRT.host(S.server)].filter(Boolean).join(" · ");
+  if (!data) { $("content").innerHTML = '<p class="msg">' + (offline ? "Can't reach the router." : "Loading…") + "</p>"; return; }
+  const w = data.wan, mem = data.memory, disk = data.disk;
+  const pct = (x) => x ? Math.round((x.used / x.total) * 100) : 0;
+  let html = '<div class="top"><div><h2>Internet</h2><div class="card"><div class="rates"><div class="r dn">' + OWRT.icon("down") + "<div><b>" + OWRT.rate(data.rx) +
+    '</b><span>Download</span></div></div><div class="r upl">' + OWRT.icon("up") + "<div><b>" + OWRT.rate(data.tx) + "</b><span>Upload</span></div></div></div>" + OWRT.graph(data.history || []) +
+    (w ? "<dl><dt>Status</dt><dd>" + (w.up ? "Connected · " + OWRT.duration(w.uptime) : "Down") + "</dd><dt>Address</dt><dd>" + esc(w.ip || "–") + " (" + esc(w.proto) + ")</dd>" +
+      (w.gateway ? "<dt>Gateway</dt><dd>" + esc(w.gateway) + "</dd>" : "") + (w.dns.length ? "<dt>DNS</dt><dd>" + esc(w.dns.join(", ")) + "</dd>" : "") + "</dl>" : '<p class="msg">No WAN interface.</p>') +
+    "</div></div><div><h2>Router</h2><div class=\"card\"><dl style=\"margin:0\"><dt>Name</dt><dd>" + esc(data.host) + "</dd><dt>Model</dt><dd>" + esc(data.model) + "</dd><dt>OpenWrt</dt><dd>" + esc(data.version) +
+    "</dd><dt>Up</dt><dd>" + OWRT.duration(data.uptime) + "</dd><dt>Load</dt><dd>" + data.load.map((x) => x.toFixed(2)).join("  ") + "</dd>" +
+    (mem ? "<dt>Memory</dt><dd>" + OWRT.bytes(mem.used) + " of " + OWRT.bytes(mem.total) + '<div class="bar"><i style="width:' + pct(mem) + '%"></i></div></dd>' : "") +
+    (disk ? "<dt>Storage</dt><dd>" + OWRT.bytes(disk.used) + " of " + OWRT.bytes(disk.total) + '<div class="bar"><i style="width:' + pct(disk) + '%"></i></div></dd>' : "") + "</dl></div></div></div>";
+  if (data.lans.length) html += '<h2>Networks</h2><div class="nets">' + data.lans.map((l) => '<div class="card"><i class="dot' + (l.up ? "" : " off") + '"></i><div><b>' + esc(l.name) +
+    '</b><div class="msg" style="font-size:12px">' + esc([l.ip, l.device].filter(Boolean).join(" · ")) + "</div></div></div>").join("") + "</div>";
+  html += "<h2>Connected · " + data.clients.length + "</h2>" + (data.clients.length ? '<div class="grid">' + data.clients.map((c) => '<div class="dev">' + OWRT.art(c) + '<div class="n"><b>' + esc(c.name) +
+    "</b><span>" + esc(c.ip) + "</span><span>" + esc([c.mac, c.wireless ? (c.band || "Wi-Fi") + (c.signal != null ? " · " + c.signal + " dBm" : "") : "Wired or unknown"].join(" · ")) + "</span></div></div>").join("") + "</div>"
+    : '<p class="msg">No devices have an address from this router.</p>');
+  $("content").innerHTML = html;
+}
+
+async function refresh() {
+  try { data = await OWRT.load(); offline = ""; }
+  catch (e) { offline = e.status === 401 ? "Sign in again from Options" : e.status && e.status > 1 ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); window.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * innerHeight * 0.6, behavior: "smooth" }); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); $("options").focus(); }
+  if (e.key === "ArrowRight") { e.preventDefault(); $("close").focus(); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 3000);
+$("close").focus();
+</script>
+</body>
+</html>
