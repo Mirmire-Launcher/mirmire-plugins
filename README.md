@@ -26,6 +26,8 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 
 19 plugins in 6 categories: [Big Picture](#big-picture) (4), [Home server](#home-server) (9), [Play stats](#play-stats) (3), [Emulators](#emulators) (1), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
+Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
+
 **Install one** in Mirmire: **Settings › Plugins › Available plugins**, then **Install**. [More on installing](#install-a-plugin) · [Add your own](#add-your-plugin) · [Browse them on the website](https://mirmire-launcher.github.io/mirmire/catalog.html)
 
 ## Big Picture
@@ -467,6 +469,8 @@ A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain
 ## Install a plugin
 
 In Mirmire, open **Settings › Plugins**. Under **Available plugins**, pick one and press **Install**. Mirmire shows what the plugin can do before it installs. Then put a widget on Home with **Edit › Add widget › Plugins**, or choose a Big Picture in **Settings › Layout › Big Picture style** and turn on **Big Picture**.
+
+In **Mirmire Dashboard**, press **Settings › Browse plugins** (or **Add widget › Plugins › Browse plugins**) and pick one: it asks for its permissions, then goes straight onto the board. Plugins that need Mirmire's game library are listed under **Only in Mirmire**.
 
 In a Big Picture plugin, **Start** always opens Mirmire's own menu, with **Use Mirmire's Big Picture** and **Exit Big Picture**. By touch, tap the **Menu** button that appears in the top right corner when you touch the screen.
 
