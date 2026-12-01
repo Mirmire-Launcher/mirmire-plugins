@@ -1,0 +1,185 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .7em;
+         padding: .95em 1.1em; font-size: min(5.6vh, 4.2vw); }
+  body.wide { font-size: min(11vh, 3.1vw); flex-direction: row; align-items: center; gap: 1em; }
+  body.small { font-size: min(12vh, 8vw); align-items: center; justify-content: center; gap: .3em; text-align: center; }
+  body.large { font-size: min(5.6vh, 2.2vw); }
+  * { box-sizing: border-box; }
+
+  .logo { flex: none; width: 2.1em; height: 2.1em; display: block; object-fit: contain; filter: drop-shadow(0 .1em .25em rgba(0, 0, 0, .35)); }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label { font-size: .64em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .ico { width: 1em; height: 1em; display: block; flex: none; }
+
+  .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
+  .title { min-width: 0; flex: 1; line-height: 1.15; }
+  .title b { display: block; font-size: 1.12em; font-weight: 800; }
+  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  /* Blocking, paused (and for how long), or not answering. */
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+          color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); font-variant-numeric: tabular-nums; }
+  .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
+  .pill.paused { color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, transparent); }
+  .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
+  .pill.wait { color: var(--on-surface-variant); background: var(--surface-variant); }
+  .pill.wait::before { box-shadow: none; }
+
+  .stats { display: grid; gap: .5em; min-width: 0; }
+  .stat { display: flex; align-items: center; gap: .6em; min-width: 0; padding: .5em .65em; border-radius: .8em;
+          background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
+  .stat .badge { flex: none; width: 2em; height: 2em; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                 color: var(--primary); background: color-mix(in srgb, var(--primary) 17%, transparent); }
+  .stat .badge .ico { width: 1.1em; height: 1.1em; }
+  .stat.block .badge { color: var(--error); background: color-mix(in srgb, var(--error) 17%, transparent); }
+  .stat .n { min-width: 0; line-height: 1.12; }
+  .stat b { display: block; font-size: 1.25em; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat span { display: block; font-size: .66em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat.hero { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 30%, transparent), color-mix(in srgb, var(--primary) 10%, transparent)); }
+  .stat.hero .badge { background: var(--primary); color: var(--on-primary); }
+
+  /* The last 24 hours: queries, and the blocked part of them in front. */
+  .graph { flex: 1; min-height: 2.4em; display: flex; flex-direction: column; gap: .3em; min-width: 0; }
+  .graph .top { display: flex; align-items: baseline; gap: .8em; }
+  .graph .key { display: flex; gap: .8em; font-size: .58em; color: var(--on-surface-variant); margin-left: auto; }
+  .graph .key i { display: inline-block; width: .7em; height: .7em; border-radius: .2em; margin-right: .3em; vertical-align: -.05em; }
+  .chart { flex: 1; min-height: 0; width: 100%; display: block; }
+  .chart .q, .key .q { fill: color-mix(in srgb, var(--primary) 55%, transparent); background: color-mix(in srgb, var(--primary) 55%, transparent); }
+  .chart .b, .key .b { fill: var(--error); background: var(--error); }
+  .chart .z { fill: var(--surface-variant); }
+
+  /* What it blocked most. */
+  .tops { display: flex; flex-direction: column; gap: .35em; min-width: 0; flex: 1; min-height: 0; }
+  .row { display: flex; align-items: center; gap: .6em; font-size: .74em; min-width: 0; }
+  .row .d { flex: 1; min-width: 0; }
+  .row .d b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .bar { height: .3em; border-radius: .2em; background: var(--surface-variant); margin-top: .2em; overflow: hidden; }
+  .row .bar i { display: block; height: 100%; background: var(--error); border-radius: .2em; }
+  .row .c { flex: none; font-variant-numeric: tabular-nums; color: var(--on-surface-variant); font-weight: 700; }
+
+  body.medium .stats { grid-template-columns: repeat(2, 1fr); }
+  .main { flex: 1; min-height: 0; display: flex; gap: 1.1em; }
+  .left { flex: none; width: 54%; display: flex; flex-direction: column; gap: .6em; min-height: 0; }
+  body.large .stats { grid-template-columns: repeat(2, 1fr); }
+  .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5em; padding-left: 1.1em; border-left: 1px solid color-mix(in srgb, var(--outline) 50%, transparent); }
+
+  body.wide .logo { width: 3em; height: 3em; }
+  body.wide .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5em; }
+  body.wide .stats { grid-template-columns: repeat(4, 1fr); }
+  body.wide .stat { flex-direction: column; align-items: flex-start; gap: .3em; padding: .45em .6em; }
+  body.wide .stat .badge { width: 1.6em; height: 1.6em; }
+  body.wide .stat .badge .ico { width: .9em; height: .9em; }
+
+  body.small .logo { width: 2.4em; height: 2.4em; }
+  body.small .big { font-weight: 800; font-size: 1.55em; line-height: 1; font-variant-numeric: tabular-nums; }
+  body.small .line { font-size: .7em; color: var(--on-surface-variant); font-weight: 600; }
+  body.small .line.paused { color: var(--gold); }
+
+  .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
+  .setup .logos { display: flex; gap: .4em; flex: none; }
+  .setup .logo { width: 2.6em; height: 2.6em; }
+  .setup b { font-size: 1.15em; }
+  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<script src="dns.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = DNS.esc;
+let data = DNS.cached(), state = "wait", problem = "";
+
+function kind() { return DNS.KINDS[DNS.settings().kind] || { name: "Ad blocker", logo: "pihole.svg" }; }
+function logo() { return '<img class="logo" src="' + kind().logo + '" alt="">'; }
+
+function stat(key, cls) {
+  const d = data || {};
+  const all = {
+    queries: [DNS.count(d.queries), "Queries today"],
+    blocked: [DNS.count(d.blocked), "Blocked today"],
+    percent: [DNS.percent(d.percent), "Blocked"],
+    listed: [DNS.count(d.listed), "On blocklists"],
+    clients: [DNS.count(d.clients), "Devices"],
+  };
+  return '<div class="stat ' + (cls || "") + '"><div class="badge">' + DNS.icon(key === "percent" ? "blocked" : key === "blocked" ? "blocked" : key) +
+    '</div><div class="n"><b>' + esc(data ? all[key][0] : "–") + "</b><span>" + all[key][1] + "</span></div></div>";
+}
+function stats(keys) { return '<div class="stats">' + keys.map((k) => stat(k, k === "percent" ? "hero" : k === "blocked" ? "block" : "")).join("") + "</div>"; }
+
+function pill() {
+  if (state === "off") return '<div class="pill off">' + esc(problem || "Offline") + "</div>";
+  if (!data) return '<div class="pill wait">Checking</div>';
+  if (data.blocking) return '<div class="pill">Blocking</div>';
+  const left = data.pausedUntil ? DNS.left(data.pausedUntil) : "";
+  return '<div class="pill paused">' + (left ? "Paused · " + left : "Not blocking") + "</div>";
+}
+
+function head(withLogo) {
+  const S = DNS.settings();
+  const where = [DNS.host(S.server), S.version ? (S.version[0] === "v" ? S.version : "v" + S.version) : ""].filter(Boolean).join(" · ");
+  return '<div class="head">' + (withLogo === false ? "" : logo()) + '<div class="title"><b>' + esc(kind().name) + '</b><span class="one">' + esc(where) + "</span></div>" + pill() + "</div>";
+}
+
+function graph() {
+  const hours = (data && data.hours) || [];
+  return '<div class="graph"><div class="top"><div class="label">Last 24 hours</div><div class="key"><span><i class="q"></i>Queries</span><span><i class="b"></i>Blocked</span></div></div>' +
+    DNS.chart(hours.length ? hours : new Array(24).fill({ total: 0, blocked: 0 })) + "</div>";
+}
+
+function tops(n) {
+  const list = ((data && data.topBlocked) || []).slice(0, n), most = Math.max(1, ...list.map((d) => d.count));
+  return '<div class="tops"><div class="label">Blocked most</div>' + (list.length
+    ? list.map((d) => '<div class="row"><div class="d"><b>' + esc(d.domain) + '</b><div class="bar"><i style="width:' + Math.max(4, Math.round((d.count / most) * 100)) + '%"></i></div></div><div class="c">' + DNS.count(d.count) + "</div></div>").join("")
+    : '<div class="row"><div class="d" style="color:var(--on-surface-variant)">Nothing blocked yet today.</div></div>') + "</div>";
+}
+
+function render() {
+  const S = DNS.settings();
+  document.body.className = size;
+  let html;
+  if (!S.server) {
+    const both = '<div class="logos"><img class="logo" src="pihole.svg" alt=""><img class="logo" src="adguard.svg" alt=""></div>';
+    html = size === "small" ? both.replace(/class="logo"/g, 'class="logo" style="width:1.6em;height:1.6em"') + '<div class="line">Connect</div>'
+      : '<div class="setup">' + both + '<div><b>Ad blocker</b><p>Select to connect your Pi-hole or AdGuard Home.</p></div></div>';
+  } else if (size === "small") {
+    const paused = data && !data.blocking;
+    html = logo() + '<div class="big">' + (data ? DNS.percent(data.percent) : "…") + '</div><div class="line one' + (paused ? " paused" : "") + '">' +
+      (state === "off" ? "Offline" : paused ? "Paused" : "blocked today") + "</div>";
+  } else if (size === "wide") {
+    html = logo() + '<div class="col">' + head(false) + stats(["queries", "blocked", "percent", "listed"]) + "</div>";
+  } else if (size === "medium") {
+    html = head() + stats(["queries", "blocked", "percent", "listed"]) + graph();
+  } else {
+    html = head() + '<div class="main"><div class="left">' + stats(["queries", "blocked", "percent", "listed"]) + graph() + '</div><div class="side">' + tops(6) + "</div></div>";
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+}
+
+async function refresh() {
+  if (!DNS.settings().server) { render(); return; }
+  try { data = await DNS.load(); state = "on"; problem = ""; }
+  catch (e) { state = "off"; problem = e.status === 401 || e.status === 403 ? "Wrong password" : e.status ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+// A press opens the full page, with pausing; before there's a server, the options page to connect one.
+function select() { if (DNS.settings().server) mirmire.openPage("page.html"); else mirmire.openSettings(); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+// While paused, the time left counts down between refreshes.
+setInterval(() => { if (!document.hidden && data && !data.blocking && data.pausedUntil) render(); }, 1000);
+</script>
+</body>
+</html>

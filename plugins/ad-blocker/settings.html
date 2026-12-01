@@ -1,0 +1,185 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 720px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; line-height: 1.45; }
+  button, input { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus, input:focus { border-color: var(--primary, #9cf); }
+  button { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .grow { flex: 1 1 220px; min-width: 0; }
+  .card { background: var(--surface, #222); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; display: flex; gap: 12px; align-items: center; }
+  .card .n { flex: 1; min-width: 0; }
+  .card b { display: block; font-size: 15px; }
+  .card span { font-size: 12px; color: var(--on-surface-variant, #bbb); word-break: break-all; }
+  .card img { width: 44px; height: 44px; object-fit: contain; }
+  .logos { display: flex; gap: 10px; margin: 6px 0 2px; }
+  .logos img { width: 34px; height: 34px; object-fit: contain; }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 13px; }
+  .msg.bad { color: var(--error, #f88); }
+  .primary { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .done { margin-top: 26px; width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="connected" hidden>
+    <h2>Your server</h2>
+    <div class="card"><img id="cLogo" src="pihole.svg" alt=""><div class="n"><b id="cName"></b><span id="cWhere"></span></div></div>
+    <div class="row"><button id="change">Change password</button><button id="forget">Disconnect</button></div>
+  </div>
+
+  <div id="address">
+    <div class="logos"><img src="pihole.svg" alt=""><img src="adguard.svg" alt=""></div>
+    <h2>Server address</h2>
+    <p>Where your Pi-hole or AdGuard Home is: the address you open its dashboard at, like <b>192.168.1.2</b> or <b>pi.hole</b>. Mirmire works out which one it is.</p>
+    <div class="row">
+      <input class="grow" id="server" placeholder="192.168.1.2" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="go">
+      <button id="connect" class="primary">Connect</button>
+    </div>
+    <p class="msg" id="addressMsg"></p>
+  </div>
+
+  <div id="signin" hidden>
+    <div class="card"><img id="sLogo" src="pihole.svg" alt=""><div class="n"><b id="sName"></b><span id="sWhere"></span></div></div>
+    <h2>Sign in</h2>
+    <p id="how"></p>
+    <div class="row" id="userRow"><input class="grow" id="user" placeholder="User name" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+    <div class="row">
+      <input class="grow" id="password" type="password" placeholder="Password" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button id="save" class="primary">Save</button>
+    </div>
+    <p class="msg" id="signinMsg"></p>
+    <div class="row"><button id="back">Back</button></div>
+  </div>
+
+  <button class="done" id="done">Done</button>
+  <p>Mirmire talks to your server directly. The password stays in this widget's storage on this device, and is sent only to your server.</p>
+<script src="dns.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let S = DNS.settings(), found = null, editing = false;
+
+const HOW = {
+  pihole: "Pi-hole's password. Better still, an app password: in Pi-hole, open <b>Settings › Web interface / API</b>, turn on <b>Expert</b>, and press <b>Configure app password</b>. Leave it empty if your Pi-hole has no password.",
+  pihole5: "Pi-hole's API token: in Pi-hole, open <b>Settings › API</b> and press <b>Show API token</b>.",
+  adguard: "The user name and password you sign in to AdGuard Home with.",
+};
+
+function show() {
+  const connected = !!S.server && !editing;
+  $("connected").hidden = !connected;
+  $("address").hidden = connected || !!found;
+  $("signin").hidden = connected || !found;
+  if (connected) {
+    const k = DNS.KINDS[S.kind];
+    $("cLogo").src = k.logo;
+    $("cName").textContent = k.name + (S.version ? " " + (S.version[0] === "v" ? S.version : "v" + S.version) : "") + (S.legacy ? " (Pi-hole 5)" : "");
+    $("cWhere").textContent = S.server;
+  }
+  if (found) {
+    const k = DNS.KINDS[found.kind];
+    $("sLogo").src = k.logo;
+    $("sName").textContent = k.name + (found.legacy ? " 5" : "");
+    $("sWhere").textContent = found.server;
+    $("how").innerHTML = HOW[found.kind === "pihole" && found.legacy ? "pihole5" : found.kind];
+    $("userRow").hidden = found.kind !== "adguard";
+    $("password").placeholder = found.kind === "pihole" && found.legacy ? "API token" : found.kind === "pihole" ? "Password or app password" : "Password";
+  }
+  if (!$("server").value && S.server) $("server").value = S.server.replace(/^http:\/\//, "");
+}
+function message(id, text, bad) { $(id).textContent = text || ""; $(id).classList.toggle("bad", !!bad); }
+
+async function connect() {
+  const server = DNS.normalize($("server").value);
+  if (!server) { message("addressMsg", "Type the address you open its dashboard at.", true); $("server").focus(); return; }
+  message("addressMsg", "Looking at " + server + "…");
+  let d;
+  try { d = await DNS.detect(server); }
+  catch (e) { message("addressMsg", "Nothing at " + server + " (" + e.message + "). Check the address and that this device is on the same network.", true); return; }
+  message("addressMsg", "");
+  found = Object.assign({ server }, d);
+  $("user").value = S.kind === "adguard" ? S.user || "" : "";
+  $("password").value = "";
+  message("signinMsg", "");
+  // AdGuard Home without a password: nothing to ask.
+  if (d.open) return save();
+  show();
+  (found.kind === "adguard" ? $("user") : $("save")).focus();
+}
+
+async function save() {
+  const next = { kind: found.kind, server: found.server, version: found.version || "", legacy: !!found.legacy,
+    user: found.kind === "adguard" ? $("user").value.trim() : "", password: $("password").value };
+  message("signinMsg", "Checking…");
+  try {
+    DNS.saveSettings(next);
+    const v = await DNS.check(next);
+    next.version = v.version || next.version;
+  } catch (e) {
+    DNS.saveSettings(S);   // keep what worked before
+    message("signinMsg", e.message === "Wrong password" ? "That password doesn't work. Check it and try again." : "Can't check it: " + e.message, true);
+    $("password").focus();
+    return;
+  }
+  S = next;
+  DNS.saveSettings(S);
+  mirmire.storage.set("cache", null);
+  found = null; editing = false;
+  show();
+  $("done").focus();
+  DNS.load().catch(() => {});
+}
+
+$("connect").addEventListener("click", () => { if (!$("server").value.trim()) $("server").focus(); else connect(); });
+$("server").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); connect(); } });
+$("password").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
+$("save").addEventListener("click", save);
+$("back").addEventListener("click", () => { found = null; show(); (S.server ? $("change") : $("connect")).focus(); });
+$("change").addEventListener("click", () => { editing = true; found = { server: S.server, kind: S.kind, version: S.version, legacy: S.legacy }; $("user").value = S.user || ""; show(); $("password").focus(); });
+$("forget").addEventListener("click", () => {
+  DNS.saveSettings({ kind: "", server: "", version: "", legacy: false, user: "", password: "" });
+  mirmire.storage.set("cache", null);
+  S = DNS.settings(); $("server").value = "";
+  show(); $("connect").focus();
+});
+$("done").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows: up and down move between rows, left and right along a row.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) return;
+  const rowTop = down ? Math.min(...rows.map((x) => x.getBoundingClientRect().top)) : Math.max(...rows.map((x) => x.getBoundingClientRect().top));
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+
+show();
+// Start on a button, never a text field: focusing one would open the keyboard over the page.
+(S.server ? $("done") : $("connect")).focus();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+{
+  "id": "ad-blocker",
+  "name": "Ad blocker",
+  "author": "Mirmire · for Pi-hole and AdGuard Home",
+  "version": 1,
+  "category": "Home server",
+  "description": "Your Pi-hole or AdGuard Home on the Home page: queries and blocked queries today, the share blocked, the last 24 hours and what it blocked most, with each one's own logo. Select it to pause blocking for a while, or turn it back on. Talks only to the server you type in. Unofficial.",
+  "entry": "index.html",
+  "settings": "settings.html",
+  "icon": "icon.png",
+  "sizes": ["small", "wide", "medium", "large"],
+  "defaultSize": "medium",
+  "permissions": ["internet"],
+  "api": 6
+}

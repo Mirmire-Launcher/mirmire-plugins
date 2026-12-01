@@ -15,6 +15,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [Speedrun clock](plugins/speedrun-clock) | Play stats | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
 | [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
 | [RomM](plugins/romm) | Home server | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
+| [Ad blocker](plugins/ad-blocker) | Home server | Your [Pi-hole](https://pi-hole.net/) or [AdGuard Home](https://adguard.com/adguard-home/overview.html): queries and blocked queries today, the last 24 hours and what it blocked most, with a button to pause blocking. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 **Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
@@ -80,6 +81,30 @@ Your [RomM](https://romm.app/) server on the Home page, the way a home server da
 - **Another server**, or RomM that isn't one of your libraries: open the widget's options, type the address you open RomM at (like `192.168.1.20:8080`) and press **Connect**. The options page shows an address with a code in it: open it on your computer or phone, sign in to RomM if it asks, and press **Approve**. RomM gives the device a token that can only read, which you can revoke in RomM. If your RomM can't sign in a device with a code, paste a Client API token from RomM instead.
 
 It only reads: it never changes anything in RomM. It talks only to your server, and keeps the last numbers so it still shows them offline. Needs Mirmire with plugin API 6. RomM's logo is RomM's own, used to say what the widget shows. Unofficial.
+
+### Ad blocker
+
+Your Pi-hole or AdGuard Home on the Home page, with its own logo: how many queries it answered today, how many it blocked and what share that is, how many domains are on its blocklists, and whether it's blocking right now. The medium size adds the last 24 hours as a chart; the large size adds the domains it blocked most.
+
+![Ad blocker at its large size, connected to Pi-hole: today's numbers, the last 24 hours and the domains it blocked most](screenshots/ad-blocker-pihole.jpg)
+
+![Ad blocker at its large size, connected to AdGuard Home](screenshots/ad-blocker-adguard.jpg)
+
+| **Medium, paused** | **Selected: pause or turn it off** |
+|---|---|
+| ![Ad blocker at its medium size while Pi-hole is paused, counting down the time left](screenshots/ad-blocker-medium.jpg) | ![The Ad blocker page: buttons to pause blocking, and today's numbers](screenshots/ad-blocker-page.jpg) |
+
+![Further down the page: the last 24 hours, the domains blocked and asked for most, and the devices that asked most](screenshots/ad-blocker-lists.jpg)
+
+Select the widget for the full page: the same numbers, the devices that asked most, the domains asked for most, and **Pause** for 30 seconds, 5 minutes, 30 minutes, an hour or until you turn it back on. While it's paused, the widget counts down the time left.
+
+To connect, open the widget's options and type the address you open the dashboard at (like `192.168.1.2`); it works out which one it is. Then sign in:
+
+- **Pi-hole 6:** your password, or better, an app password (in Pi-hole, **Settings › Web interface / API**, turn on **Expert**, **Configure app password**). Leave it empty if your Pi-hole has none.
+- **Pi-hole 5:** the API token, from **Settings › API › Show API token**.
+- **AdGuard Home:** the user name and password you sign in with.
+
+The password stays in the widget's storage on your device and goes only to your server. Pi-hole and AdGuard Home's logos are their own, used to say which one the widget shows. Unofficial.
 
 ### Game Wall
 

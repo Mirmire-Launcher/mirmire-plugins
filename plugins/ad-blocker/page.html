@@ -1,0 +1,158 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; flex-wrap: wrap; }
+  header img { width: 52px; height: 52px; object-fit: contain; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 20px 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+  button:focus { border-color: var(--primary, #9cf); }
+  button .ico { width: 16px; height: 16px; }
+  button.go { background: var(--success, #4fd18b); color: #062312; }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+  .msg.bad { color: var(--error, #f88); }
+
+  .status { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; background: var(--surface, #222); border-radius: 16px; padding: 12px 14px; }
+  .status .now { font-weight: 800; font-size: 16px; display: flex; align-items: center; gap: 8px; min-width: 190px; }
+  .status .now::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--success, #4fd18b); box-shadow: 0 0 8px var(--success, #4fd18b); }
+  .status.paused .now::before { background: var(--gold, #fc3); box-shadow: 0 0 8px var(--gold, #fc3); }
+  .status .buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: var(--surface, #222); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+  .stat .badge { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                 color: var(--primary, #9cf); background: color-mix(in srgb, var(--primary, #9cf) 17%, transparent); }
+  .stat.block .badge { color: var(--error, #f88); background: color-mix(in srgb, var(--error, #f88) 17%, transparent); }
+  .stat .ico { width: 20px; height: 20px; }
+  .stat b { display: block; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+
+  .graph { background: var(--surface, #222); border-radius: 16px; padding: 12px 14px; }
+  .chart { width: 100%; height: 150px; display: block; }
+  .chart .q { fill: color-mix(in srgb, var(--primary, #9cf) 55%, transparent); }
+  .chart .b { fill: var(--error, #f88); }
+  .chart .z { fill: var(--surface-variant, #333); }
+  .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--on-surface-variant, #bbb); margin-top: 6px; }
+
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+  .list { background: var(--surface, #222); border-radius: 16px; padding: 4px 14px 10px; }
+  .row { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 6px 0; }
+  .row .d { flex: 1; min-width: 0; }
+  .row .d b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .bar { height: 4px; border-radius: 2px; background: var(--surface-variant, #333); margin-top: 4px; overflow: hidden; }
+  .row .bar i { display: block; height: 100%; border-radius: 2px; background: var(--primary, #9cf); }
+  .list.blocked .bar i { background: var(--error, #f88); }
+  .row .c { font-variant-numeric: tabular-nums; color: var(--on-surface-variant, #bbb); font-weight: 700; }
+</style>
+</head>
+<body>
+  <header>
+    <img id="logo" src="pihole.svg" alt="">
+    <div><h1 id="name">Ad blocker</h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div id="content"></div>
+<script src="dns.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = DNS.esc;
+let data = DNS.cached(), offline = "", busy = "", note = "";
+
+const PAUSES = [[30, "Pause 30 s"], [300, "Pause 5 min"], [1800, "Pause 30 min"], [3600, "Pause 1 hour"], [Infinity, "Turn off"]];
+
+function list(title, items, cls) {
+  const most = Math.max(1, ...items.map((d) => d.count));
+  return '<div class="list ' + cls + '"><h2>' + title + "</h2>" + (items.length ? items.map((d) => '<div class="row"><div class="d"><b>' + esc(d.domain || d.name) +
+    '</b><div class="bar"><i style="width:' + Math.max(3, Math.round((d.count / most) * 100)) + '%"></i></div></div><div class="c">' + DNS.count(d.count) + "</div></div>").join("")
+    : '<p class="msg">Nothing yet today.</p>') + "</div>";
+}
+
+function render() {
+  const S = DNS.settings(), kind = DNS.KINDS[S.kind] || { name: "Ad blocker", logo: "pihole.svg" };
+  $("logo").src = kind.logo;
+  $("name").textContent = kind.name;
+  $("state").textContent = offline ? offline + (data ? " · updated " + DNS.ago(data.at) : "")
+    : [DNS.host(S.server), S.version ? (S.version[0] === "v" ? S.version : "v" + S.version) : ""].filter(Boolean).join(" · ");
+  if (!data) { $("content").innerHTML = '<p class="msg">' + (offline ? "Can't reach the server." : "Loading…") + "</p>"; return; }
+  const focused = document.activeElement && document.activeElement.dataset.pause;
+  const left = !data.blocking && data.pausedUntil ? DNS.left(data.pausedUntil) : "";
+  let html = '<h2>Blocking</h2><div class="status' + (data.blocking ? "" : " paused") + '"><div class="now">' +
+    (data.blocking ? "Blocking ads and trackers" : left ? "Paused · back on in " + left : "Not blocking") + '</div><div class="buttons">' +
+    (data.blocking ? PAUSES.map((p) => '<button data-pause="' + p[0] + '">' + DNS.icon("pause") + p[1] + "</button>").join("")
+      : '<button class="go" data-pause="0">' + DNS.icon("play") + "Turn blocking back on</button>") + "</div></div>" +
+    (busy || note ? '<p class="msg' + (note ? " bad" : "") + '">' + esc(busy || note) + "</p>" : "");
+  html += '<h2>Today</h2><div class="stats">' + [
+    [DNS.count(data.queries), "Queries", "queries", ""], [DNS.count(data.blocked), "Blocked", "blocked", "block"], [DNS.percent(data.percent), "Blocked", "percent", ""],
+    [DNS.count(data.listed), "On blocklists", "listed", ""], [DNS.count(data.clients), "Devices", "clients", ""],
+  ].map((x) => '<div class="stat ' + x[3] + '"><div class="badge">' + DNS.icon(x[2]) + "</div><div><b>" + esc(x[0]) + "</b><span>" + x[1] + "</span></div></div>").join("") + "</div>";
+  html += '<h2>Last 24 hours</h2><div class="graph">' + DNS.chart(data.hours || []) + '<div class="axis"><span>24 h ago</span><span>12 h ago</span><span>Now</span></div></div>';
+  html += '<div class="cols">' + list("Blocked most", data.topBlocked || [], "blocked") + list("Asked for most", data.topAllowed || [], "") +
+    (data.topClients && data.topClients.length ? list("Devices", data.topClients, "") : "") + "</div>";
+  $("content").innerHTML = html;
+  const again = focused != null && document.querySelector('[data-pause="' + focused + '"]');
+  if (again) again.focus();
+}
+
+async function refresh() {
+  try { data = await DNS.load(); offline = ""; }
+  catch (e) { offline = e.status === 401 || e.status === 403 ? "Wrong password: check Options" : e.status ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+$("content").addEventListener("click", async (e) => {
+  const b = e.target.closest("button[data-pause]");
+  if (!b || busy) return;
+  const seconds = b.dataset.pause === "Infinity" ? Infinity : Number(b.dataset.pause);
+  busy = seconds ? "Pausing…" : "Turning blocking back on…"; note = "";
+  render();
+  try { await DNS.pause(seconds); }
+  catch (err) { note = "Couldn't change it: " + err.message; }
+  busy = "";
+  await refresh();
+  const first = document.querySelector("button[data-pause]");
+  if (first) first.focus();
+});
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows: left and right along the buttons in a row, up and down between rows, and scrolling past the end.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) { window.scrollBy({ top: (down ? 1 : -1) * innerHeight * 0.6, behavior: "smooth" }); return; }
+  const rowTop = down ? Math.min(...rows.map((x) => x.getBoundingClientRect().top)) : Math.max(...rows.map((x) => x.getBoundingClientRect().top));
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh().then(() => { const b = document.querySelector("button[data-pause]") || $("close"); b.focus(); });
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+setInterval(() => { if (!document.hidden && data && !data.blocking && data.pausedUntil && !busy) render(); }, 1000);
+</script>
+</body>
+</html>
