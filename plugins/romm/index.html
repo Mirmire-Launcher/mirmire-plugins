@@ -1,0 +1,194 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .75em;
+         padding: .95em 1.1em; font-size: min(5.6vh, 4.2vw); }
+  body.wide { font-size: min(11vh, 3.1vw); flex-direction: row; align-items: center; gap: 1em; }
+  body.small { font-size: min(12vh, 8vw); align-items: center; justify-content: center; gap: .3em; text-align: center; }
+  body.large { font-size: min(5.6vh, 2.2vw); }
+  * { box-sizing: border-box; }
+
+  .logo { flex: none; width: 2.1em; height: 2.1em; display: block; filter: drop-shadow(0 .1em .25em rgba(0, 0, 0, .35)); }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label { font-size: .64em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .ico { width: 1em; height: 1em; display: block; flex: none; }
+
+  /* The head: the logo, the name and where it's from, and a pill that says whether the server answers. */
+  .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
+  .title { min-width: 0; flex: 1; line-height: 1.15; }
+  .title b { display: block; font-size: 1.12em; font-weight: 800; }
+  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+          color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
+  .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
+  .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
+  .pill.wait { color: var(--on-surface-variant); background: var(--surface-variant); }
+  .pill.wait::before { box-shadow: none; }
+
+  /* A number, what it counts, and its picture in a soft circle of the theme's color. */
+  .stats { display: grid; gap: .5em; min-width: 0; }
+  .stat { display: flex; align-items: center; gap: .6em; min-width: 0; padding: .5em .65em; border-radius: .8em;
+          background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
+  .stat .badge { flex: none; width: 2em; height: 2em; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                 color: var(--primary); background: color-mix(in srgb, var(--primary) 17%, transparent); font-size: 1em; }
+  .stat .badge .ico { width: 1.1em; height: 1.1em; }
+  .stat .n { min-width: 0; line-height: 1.12; }
+  .stat b { display: block; font-size: 1.25em; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat span { display: block; font-size: .66em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat.hero { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 30%, transparent), color-mix(in srgb, var(--primary) 10%, transparent)); }
+  .stat.hero .badge { background: var(--primary); color: var(--on-primary); }
+
+  /* The consoles with the most games: the server's own picture of each, and a count. */
+  .chips { display: flex; gap: .45em; flex: none; min-width: 0; overflow: hidden; }
+  .chip { display: flex; align-items: center; gap: .4em; flex: none; max-width: 40%; padding: .25em .65em .25em .3em; border-radius: 2em; background: var(--surface-variant); }
+  .chip img { width: 1.5em; height: 1.5em; object-fit: contain; flex: none; }
+  .chip img.none { display: none; }
+  .chip b { font-size: .7em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip span { font-size: .66em; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+
+  /* medium (2×2): six numbers and the consoles. */
+  body.medium .stats { flex: 1; min-height: 0; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; }
+
+  /* large (4×2): the numbers beside the covers. */
+  .main { flex: 1; min-height: 0; display: flex; gap: 1em; }
+  body.large .stats { flex: none; width: 46%; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; }
+  .shelf { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .45em; }
+  .covers { flex: 1; min-height: 0; display: flex; gap: .55em; }
+  .game { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: .25em; }
+  .game .art { flex: 1; min-height: 0; border-radius: .5em; overflow: hidden; position: relative; background: var(--surface-variant);
+               box-shadow: 0 .15em .5em rgba(0, 0, 0, .3); }
+  .game img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .game img.none { display: none; }
+  .game .art i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: .35em; text-align: center;
+                 font-style: normal; font-size: .62em; font-weight: 700; color: var(--on-surface-variant); }
+  .game b { font-size: .64em; font-weight: 700; }
+  .game span { font-size: .56em; color: var(--on-surface-variant); }
+  .empty { font-size: .75em; color: var(--on-surface-variant); }
+
+  /* wide (2×1): the logo, then four numbers in a row. */
+  body.wide .logo { width: 3em; height: 3em; }
+  body.wide .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5em; }
+  body.wide .stats { grid-template-columns: repeat(4, 1fr); }
+  body.wide .stat { flex-direction: column; align-items: flex-start; gap: .3em; padding: .45em .6em; }
+  body.wide .stat .badge { width: 1.6em; height: 1.6em; }
+  body.wide .stat .badge .ico { width: .9em; height: .9em; }
+
+  /* small (1×1) */
+  body.small .logo { width: 2.5em; height: 2.5em; }
+  body.small .big { font-weight: 800; font-size: 1.55em; line-height: 1; font-variant-numeric: tabular-nums; }
+  body.small .line { font-size: .7em; color: var(--on-surface-variant); font-weight: 600; }
+
+  /* Not connected yet. */
+  .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
+  .setup .logo { width: 3em; height: 3em; }
+  .setup b { font-size: 1.15em; }
+  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<script src="romm.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = ROMM.esc;
+let data = ROMM.cached(), state = "wait", problem = "";
+
+function logo() { return '<img class="logo" src="romm-logo.svg" alt="">'; }
+
+function stat(key, hero) {
+  const s = (data && data.stats) || {};
+  const all = {
+    games: [ROMM.count(s.ROMS), s.ROMS === 1 ? "Game" : "Games"],
+    platforms: [ROMM.count(s.PLATFORMS), s.PLATFORMS === 1 ? "Platform" : "Platforms"],
+    size: [ROMM.bytes(s.TOTAL_FILESIZE_BYTES), "On disk"],
+    saves: [ROMM.count(s.SAVES), "Saves"],
+    states: [ROMM.count(s.STATES), "States"],
+    screenshots: [ROMM.count(s.SCREENSHOTS), "Screenshots"],
+  };
+  return '<div class="stat' + (hero ? " hero" : "") + '"><div class="badge">' + ROMM.icon(key) + '</div><div class="n"><b>' +
+    esc(data ? all[key][0] : "–") + "</b><span>" + all[key][1] + "</span></div></div>";
+}
+function stats(keys) { return '<div class="stats">' + keys.map((k, i) => stat(k, i === 0)).join("") + "</div>"; }
+
+/** The name, and where it is: the library's name in Mirmire, or the server's address. */
+function head() {
+  const S = ROMM.settings();
+  // A library's own name, unless it's just "RomM" again: then the address says more.
+  const name = S.library && S.name && !/^romm$/i.test(S.name.trim()) ? S.name : ROMM.host(S.server);
+  const where = [name, S.version ? "RomM " + S.version : ""].filter(Boolean).join(" · ");
+  const pill = state === "on" ? '<div class="pill">Online</div>'
+    : state === "off" ? '<div class="pill off">' + esc(problem || "Offline") + "</div>" : '<div class="pill wait">Checking</div>';
+  return '<div class="head">' + logo() + '<div class="title"><b>RomM</b><span class="one">' + esc(where) + "</span></div>" + pill + "</div>";
+}
+
+function chips(n) {
+  const list = ((data && data.platforms) || []).slice(0, n);
+  if (!list.length) return "";
+  return '<div class="chips">' + list.map((p) => '<div class="chip"><img data-icon="' + esc(p.slug) + '" alt=""><b>' + esc(ROMM.short(p.name)) +
+    "</b><span>" + ROMM.count(p.count) + "</span></div>").join("") + "</div>";
+}
+
+/** Continue playing when you've played something on RomM; otherwise what was added last. */
+function shelf() {
+  const playing = (data && data.playing) || [], recent = (data && data.recent) || [];
+  const list = (playing.length ? playing : recent).filter((g) => g.cover).concat((playing.length ? playing : recent).filter((g) => !g.cover)).slice(0, 4);
+  const S = ROMM.settings();
+  return '<div class="shelf"><div class="label">' + (playing.length ? "Continue playing" : "Recently added") + "</div>" + (list.length
+    ? '<div class="covers">' + list.map((g) => '<div class="game"><div class="art"><i>' + esc(g.name) + '</i><img data-cover="' + esc(g.cover) + '" alt=""></div>' +
+        '<b class="one">' + esc(g.name) + '</b><span class="one">' + esc(playing.length ? ROMM.ago(g.played) : ROMM.short(g.platform || "")) + "</span></div>").join("") + "</div>"
+    : '<div class="empty">' + (S.token || S.library ? "Nothing yet. Games appear here as RomM scans them." : "Sign in from the widget's options to see your games here.") + "</div>") +
+    chips(4) + "</div>";
+}
+
+function render() {
+  const S = ROMM.settings();
+  document.body.className = size;
+  let html;
+  if (!S.server) {
+    html = size === "small" ? logo() + '<div class="line">Connect RomM</div>'
+      : '<div class="setup">' + logo() + '<div><b>RomM</b><p>Select to connect your RomM server.</p></div></div>';
+  } else if (size === "small") {
+    const s = (data && data.stats) || {};
+    html = logo() + '<div class="big">' + (data ? ROMM.count(s.ROMS) : "…") + '</div><div class="line one">' +
+      (state === "off" ? "Offline" : s.ROMS === 1 ? "game" : "games") + "</div>";
+  } else if (size === "wide") {
+    html = logo() + '<div class="col">' + head().replace(logo(), "") + stats(["games", "platforms", "size", "saves"]) + "</div>";
+  } else if (size === "medium") {
+    html = head() + stats(["games", "platforms", "size", "saves", "states", "screenshots"]) + chips(3);
+  } else {
+    html = head() + '<div class="main">' + stats(["games", "platforms", "size", "saves", "states", "screenshots"]) + shelf() + "</div>";
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+  document.querySelectorAll("img[data-cover]").forEach((img) => ROMM.cover(img, img.dataset.cover));
+  document.querySelectorAll("img[data-icon]").forEach((img) => ROMM.platformIcon(img, img.dataset.icon));
+}
+
+async function refresh() {
+  if (!ROMM.settings().server) { render(); return; }
+  try {
+    data = await ROMM.load();
+    state = "on"; problem = "";
+  } catch (e) {
+    state = "off";
+    problem = e.status === 401 || e.status === 403 ? "Sign in again" : e.status ? "Error " + e.status : "Offline";
+  }
+  render();
+}
+
+// A press opens the library page; before there's a server, the options page to connect one.
+function select() { if (ROMM.settings().server) mirmire.openPage("library.html"); else mirmire.openSettings(); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 5 * 60000);
+</script>
+</body>
+</html>

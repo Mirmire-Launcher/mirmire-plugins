@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; }
+  header img { width: 52px; height: 52px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+
+  .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .stat { background: var(--surface, #222); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; }
+  .stat .badge { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+                 color: var(--primary, #9cf); background: color-mix(in srgb, var(--primary, #9cf) 17%, transparent); }
+  .stat .ico { width: 20px; height: 20px; }
+  .stat b { display: block; white-space: nowrap; font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+
+  .platforms { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+  .platform { display: flex; align-items: center; gap: 12px; background: var(--surface, #222); border-radius: 14px; padding: 10px 12px; min-width: 0; }
+  .platform img { width: 40px; height: 40px; flex: none; object-fit: contain; }
+  .platform img.none { visibility: hidden; }
+  .platform .n { min-width: 0; flex: 1; }
+  .platform b { display: block; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .platform span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+  .bar { height: 4px; border-radius: 2px; background: var(--surface-variant, #333); margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--primary, #9cf); }
+
+  .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
+  .game { min-width: 0; }
+  .game .art { aspect-ratio: 3 / 4; border-radius: 10px; background: var(--surface-variant, #333); overflow: hidden; position: relative; }
+  .game img { width: 100%; height: 100%; object-fit: cover; display: block; position: relative; }
+  .game img.none { display: none; }
+  .game .art i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; text-align: center;
+                 font-style: normal; font-size: 13px; font-weight: 700; color: var(--on-surface-variant, #bbb); }
+  .game b { display: block; font-size: 13px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .game span { display: block; font-size: 12px; color: var(--on-surface-variant, #bbb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="romm-logo.svg" alt="">
+    <div><h1>RomM</h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div id="content"></div>
+<script src="romm.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = ROMM.esc;
+let data = ROMM.cached(), offline = "";
+
+function games(list, line) {
+  return '<div class="games">' + list.map((g) => '<div class="game"><div class="art"><i>' + esc(g.name) + '</i><img data-cover="' + esc(g.cover) + '" alt=""></div>' +
+    "<b>" + esc(g.name) + "</b><span>" + esc(line(g)) + "</span></div>").join("") + "</div>";
+}
+
+function render() {
+  const S = ROMM.settings(), s = (data && data.stats) || {};
+  $("state").textContent = offline ? offline + (data ? " · updated " + ROMM.ago(data.at) : "")
+    : [S.library && S.name && !/^romm$/i.test(S.name.trim()) ? S.name : ROMM.host(S.server), S.version ? "RomM " + S.version : "", S.user].filter(Boolean).join(" · ");
+  if (!data) { $("content").innerHTML = '<p class="msg">' + (offline ? "Can't reach your RomM server." : "Loading…") + "</p>"; return; }
+  const most = Math.max(1, ...(data.platforms || []).map((p) => p.count));
+  let html = '<h2>Library</h2><div class="stats">' + [
+    [ROMM.count(s.ROMS), "Games", "games"], [ROMM.count(s.PLATFORMS), "Platforms", "platforms"], [ROMM.bytes(s.TOTAL_FILESIZE_BYTES), "On disk", "size"],
+    [ROMM.count(s.SAVES), "Saves", "saves"], [ROMM.count(s.STATES), "States", "states"], [ROMM.count(s.SCREENSHOTS), "Screenshots", "screenshots"],
+  ].map((x) => '<div class="stat"><div class="badge">' + ROMM.icon(x[2]) + "</div><div><b>" + esc(x[0]) + "</b><span>" + x[1] + "</span></div></div>").join("") + "</div>";
+  if (!S.token && !S.library) html += '<p class="msg">Sign in from Options to see your platforms and games.</p>';
+  if (data.platforms && data.platforms.length) {
+    html += '<h2>Platforms</h2><div class="platforms">' + data.platforms.map((p) => '<div class="platform"><img data-icon="' + esc(p.slug) + '" alt="">' +
+      '<div class="n"><b>' + esc(p.name) + "</b><span>" + ROMM.count(p.count) + (p.count === 1 ? " game" : " games") + (p.bytes ? " · " + ROMM.bytes(p.bytes) : "") +
+      '</span><div class="bar"><i style="width:' + Math.max(2, Math.round((p.count / most) * 100)) + '%"></i></div></div></div>').join("") + "</div>";
+  } else if ((S.token || S.library) && !s.ROMS) html += '<p class="msg">No games yet. They appear here as RomM scans your library.</p>';
+  if (data.playing && data.playing.length) html += "<h2>Continue playing</h2>" + games(data.playing, (g) => [ROMM.short(g.platform || ""), ROMM.ago(g.played)].filter(Boolean).join(" · "));
+  if (data.recent && data.recent.length) html += "<h2>Recently added</h2>" + games(data.recent, (g) => [ROMM.short(g.platform || ""), ROMM.ago(g.added)].filter(Boolean).join(" · "));
+  $("content").innerHTML = html;
+  document.querySelectorAll("img[data-cover]").forEach((img) => ROMM.cover(img, img.dataset.cover));
+  document.querySelectorAll("img[data-icon]").forEach((img) => ROMM.platformIcon(img, img.dataset.icon));
+}
+
+async function refresh() {
+  try { data = await ROMM.load(); offline = ""; }
+  catch (e) { console.log("RomM: " + e.message + " (" + e.status + ")"); offline = e.status === 401 || e.status === 403 ? "Sign in again from Options" : e.status ? "RomM error " + e.status : "Offline"; }
+  render();
+}
+
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+// A controller's arrows scroll the page; left and right move between the two buttons.
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); window.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * innerHeight * 0.6, behavior: "smooth" }); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); $("options").focus(); }
+  if (e.key === "ArrowRight") { e.preventDefault(); $("close").focus(); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+$("close").focus();
+</script>
+</body>
+</html>

@@ -14,6 +14,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [Play Calendar](plugins/play-calendar) | Play stats | A heatmap of the days you played, with your streaks. | Read your library |
 | [Speedrun clock](plugins/speedrun-clock) | Play stats | The world record for the game you played last, from [speedrun.com](https://www.speedrun.com/). Unofficial. | Read your library · use the internet |
 | [Sky Clock](plugins/sky-clock) | Clock and weather | A clock over the sky outside, with the forecast for up to three cities. | Use the internet |
+| [RomM](plugins/romm) | Home server | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 **Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
@@ -64,6 +65,21 @@ A live performance monitor: the processor, graphics, memory and storage, with th
 | ![Vitals in the rings style at each size: rings for CPU, GPU and memory around the CPU temperature](screenshots/vitals-rings.jpg) | ![Vitals in the neon style at each size: a colored halo around the time and two temperatures](screenshots/vitals-neon.jpg) |
 | **Gauge** | **Retro LCD** |
 | ![Vitals in the gauge style at each size: a ring of segments around the CPU temperature](screenshots/vitals-gauge.jpg) | ![Vitals in the retro LCD style at each size: bar meters on a green screen](screenshots/vitals-retro.jpg) |
+
+### RomM
+
+Your [RomM](https://romm.app/) server on the Home page, the way a home server dashboard shows it: how many games, platforms, saves, states and screenshots it holds, how much space they take, and whether it's online. The medium size adds the consoles with the most games; the large size adds covers of what you played last on RomM, or what was added last. Select the widget for every platform with its game count and the newest games.
+
+![RomM at its large size: the server's numbers, the latest games and the consoles with the most games](screenshots/romm-large.jpg)
+
+| **Medium** | **Selected: the whole library** |
+|---|---|
+| ![RomM at its medium size: six numbers and the consoles with the most games](screenshots/romm-medium.jpg) | ![The RomM page: the numbers, each console with its game count, and the newest games](screenshots/romm-library.jpg) |
+
+- **Already have RomM in Settings › Library?** The widget uses it straight away, with no sign-in of its own: Mirmire signs in for it, and the widget never sees your password or token. With more than one RomM library, pick one in the widget's options.
+- **Another server**, or RomM that isn't one of your libraries: open the widget's options, type the address you open RomM at (like `192.168.1.20:8080`) and press **Connect**. The options page shows an address with a code in it: open it on your computer or phone, sign in to RomM if it asks, and press **Approve**. RomM gives the device a token that can only read, which you can revoke in RomM. If your RomM can't sign in a device with a code, paste a Client API token from RomM instead.
+
+It only reads: it never changes anything in RomM. It talks only to your server, and keeps the last numbers so it still shows them offline. Needs Mirmire with plugin API 6. RomM's logo is RomM's own, used to say what the widget shows. Unofficial.
 
 ### Game Wall
 
@@ -151,6 +167,7 @@ A maintainer then reads the plugin. These are the rules:
 - **No tracking and no ads** of your own. Don't send what a plugin reads about the player anywhere they wouldn't expect.
 - **Readable code.** No minified or obfuscated scripts unless they're a known library, named in your pull request.
 - **Only what you may share.** Credit art, fonts and sounds, and use another project's name or logo only to say what your plugin connects to, with their agreement, and never as if you were them.
+- **`romm` and `homeassistant` lend you a server Mirmire is connected to.** Mirmire signs the requests in and your plugin never sees how. Read only what the plugin shows, and with `homeassistant`, run only the actions the player picked in your options.
 - **`sites` are for a site the plugin is about.** A plugin can open a website full screen inside Mirmire with `mirmire.openSite()`, limited to the hosts in `sites`. Name it plainly in the description.
 - **A Big Picture leaves the way out alone.** Start and L3 are Mirmire's, and B must reach Mirmire from your first screen: call `preventDefault()` on B only when it took the player back somewhere. It works with a controller alone, and stays quick with a library of thousands of games.
 - **Sounds and music you may share.** Made by you, or under a license that allows it, with the credit in your pull request.
@@ -165,7 +182,7 @@ These go with the fields in [Make plugins](https://github.com/Mirmire-Launcher/m
 | `version` | A whole number. Raise it with every update, so Mirmire offers it to players. |
 | `icon` | A square picture of the plugin, shown beside its name: a PNG, JPEG or WebP in its folder, 192×192 pixels and under 256 KB. |
 | `sites` | Host names the plugin may open inside Mirmire, such as `["example.com"]`. Needs the `internet` permission. |
-| `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
+| `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`; `mirmire.system` needs `5`; `mirmire.http()` needs `6`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
 | `kind` | `"widget"` (the default) or `"bigpicture"`. |
 | `category` | For a widget: the heading Mirmire lists it under, 30 characters at most, such as `"Emulators"` or `"Play stats"`. Use one from the table above if it fits. A Big Picture has none: it is listed under Big Picture. |
 

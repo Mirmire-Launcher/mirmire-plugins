@@ -1,0 +1,227 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 720px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; line-height: 1.45; }
+  button, input { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus, input:focus { border-color: var(--primary, #9cf); }
+  button { cursor: pointer; font-weight: 600; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .grow { flex: 1 1 220px; min-width: 0; }
+  .card { background: var(--surface, #222); border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; display: flex; gap: 12px; align-items: center; }
+  .card .n { flex: 1; min-width: 0; }
+  .card b { display: block; font-size: 15px; }
+  .card span { font-size: 12px; color: var(--on-surface-variant, #bbb); word-break: break-all; }
+  .card img { width: 44px; height: 44px; border-radius: 12px; }
+  .code { font: 800 34px/1.1 ui-monospace, monospace; letter-spacing: .12em; color: var(--primary, #9cf); margin: 4px 0; }
+  .where { font-size: 15px; color: var(--on-surface, #fff); word-break: break-all; }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 13px; }
+  .msg.bad { color: var(--error, #f88); }
+  .primary { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .done { margin-top: 26px; width: 100%; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+  <div id="connected" hidden>
+    <h2>Your server</h2>
+    <div class="card"><img src="icon.png" alt=""><div class="n"><b id="cName">RomM</b><span id="cWhere"></span></div></div>
+    <div class="row"><button id="signin">Sign in again</button><button id="forget">Disconnect</button></div>
+  </div>
+
+  <div id="libraries" hidden>
+    <h2>Your RomM libraries</h2>
+    <p>Mirmire is already connected to these in Settings › Library. Pick one and the widget uses it, with no sign-in of its own.</p>
+    <div id="libList"></div>
+  </div>
+
+  <div id="address">
+    <h2 id="addressTitle">Server address</h2>
+    <p>Where your RomM server is: the address you open it at in a browser, like <b>192.168.1.20:8080</b> or <b>romm.example.com</b>.</p>
+    <div class="row">
+      <input class="grow" id="server" placeholder="192.168.1.20:8080" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="go">
+      <button id="connect" class="primary">Connect</button>
+    </div>
+    <p class="msg" id="addressMsg"></p>
+  </div>
+
+  <div id="pair" hidden>
+    <h2>Sign in</h2>
+    <p>On your computer or phone, open this address and sign in to RomM if it asks:</p>
+    <div class="where" id="pairWhere"></div>
+    <p>RomM shows this code. If it matches, press Approve:</p>
+    <div class="code" id="pairCode"></div>
+    <p class="msg" id="pairMsg">Waiting for you to approve it…</p>
+    <div class="row"><button id="pairCancel">Cancel</button><button id="useToken">Use a token instead</button></div>
+  </div>
+
+  <div id="token" hidden>
+    <h2>Client API token</h2>
+    <p>In RomM, open <b>Administration › Client API Tokens</b>, make a token with read-only scopes, and paste it here. It starts with <b>rmm_</b>.</p>
+    <div class="row">
+      <input class="grow" id="tokenIn" placeholder="rmm_…" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button id="tokenSave" class="primary">Save</button>
+    </div>
+    <p class="msg" id="tokenMsg"></p>
+    <div class="row"><button id="tokenCancel">Back</button></div>
+  </div>
+
+  <button class="done" id="done">Done</button>
+  <p id="note">Mirmire talks to your server directly. The token RomM gives this device can only read: the widget never changes anything in RomM, and you can revoke it in RomM under <b>Devices</b>.</p>
+<script src="romm.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+let S = ROMM.settings(), pairing = null, pollTimer = 0;
+
+function show() {
+  const connected = !!S.server && !!(S.token || S.library), busy = !!pairing || !$("token").hidden;
+  const libs = ROMM.libraries();
+  $("connected").hidden = !connected || busy;
+  $("address").hidden = connected || busy;
+  $("libraries").hidden = connected || busy || !libs.length;
+  $("addressTitle").textContent = libs.length ? "Or another server" : "Server address";
+  $("libList").innerHTML = libs.map((l, i) => '<div class="card"><img src="icon.png" alt=""><div class="n"><b>' + ROMM.esc(l.name) + "</b><span>" +
+    ROMM.esc(l.url) + '</span></div><button data-lib="' + i + '">Use this</button></div>').join("");
+  $("signin").hidden = !!S.library;
+  $("note").innerHTML = S.library && connected
+    ? "Mirmire signs in to this server for the widget, with the sign-in from <b>Settings › Library</b>. The widget never sees it, and can only read: it never changes anything in RomM."
+    : "Mirmire talks to your server directly. The token RomM gives this device can only read: the widget never changes anything in RomM, and you can revoke it in RomM under <b>Devices</b>.";
+  $("forget").textContent = S.library ? "Use another server" : "Disconnect";
+  if (connected) {
+    const own = S.library && S.name && !/^romm$/i.test(S.name.trim()) ? S.name + " · " : "";
+    $("cName").textContent = own + "RomM" + (S.version ? " " + S.version : "") + (S.user ? " · " + S.user : "");
+    $("cWhere").textContent = S.library ? S.server + " · through Mirmire's library, no separate sign-in" : S.server;
+  }
+  if (!$("server").value) $("server").value = S.server ? S.server.replace(/^http:\/\//, "") : "";
+}
+function message(id, text, bad) { $(id).textContent = text || ""; $(id).classList.toggle("bad", !!bad); }
+
+async function connect() {
+  const server = ROMM.normalize($("server").value);
+  if (!server) { message("addressMsg", "Type the address you open RomM at.", true); $("server").focus(); return; }
+  message("addressMsg", "Looking for RomM at " + server + "…");
+  let version;
+  try { version = await ROMM.probe(server); }
+  catch (e) { message("addressMsg", "No RomM at " + server + " (" + e.message + "). Check the address and that this device is on the same network.", true); return; }
+  S = Object.assign(ROMM.settings(), { server, version, token: S.server === server && !S.library ? S.token : "", library: "", name: "" });
+  ROMM.saveSettings(S);
+  message("addressMsg", "");
+  startPairing();
+}
+
+async function startPairing() {
+  stopPairing();
+  try { pairing = await ROMM.startPairing(S.server); }
+  catch (e) {
+    pairing = null;
+    // Older RomM (before 5) has no device sign-in: a token works on every version.
+    message("addressMsg", "This RomM can't sign in a device with a code (" + e.message + "). Use a token instead.", true);
+    openToken();
+    return;
+  }
+  // RomM's approval page takes the code from the address; it has no box to type it in.
+  $("pairWhere").textContent = S.server + (pairing.verification_path_complete || (pairing.verification_path || "/pair/device") + "?user_code=" + encodeURIComponent(pairing.user_code));
+  $("pairCode").textContent = String(pairing.user_code).replace(/^(.{4})(.{4})$/, "$1-$2");
+  message("pairMsg", "Waiting for you to approve it…");
+  show();
+  $("pairCancel").focus();
+  const until = Date.now() + (pairing.expires_in || 600) * 1000;
+  const tick = async () => {
+    if (!pairing) return;
+    if (Date.now() > until) { message("pairMsg", "The code ran out. Press Cancel and connect again for a new one.", true); return; }
+    try {
+      const token = await ROMM.pollPairing(S.server, pairing.device_code);
+      if (token) return signedIn(token);
+    } catch (e) { message("pairMsg", "RomM said no: " + e.message + ". Press Cancel and try again.", true); return; }
+    pollTimer = setTimeout(tick, Math.max(3, pairing.interval || 5) * 1000);
+  };
+  pollTimer = setTimeout(tick, Math.max(3, pairing.interval || 5) * 1000);
+}
+function stopPairing() { clearTimeout(pollTimer); pairing = null; }
+
+async function signedIn(token) {
+  stopPairing();
+  S.token = token;
+  try { const me = await ROMM.api("/api/users/me", { token }); S.user = (me && me.username) || ""; } catch (e) { S.user = ""; }
+  ROMM.saveSettings(S);
+  $("token").hidden = true;
+  show();
+  $("done").focus();
+  ROMM.load().catch(() => {});
+}
+
+function openToken() { stopPairing(); $("token").hidden = false; $("tokenIn").value = ""; message("tokenMsg", ""); show(); $("tokenSave").focus(); }
+async function saveToken() {
+  const token = $("tokenIn").value.trim();
+  if (!token) { $("tokenIn").focus(); return; }
+  if (!S.server) { message("tokenMsg", "Connect to the server first.", true); return; }
+  message("tokenMsg", "Checking…");
+  try { await ROMM.api("/api/platforms", { token }); }
+  catch (e) { message("tokenMsg", e.status === 401 || e.status === 403 ? "RomM doesn't accept that token, or it can't read platforms." : "Can't check it: " + e.message, true); return; }
+  signedIn(token);
+}
+
+$("connect").addEventListener("click", () => { if (!$("server").value.trim()) $("server").focus(); else connect(); });
+$("server").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); connect(); } });
+$("signin").addEventListener("click", startPairing);
+$("forget").addEventListener("click", () => {
+  stopPairing();
+  ROMM.saveSettings({ server: "", token: "", user: "", version: "", library: "", manual: true });
+  mirmire.storage.set("cache", null);
+  S = ROMM.settings(); $("server").value = "";
+  show(); $("connect").focus();
+});
+$("pairCancel").addEventListener("click", () => { stopPairing(); show(); (S.token ? $("signin") : $("connect")).focus(); });
+$("useToken").addEventListener("click", openToken);
+$("libList").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-lib]");
+  if (!b) return;
+  S = ROMM.useLibrary(ROMM.libraries()[Number(b.dataset.lib)]);
+  mirmire.storage.set("cache", null);
+  show();
+  $("done").focus();
+  ROMM.load().catch(() => {});
+});
+$("tokenSave").addEventListener("click", saveToken);
+$("tokenIn").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveToken(); } });
+$("tokenCancel").addEventListener("click", () => { $("token").hidden = true; show(); (S.token ? $("signin") : $("connect")).focus(); });
+$("done").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows: up and down move between rows, left and right along a row.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) return;
+  const rowTop = down ? Math.min(...rows.map((x) => x.getBoundingClientRect().top)) : Math.max(...rows.map((x) => x.getBoundingClientRect().top));
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+
+show();
+// Start on a button, never the text field: focusing it would open the keyboard over the page.
+(S.server && (S.token || S.library) ? $("done") : document.querySelector("#libList button") || $("connect")).focus();
+</script>
+</body>
+</html>
