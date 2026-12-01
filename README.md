@@ -20,6 +20,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [Jellyfin](plugins/jellyfin) | Home server | Your [Jellyfin](https://jellyfin.org/) server: who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with Quick Connect. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
 | [Plex](plugins/plex) | Home server | Your [Plex Media Server](https://www.plex.tv/): who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with a code at plex.tv/link. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (your server, and plex.tv to sign in) |
 | [NAS](plugins/nas) | Home server | Your [Synology](https://www.synology.com/) or [TrueNAS](https://www.truenas.com/): dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| [Tailscale](plugins/tailscale) | Home server | Your [Tailscale](https://tailscale.com/) tailnet or [Headscale](https://headscale.net/) server: which devices are online, when the others were last seen, their addresses, keys about to expire, updates waiting and subnet routers, each device with a picture of what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (Tailscale's API, or your Headscale server) |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 **Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
@@ -177,6 +178,25 @@ To connect, open the widget's options and type the address you open your NAS at 
 An `https` address works with the certificate your NAS made for itself: Mirmire remembers it the first time you connect and accepts only that one afterwards, until you connect again from the options. That, and TrueNAS 26 and newer (which answers only over a web socket), need Mirmire with plugin API 7. With an older Mirmire, a Synology and TrueNAS up to 25.10 work at an `http` address.
 
 It only reads: nothing it does changes anything on the server. What you sign in with stays in the widget's storage on your device and goes only to your NAS, and the last numbers are kept so it still shows them offline. TrueNAS shares no graphics numbers, and neither do most Synology models, so there's no dial for those. Needs Mirmire with plugin API 6; API 7 for the above. Unofficial.
+
+### Tailscale
+
+Your tailnet on the Home page, from Tailscale or from your own Headscale server, with that one's logo. Each device has a picture of what it is (a laptop, phone, tablet, game handheld, TV box, server, Raspberry Pi or router, worked out from its system and name) with a light that's green when it's online, its 100.x address and whose it is. Devices that need a look come first: a key that's expired or expires within two weeks, or an update waiting; offline ones say when they were last seen. The large size adds chips for what needs a look and how many subnet routers and exit nodes there are.
+
+![Tailscale at its large size, connected to Headscale: seven devices, each with a picture of what it is, a key expiring and an offline laptop](screenshots/tailscale-large.jpg)
+
+| **Selected: your tailnet** | **Every device** |
+|---|---|
+| ![The Tailscale page: how many are online, keys expiring soon and subnet routers](screenshots/tailscale-page.jpg) | ![Each device with its addresses, when it was seen, when its key expires and the routes it shares](screenshots/tailscale-page2.jpg) |
+
+Select the widget for the full page: every device with all its addresses, its system and Tailscale version, when it was last seen, when its key expires and the routes it shares.
+
+To connect, open the widget's options and pick one:
+
+- **Tailscale:** on your computer, open **login.tailscale.com/admin/settings/oauth**, press **Generate OAuth client**, tick only **Read** under **Devices › Core**, and type the client ID and secret into the widget. An OAuth client doesn't expire and can only read your devices. An API access token (`tskey-api-…`) works too, but expires within 90 days.
+- **Headscale:** your server's address, and an API key from `headscale apikeys create --expiration 365d`.
+
+It only reads, and changes nothing on your tailnet. What you type stays in the widget's storage on your device and goes only to Tailscale's API or your Headscale server. Tailscale's and Headscale's logos are their own, used to say which one the widget shows. Unofficial.
 
 ### Game Wall
 

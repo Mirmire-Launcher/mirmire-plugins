@@ -1,0 +1,119 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; flex-wrap: wrap; }
+  .mark { width: 52px; height: 52px; border-radius: 14px; background: color-mix(in srgb, var(--on-surface, #fff) 10%, transparent); display: flex; }
+  .mark i { flex: 1; background: var(--on-surface, #fff); -webkit-mask: url(tailscale.svg) center / 64% no-repeat; mask: url(tailscale.svg) center / 64% no-repeat; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 20px 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+  .ico { width: 18px; height: 18px; display: block; flex: none; }
+
+  .sum { display: flex; gap: 10px; flex-wrap: wrap; }
+  .s { display: flex; align-items: center; gap: 10px; background: var(--surface, #222); border-radius: 14px; padding: 10px 16px; }
+  .s .ico { width: 22px; height: 22px; color: var(--primary, #9cf); }
+  .s b { display: block; font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .s span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+  .s.warn .ico { color: var(--gold, #fc3); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .dev { background: var(--surface, #222); border-radius: 16px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .dev.off { opacity: .7; }
+  .top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .badge { position: relative; flex: none; width: 52px; height: 52px; display: flex; align-items: center; justify-content: center; }
+  .badge .art { width: 100%; height: 100%; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  .badge::after { content: ""; position: absolute; right: 0; bottom: 0; width: 12px; height: 12px; border-radius: 50%; background: var(--success, #4fd18b); box-shadow: 0 0 0 3px var(--surface, #222); }
+  .dev.off .badge .art { filter: grayscale(1) brightness(.85); }
+  .dev.off .badge::after { background: var(--on-surface-variant, #bbb); }
+  .top .n { min-width: 0; flex: 1; }
+  .top b { display: block; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .top span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+  .st { flex: none; font-size: 12px; font-weight: 700; color: var(--success, #4fd18b); }
+  .dev.off .st { color: var(--on-surface-variant, #bbb); }
+  dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; font-size: 13px; }
+  dt { color: var(--on-surface-variant, #bbb); }
+  dd { margin: 0; min-width: 0; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+  .warn { color: var(--gold, #fc3); }
+  .bad { color: var(--error, #f88); }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; font-weight: 800; letter-spacing: .03em; padding: 2px 8px; border-radius: 8px; background: var(--surface-variant, #333); color: var(--on-surface-variant, #bbb); }
+</style>
+</head>
+<body>
+  <header>
+    <div id="markBox"></div>
+    <div><h1 id="name">Tailscale</h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div id="content"></div>
+<script src="net.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = NET.esc;
+let data = NET.cached(), offline = "";
+
+function render() {
+  const S = NET.settings(), k = NET.KINDS[S.kind];
+  $("name").textContent = k ? k.name : "Tailscale";
+  $("markBox").innerHTML = NET.mark("mark");
+  $("state").textContent = offline ? offline + (data ? " · updated " + NET.ago(data.at) : "") : (data && data.tailnet) || NET.host(S.server);
+  if (!data) { $("content").innerHTML = '<p class="msg">' + (offline ? "Can't reach it." : "Loading…") + "</p>"; return; }
+  const routers = data.devices.filter((d) => d.routes.length || d.exit).length;
+  let html = '<h2>Your tailnet</h2><div class="sum">' + [
+    [data.online + " of " + data.total, "Online", "online", ""],
+    data.expiring ? [data.expiring, data.expiring === 1 ? "Key expiring soon" : "Keys expiring soon", "clock", "warn"] : null,
+    data.updates ? [data.updates, data.updates === 1 ? "Update waiting" : "Updates waiting", "update", "warn"] : null,
+    data.waiting ? [data.waiting, "Waiting for approval", "route", "warn"] : null,
+    routers ? [routers, routers === 1 ? "Subnet router or exit node" : "Subnet routers and exit nodes", "route", ""] : null,
+  ].filter(Boolean).map((x) => '<div class="s ' + x[3] + '">' + NET.icon(x[2]) + "<div><b>" + esc(x[0]) + "</b><span>" + x[1] + "</span></div></div>").join("") + "</div>";
+  html += '<h2>Devices</h2><div class="grid">' + data.devices.map((d) => {
+    const rows = [
+      ["Address", (d.ips || []).join("  ")],
+      d.os || d.version ? ["System", [d.os, d.version ? "Tailscale " + d.version : ""].filter(Boolean).join(" · ") + (d.update ? ' <span class="warn">· update available</span>' : "")] : null,
+      ["Seen", d.online ? "Connected now" : NET.ago(d.lastSeen)],
+      ["Key", d.expires ? '<span class="' + (d.expired ? "bad" : d.expiring ? "warn" : "") + '">' + esc(NET.until(d.expires).replace(/^key /, "")) + " · " + esc(new Date(d.expires).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })) + "</span>" : "Doesn't expire"],
+      d.routes.length || d.exit ? ["Routes", esc([d.exit ? "Exit node" : "", d.routes.join(", ")].filter(Boolean).join(" · "))] : null,
+      d.waiting ? ["Waiting", '<span class="warn">' + d.waiting + " for approval</span>"] : null,
+    ].filter(Boolean);
+    return '<div class="dev' + (d.online ? "" : " off") + '"><div class="top"><div class="badge">' + NET.art(d) + '</div><div class="n"><b>' + esc(d.name) +
+      "</b><span>" + esc(d.user || "") + "</span></div>" + '<div class="st">' + (d.online ? "Online" : "Offline") + "</div></div>" +
+      (d.tags.length ? '<div class="tags">' + d.tags.map((t) => '<span class="tag">' + esc(t) + "</span>").join("") + "</div>" : "") +
+      "<dl>" + rows.map((r) => "<dt>" + r[0] + "</dt><dd>" + (r[0] === "Address" || r[0] === "Seen" ? esc(r[1]) : r[1]) + "</dd>").join("") + "</dl></div>";
+  }).join("") + "</div>";
+  $("content").innerHTML = html;
+}
+
+async function refresh() {
+  try { data = await NET.load(); offline = ""; }
+  catch (e) { offline = e.status === 401 || e.status === 403 ? "Check the key in Options" : e.status ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); window.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * innerHeight * 0.6, behavior: "smooth" }); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); $("options").focus(); }
+  if (e.key === "ArrowRight") { e.preventDefault(); $("close").focus(); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+$("close").focus();
+</script>
+</body>
+</html>

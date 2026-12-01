@@ -1,0 +1,160 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .65em;
+         padding: .95em 1.1em; font-size: min(5.6vh, 4.2vw); }
+  body.wide { font-size: min(11vh, 3.1vw); flex-direction: row; align-items: center; gap: 1em; }
+  body.small { font-size: min(12vh, 8vw); align-items: center; justify-content: center; gap: .3em; text-align: center; }
+  body.large { font-size: min(5.6vh, 2.2vw); }
+  * { box-sizing: border-box; }
+
+  /* Tailscale's mark is drawn in the theme's text color, so it reads on light and dark themes alike. */
+  .logo { flex: none; width: 2.1em; height: 2.1em; display: block; background: var(--on-surface);
+          -webkit-mask: url(tailscale.svg) center / 70% no-repeat; mask: url(tailscale.svg) center / 70% no-repeat; }
+  .logo-tile { flex: none; width: 2.1em; height: 2.1em; border-radius: 26%; background: color-mix(in srgb, var(--on-surface) 10%, transparent); display: flex; }
+  .logo-tile .logo { width: 100%; height: 100%; }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ico { width: 1em; height: 1em; display: block; flex: none; }
+
+  .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
+  .title { min-width: 0; flex: 1; line-height: 1.15; }
+  .title b { display: block; font-size: 1.12em; font-weight: 800; }
+  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+          color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); font-variant-numeric: tabular-nums; }
+  .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
+  .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
+  .pill.wait { color: var(--on-surface-variant); background: var(--surface-variant); }
+  .pill.wait::before { box-shadow: none; }
+
+  /* A device: its picture, name and address, and a dot that's lit when it's online. */
+  .devices { flex: 1; min-height: 0; display: grid; gap: .4em; grid-auto-rows: minmax(0, 1fr); }
+  body.medium .devices { grid-template-columns: 1fr; grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  body.large .devices { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(4, minmax(0, 1fr)); }
+  .dev { display: flex; align-items: center; gap: .6em; min-width: 0; padding: .3em .6em; border-radius: .7em;
+         background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
+  .dev .badge { position: relative; flex: none; width: 2.1em; height: 2.1em; display: flex; align-items: center; justify-content: center; }
+  .dev .badge .art { width: 100%; height: 100%; display: block; filter: drop-shadow(0 .08em .15em rgba(0,0,0,.35)); }
+  .dev .badge::after { content: ""; position: absolute; right: -.05em; bottom: -.05em; width: .6em; height: .6em; border-radius: 50%;
+                       background: var(--success); box-shadow: 0 0 0 .14em var(--surface); }
+  .dev.off { opacity: .62; }
+  .dev.off .badge .art { filter: grayscale(1) brightness(.85); }
+  .dev.off .badge::after { background: var(--on-surface-variant); }
+  .dev.warn .badge::after { background: var(--gold); }
+  .dev.bad .badge::after { background: var(--error); }
+  .dev .n { flex: 1; min-width: 0; line-height: 1.15; }
+  .dev b { display: block; font-size: .8em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev span { display: block; font-size: .62em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .dev .note { flex: none; font-size: .6em; font-weight: 700; color: var(--on-surface-variant); }
+  .dev.warn .note { color: var(--gold); }
+  .dev.bad .note { color: var(--error); }
+
+  /* What needs a look, as chips. */
+  .chips { display: flex; gap: .4em; flex: none; min-width: 0; overflow: hidden; }
+  .chip { display: flex; align-items: center; gap: .35em; flex: none; padding: .28em .65em .28em .5em; border-radius: 2em; font-size: .66em; font-weight: 700;
+          background: var(--surface-variant); color: var(--on-surface-variant); }
+  .chip .ico { width: 1.15em; height: 1.15em; }
+  .chip.warn { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
+  .chip.good { color: var(--success); background: color-mix(in srgb, var(--success) 14%, transparent); }
+
+  /* wide (2×1): the mark, the count, and a dot per device. */
+  body.wide .logo-tile { width: 3em; height: 3em; }
+  body.wide .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .45em; }
+  .dots { display: flex; flex-wrap: wrap; gap: .35em .5em; }
+  .dot { display: flex; align-items: center; gap: .3em; font-size: .64em; color: var(--on-surface-variant); max-width: 100%; }
+  .dot::before { content: ""; flex: none; width: .65em; height: .65em; border-radius: 50%; background: var(--success); }
+  .dot.off::before { background: color-mix(in srgb, var(--on-surface-variant) 50%, transparent); }
+
+  body.small .logo-tile { width: 2.4em; height: 2.4em; }
+  body.small .big { font-weight: 800; font-size: 1.5em; line-height: 1; font-variant-numeric: tabular-nums; }
+  body.small .big small { font-size: .55em; color: var(--on-surface-variant); font-weight: 700; }
+  body.small .line { font-size: .68em; color: var(--on-surface-variant); font-weight: 600; }
+
+  .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
+  .setup .logo-tile { width: 3em; height: 3em; }
+  .setup b { font-size: 1.15em; }
+  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<script src="net.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = NET.esc;
+let data = NET.cached(), state = "wait", problem = "";
+
+function mark() { return NET.mark("logo-tile"); }
+function name() { const k = NET.KINDS[NET.settings().kind]; return k ? k.name : "Tailscale"; }
+
+function pill() {
+  if (state === "off") return '<div class="pill off">' + esc(problem || "Offline") + "</div>";
+  if (!data) return '<div class="pill wait">Checking</div>';
+  return '<div class="pill' + (data.online ? "" : " wait") + '">' + data.online + " of " + data.total + " online</div>";
+}
+function head(withMark) {
+  return '<div class="head">' + (withMark === false ? "" : mark()) + '<div class="title"><b>' + name() + '</b><span class="one">' + esc((data && data.tailnet) || NET.host(NET.settings().server)) +
+    "</span></div>" + pill() + "</div>";
+}
+
+function device(d) {
+  const cls = ["dev", d.online ? "" : "off", d.expired ? "bad" : d.expiring || d.update ? "warn" : ""].join(" ");
+  const note = d.expired ? "Key expired" : d.expiring ? NET.until(d.expires).replace("key ", "Key ") : d.update ? "Update" : d.online ? (d.exit ? "Exit node" : d.routes.length ? "Subnet" : "") : NET.ago(d.lastSeen);
+  return '<div class="' + cls + '"><div class="badge">' + NET.art(d) + '</div><div class="n"><b>' + esc(d.name) + "</b><span>" +
+    esc([NET.ipv4(d), d.os, d.user || d.tags.join(", ")].filter(Boolean).join(" · ")) + '</span></div><div class="note">' + esc(note) + "</div></div>";
+}
+
+function chips() {
+  const d = data || {}, out = [];
+  if (d.expiring) out.push('<div class="chip warn">' + NET.icon("clock") + d.expiring + (d.expiring === 1 ? " key expiring" : " keys expiring") + "</div>");
+  if (d.updates) out.push('<div class="chip warn">' + NET.icon("update") + d.updates + (d.updates === 1 ? " update" : " updates") + "</div>");
+  if (d.waiting) out.push('<div class="chip warn">' + NET.icon("route") + d.waiting + " waiting for approval</div>");
+  const routers = ((d.devices || []).filter((x) => x.routes.length || x.exit)).length;
+  if (routers) out.push('<div class="chip">' + NET.icon("route") + routers + (routers === 1 ? " router" : " routers") + "</div>");
+  if (!out.length && data) out.push('<div class="chip good">' + NET.icon("online") + "All keys current</div>");
+  return '<div class="chips">' + out.join("") + "</div>";
+}
+
+function render() {
+  const S = NET.settings();
+  document.body.className = size;
+  let html;
+  const devs = (data && data.devices) || [];
+  if (!S.kind) {
+    html = size === "small" ? mark() + '<div class="line">Connect</div>'
+      : '<div class="setup">' + mark() + "<div><b>Tailscale</b><p>Select to connect your tailnet, or your Headscale server.</p></div></div>";
+  } else if (size === "small") {
+    html = mark() + '<div class="big">' + (data ? data.online + "<small>/" + data.total + "</small>" : "…") + '</div><div class="line">' + (state === "off" ? "Offline" : "online") + "</div>";
+  } else if (size === "wide") {
+    html = mark() + '<div class="col">' + head(false) + '<div class="dots">' + devs.slice(0, 8).map((d) => '<div class="dot one' + (d.online ? "" : " off") + '">' + esc(d.name) + "</div>").join("") + "</div></div>";
+  } else if (size === "medium") {
+    html = head() + '<div class="devices">' + devs.slice(0, 4).map(device).join("") + "</div>";
+  } else {
+    html = head() + '<div class="devices">' + devs.slice(0, 8).map(device).join("") + "</div>" + chips();
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+}
+
+async function refresh() {
+  if (!NET.settings().kind) { render(); return; }
+  try { data = await NET.load(); state = "on"; problem = ""; }
+  catch (e) { state = "off"; problem = e.status === 401 || e.status === 403 ? "Check the key" : e.status ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+function select() { if (NET.settings().kind) mirmire.openPage("page.html"); else mirmire.openSettings(); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 60000);
+</script>
+</body>
+</html>
