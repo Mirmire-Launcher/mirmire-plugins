@@ -18,6 +18,10 @@
   .rows { display: flex; flex-direction: column; gap: var(--row-gap); max-width: 17em; }
   .row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .55em; min-width: 0; }
   .row i { flex: none; width: .62em; height: .62em; border-radius: 50%; background: var(--c); box-shadow: 0 0 .5em var(--c); align-self: center; }
+  /* A picture of the part, in the styles drawn in color; the neon, gauge and LCD looks keep to their one color. */
+  .row .pic { flex: none; width: 1.25em; height: 1.25em; align-self: center; margin-right: -.15em; }
+  .row .pic svg { display: block; width: 100%; height: 100%; }
+  .s-neon .row .pic, .s-gauge .row .pic, .s-retro .row .pic { display: none; }
   .row .name { color: var(--dim); font-weight: 600; flex: none; }
   .row .more { color: var(--dim); opacity: .75; font-size: .8em; flex: 1; min-width: 0; text-align: right; display: none; }
   .row b { margin-left: auto; font-weight: 800; flex: none; }
@@ -136,7 +140,10 @@
     <div class="cores" id="cores"></div>
     <div class="chips" id="chips"></div>
   </div>
+<script src="parts.js"></script>
 <script>
+// The picture beside each reading's name: the device's own storage is flash, so a solid-state drive.
+const PICTURES = { cpu: "cpu", gpu: "gpu", ram: "ram", disk: "ssd" };
 "use strict";
 const EVERY = 2000;      // how often the device is asked
 const POINTS = 40;       // readings kept for the graph
@@ -260,7 +267,7 @@ function drawRows(s, list) {
   }
   $("rows").innerHTML = rows.slice(0, size === "wide" ? 3 : 4).map((r) => {
     const v = style === "retro" ? Math.round(r.value / 10) * 10 : r.value;
-    return `<div class="row" style="--c:${color(r)};--v:${v}%"><i></i><span class="name one-line">${esc(r.name)}</span>` +
+    return `<div class="row" style="--c:${color(r)};--v:${v}%"><i></i>${PICTURES[r.key] ? `<span class="pic">${PARTS.art(PICTURES[r.key])}</span>` : ""}<span class="name one-line">${esc(r.name)}</span>` +
       `<span class="more one-line">${esc(r.more || "")}</span><b>${r.text || r.value + "%"}</b><u class="meter"></u></div>`;
   }).join("");
 }
