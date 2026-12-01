@@ -1,0 +1,82 @@
+/* NAS: the pieces the widget and its full page both draw. Sized in em, so they follow the page's font size. */
+.ico { width: 1em; height: 1em; display: block; flex: none; }
+
+/* The NAS itself, drawn with a bay for each drive, lit in the color of how that drive is doing. */
+/* No CSS filters anywhere here: in Android's web view a drop-shadow on these left parts of the widget unpainted. */
+.device { display: block; flex: none; }
+.device .case { fill: color-mix(in srgb, var(--on-surface, #fff) 86%, var(--surface, #222)); }
+.device .face { fill: color-mix(in srgb, var(--surface, #222) 82%, #000); }
+.device .foot { fill: color-mix(in srgb, var(--on-surface, #fff) 55%, var(--surface, #222)); }
+.device .bay { fill: color-mix(in srgb, var(--outline, #777) 55%, transparent); }
+.device .bay.ok { fill: color-mix(in srgb, var(--success, #4fd18b) 78%, #000); }
+.device .bay.warn { fill: var(--gold, #fc3); }
+.device .bay.bad { fill: var(--error, #f66); }
+.device .slot { fill: rgba(0, 0, 0, .28); }
+.device .led { fill: var(--success, #4fd18b); }
+.device.off .led { fill: var(--outline, #777); }
+
+/* Fine, something to look at, or not answering. */
+.pill { flex: none; display: inline-flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em; white-space: nowrap;
+        color: var(--success, #4fd18b); background: color-mix(in srgb, var(--success, #4fd18b) 16%, transparent); }
+.pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
+.pill.warn { color: var(--gold, #fc3); background: color-mix(in srgb, var(--gold, #fc3) 16%, transparent); }
+.pill.bad { color: var(--error, #f66); background: color-mix(in srgb, var(--error, #f66) 16%, transparent); }
+.pill.wait { color: var(--on-surface-variant, #bbb); background: var(--surface-variant, #333); }
+.pill.wait::before { box-shadow: none; }
+
+/* A dial: three quarters of a circle, open at the bottom, with the number inside and its name in the gap. */
+.ring { display: flex; flex-direction: column; align-items: center; min-width: 0; color: var(--primary, #9cf); }
+.ring.warm { color: var(--gold, #fc3); }
+.ring.hot { color: var(--error, #f66); }
+.ring .dial { position: relative; width: 100%; aspect-ratio: 1; }
+.ring svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.ring .track { fill: none; stroke: color-mix(in srgb, var(--surface-variant, #333) 90%, transparent); stroke-linecap: round; }
+.ring .arc { fill: none; stroke: currentColor; stroke-linecap: round; transition: stroke-dasharray .6s ease; }
+.ring .arc.in { stroke: var(--tertiary, var(--on-surface-variant, #bbb)); }
+.ring .tick { stroke: color-mix(in srgb, var(--on-surface-variant, #bbb) 45%, transparent); stroke-linecap: round; }
+.ring .num { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding-bottom: .1em; line-height: 1;
+             font-weight: 800; font-size: 1.22em; font-variant-numeric: tabular-nums; color: var(--on-surface, #fff); }
+.ring .num small { font-size: .5em; font-weight: 700; color: var(--on-surface-variant, #bbb); margin: .35em 0 0 .08em; }
+/* The part's picture, in the opening at the bottom of the dial. */
+.ring .gap { position: absolute; left: 50%; bottom: -.3em; width: 1.5em; height: 1.5em; transform: translateX(-50%); }
+.ring .what { margin-top: .32em; font-size: .6em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--on-surface-variant, #bbb); white-space: nowrap; position: relative; }
+.ring .sub { margin-top: .3em; font-size: .56em; color: var(--on-surface-variant, #bbb); white-space: nowrap; font-variant-numeric: tabular-nums; max-width: 190%; overflow: hidden; text-overflow: ellipsis; }
+
+/* The network: what came down, filled; what went up, a line. */
+.spark { width: 100%; display: block; }
+.spark .grid { stroke: color-mix(in srgb, var(--outline, #777) 35%, transparent); stroke-width: 1; vector-effect: non-scaling-stroke; stroke-dasharray: 2 4; }
+.spark .rxa { fill: color-mix(in srgb, var(--primary, #9cf) 22%, transparent); }
+.spark .rx { fill: none; stroke: var(--primary, #9cf); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.spark .tx { fill: none; stroke: var(--tertiary, var(--gold, #fc3)); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; }
+.spark .cpu { fill: none; stroke: var(--primary, #9cf); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+.spark .cpua { fill: color-mix(in srgb, var(--primary, #9cf) 22%, transparent); }
+.spark .mem { fill: none; stroke: var(--tertiary, var(--gold, #fc3)); stroke-width: 2; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+
+/* One drive: its bay's color, its name, how warm it is. */
+.chip { display: flex; align-items: center; gap: .5em; min-width: 0; padding: .38em .55em; border-radius: .7em; background: color-mix(in srgb, var(--surface-variant, #333) 75%, transparent); }
+.chip .pic { flex: none; width: 2.1em; height: 2.1em; }
+.art { display: block; width: 100%; height: 100%; }
+/* The dot in front of a name: green for healthy, gold or red when something is wrong, grey when unknown. No glow. */
+.lamp { display: inline-block; width: .5em; height: .5em; border-radius: 50%; margin-right: .45em; vertical-align: .08em; background: var(--success, #4fd18b); }
+.warn .lamp { background: var(--gold, #fc3); }
+.bad .lamp { background: var(--error, #f66); }
+.unknown .lamp { background: var(--outline, #777); }
+.chip .n { min-width: 0; flex: 1; line-height: 1.15; }
+.chip b { padding-left: .3em; margin-left: -.3em; display: block; font-size: .72em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip span { display: block; font-size: .58em; color: var(--on-surface-variant, #bbb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip.warn span, .pool.warn .l .s { color: var(--gold, #fc3); }
+.chip.bad span, .pool.bad .l .s { color: var(--error, #f66); }
+.chip .t { flex: none; font-size: .7em; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--on-surface-variant, #bbb); }
+.chip.more { justify-content: center; font-size: .66em; font-weight: 700; color: var(--on-surface-variant, #bbb); }
+
+/* One volume or pool: its name, how it is, and how full. */
+.pool { min-width: 0; }
+.pool .l { display: flex; align-items: baseline; gap: .5em; font-size: .72em; }
+.pool .l b { padding-left: .3em; margin-left: -.3em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.pool .l .s { font-size: .86em; color: var(--on-surface-variant, #bbb); white-space: nowrap; }
+.pool .l .u { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--on-surface-variant, #bbb); white-space: nowrap; font-weight: 600; }
+.pool .bar { height: .34em; border-radius: .2em; background: var(--surface-variant, #333); margin-top: .28em; overflow: hidden; }
+.pool .bar i { display: block; height: 100%; border-radius: .2em; background: var(--primary, #9cf); }
+.pool.full .bar i { background: var(--gold, #fc3); }
+.pool.fuller .bar i, .pool.bad .bar i { background: var(--error, #f66); }
+.none { font-size: .7em; color: var(--on-surface-variant, #bbb); }

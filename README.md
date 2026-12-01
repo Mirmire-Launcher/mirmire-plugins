@@ -19,6 +19,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [Home Assistant](plugins/home-assistant) | Home server | Your [Home Assistant](https://www.home-assistant.io/): the lights, sensors, locks, doors, climate and media you pick, with what each is doing, and a press to switch them. Uses the connection in **Settings › Home Assistant**, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Use your Home Assistant (it never sees your token) |
 | [Jellyfin](plugins/jellyfin) | Home server | Your [Jellyfin](https://jellyfin.org/) server: who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with Quick Connect. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
 | [Plex](plugins/plex) | Home server | Your [Plex Media Server](https://www.plex.tv/): who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with a code at plex.tv/link. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (your server, and plex.tv to sign in) |
+| [NAS](plugins/nas) | Home server | Your [Synology](https://www.synology.com/) or [TrueNAS](https://www.truenas.com/): dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 **Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
@@ -62,7 +63,7 @@ A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain
 
 ### Vitals
 
-A live performance monitor: the processor, graphics, memory and storage, with the temperatures the device shares. The medium and large sizes add a graph of the last minute and a bar for each processor core. Pick one of four styles in its options: rings in your theme's colors, a neon halo with the time, a segmented gauge or a retro LCD. Press A for **Settings › Tools**, where you can close background apps and clear caches. It needs Mirmire with plugin API 5, and nothing leaves your device.
+A live performance monitor: the processor, graphics, memory and storage, with the temperatures the device shares. The medium and large sizes add a graph of the last minute and a bar for each processor core. Pick one of four styles in its options: rings in your theme's colors, a neon halo with the time, a segmented gauge or a retro LCD. In the rings style each reading has a small picture of its part. Press A for **Settings › Tools**, where you can close background apps and clear caches. It needs Mirmire with plugin API 5, and nothing leaves your device.
 
 | **Rings** | **Neon** |
 |---|---|
@@ -153,6 +154,29 @@ The same for Plex Media Server, with Plex's logo: who's watching what and where,
 ![The Plex page: each stream with poster, device, app, direct play and time left](screenshots/plex-page.jpg)
 
 To connect, open the widget's options and type your server's address (like `192.168.1.20`; without a port it tries 32400). Mirmire shows a four-letter code: open **plex.tv/link** on your phone or computer, sign in to Plex if it asks, and enter it. Mirmire then gets this server's own access token from your account, so it works for a server someone shared with you too. You can paste an `X-Plex-Token` instead. The token stays on the device; remove Mirmire under **Authorized Devices** on plex.tv to sign it out. Plex's logo is its own, used to say what the widget shows. Unofficial.
+
+### NAS
+
+Your Synology or TrueNAS on the Home page, drawn with a bay for each drive, lit green, gold or red by how that drive is doing. Dials show the processor, memory and how full it is (and the system temperature where the server gives one); the medium size adds the network as a graph of the last minutes, and the large size each drive with its temperature and every volume or pool with its space. Each dial has a small picture of its part (a processor, a memory stick, a drive, a fan), each drive a picture of what it is (a hard drive, an SSD or an NVMe stick), and a dot in front of every drive and volume says how it's doing: green for healthy, gold or red when it needs a look. Select the widget for the full page: the same, with graphs for the network and the load, every drive's model and state, and each network port.
+
+![NAS at its large size, connected to a Synology: dials for the processor, memory, storage and system temperature, the network graph, five drives and two volumes](screenshots/nas-synology.jpg)
+
+![NAS at its large size, connected to a TrueNAS with a faulted drive in a degraded pool](screenshots/nas-truenas.jpg)
+
+![NAS at its medium, small and wide sizes](screenshots/nas-sizes.jpg)
+
+| **Selected: the full page** | **Further down: the network and the load** |
+|---|---|
+| ![The NAS page: the dials and the server's details](screenshots/nas-page.jpg) | ![Graphs of the network and of the processor and memory over the last minutes, above the drives](screenshots/nas-graphs.jpg) |
+
+To connect, open the widget's options and type the address you open your NAS at in a browser (like `192.168.1.10:5000` for a Synology); it works out which one it is. Then sign in:
+
+- **Synology (DSM 6 and 7):** an account in the administrators group, because DSM shows these numbers to no one else. One made just for this, with no access to your shared folders, is the safe choice. With 2-step verification, it asks for a code once.
+- **TrueNAS:** the user name and password you sign in with, or at an `https` address an API key. TrueNAS cancels an API key that arrives without https, so the widget won't send one that way.
+
+An `https` address works with the certificate your NAS made for itself: Mirmire remembers it the first time you connect and accepts only that one afterwards, until you connect again from the options. That, and TrueNAS 26 and newer (which answers only over a web socket), need Mirmire with plugin API 7. With an older Mirmire, a Synology and TrueNAS up to 25.10 work at an `http` address.
+
+It only reads: nothing it does changes anything on the server. What you sign in with stays in the widget's storage on your device and goes only to your NAS, and the last numbers are kept so it still shows them offline. TrueNAS shares no graphics numbers, and neither do most Synology models, so there's no dial for those. Needs Mirmire with plugin API 6; API 7 for the above. Unofficial.
 
 ### Game Wall
 
@@ -255,7 +279,7 @@ These go with the fields in [Make plugins](https://github.com/Mirmire-Launcher/m
 | `version` | A whole number. Raise it with every update, so Mirmire offers it to players. |
 | `icon` | A square picture of the plugin, shown beside its name: a PNG, JPEG or WebP in its folder, 192×192 pixels and under 256 KB. |
 | `sites` | Host names the plugin may open inside Mirmire, such as `["example.com"]`. Needs the `internet` permission. |
-| `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`; `mirmire.system` needs `5`; `mirmire.http()` needs `6`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
+| `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`; `mirmire.system` needs `5`; `mirmire.http()` needs `6`; `mirmire.socket()` and `selfSigned` need `7`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
 | `kind` | `"widget"` (the default) or `"bigpicture"`. |
 | `category` | For a widget: the heading Mirmire lists it under, 30 characters at most, such as `"Emulators"` or `"Play stats"`. Use one from the table above if it fits. A Big Picture has none: it is listed under Big Picture. |
 

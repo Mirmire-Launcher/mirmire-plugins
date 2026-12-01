@@ -1,0 +1,168 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="nas.css">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .7em;
+         padding: .95em 1.1em; font-size: min(5.6vh, 4.2vw); }
+  body.wide { font-size: min(11vh, 3.1vw); flex-direction: row; align-items: center; gap: .9em; }
+  body.small { font-size: min(15vh, 7.5vw); flex-direction: row; align-items: center; justify-content: center; gap: .7em; padding: .6em .8em; }
+  body.large { font-size: min(5.6vh, 2.2vw); }
+  * { box-sizing: border-box; }
+
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label { font-size: .64em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+
+  .head { display: flex; align-items: center; gap: .7em; flex: none; min-width: 0; }
+  .head .device { width: 2.5em; height: 2.5em; }
+  .title { min-width: 0; flex: 1; line-height: 1.15; }
+  .title b { display: block; font-size: 1.12em; font-weight: 800; }
+  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+
+  /* The dials: processor, memory, graphics when the server has any, and how full it is. */
+  .rings { display: flex; justify-content: space-around; align-items: flex-start; gap: .5em; flex: none; }
+  .ring { width: 4.6em; }
+  body.medium .rings { padding: .1em 0; }
+  body.medium .ring { width: 5.2em; }
+
+  /* The network over the last minutes: down filled, up as a line. */
+  .net { flex: 1; min-height: 2.6em; display: flex; flex-direction: column; gap: .3em; min-width: 0; }
+  .net .top { display: flex; align-items: baseline; gap: .8em; }
+  .net .rates { margin-left: auto; display: flex; gap: .9em; font-size: .7em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .net .rates span { display: flex; align-items: center; gap: .25em; }
+  .net .rates .ico { width: 1em; height: 1em; }
+  .net .rates .rx { color: var(--primary); }
+  .net .rates .tx { color: var(--tertiary, var(--gold)); }
+  .net .spark { flex: 1; min-height: 0; }
+
+  .main { flex: 1; min-height: 0; display: flex; gap: 1.1em; }
+  .left { flex: none; width: 46%; display: flex; flex-direction: column; gap: .7em; min-height: 0; }
+  .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .6em; padding-left: 1.1em; border-left: 1px solid color-mix(in srgb, var(--outline) 50%, transparent); }
+  .block { display: flex; flex-direction: column; gap: .4em; min-height: 0; }
+  .block.grow { flex: 1; overflow: hidden; }
+  .drives { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4em; }
+  .pools { display: flex; flex-direction: column; gap: .45em; }
+
+  body.wide .device { flex: none; width: 3.6em; height: 3.6em; }
+  body.wide .who { flex: none; width: 19%; min-width: 0; display: flex; flex-direction: column; gap: .35em; align-items: flex-start; }
+  body.wide .who b { font-size: 1.1em; font-weight: 800; max-width: 100%; }
+  body.wide .who span { font-size: .66em; color: var(--on-surface-variant); max-width: 100%; }
+  body.wide .rings { flex: 1; min-width: 0; }
+  body.wide .ring { width: 4.1em; }
+  body.wide .ups { flex: none; display: flex; flex-direction: column; gap: .35em; font-size: .74em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  body.wide .ups span { display: flex; align-items: center; gap: .35em; }
+  body.wide .ups .ico { width: 1.05em; height: 1.05em; }
+  body.wide .ups .rx { color: var(--primary); }
+  body.wide .ups .tx { color: var(--tertiary, var(--gold)); }
+  body.wide .ups .t { color: var(--on-surface-variant); }
+
+  /* The small size: the processor's dial with memory inside it, and beside it the name, memory and how it's doing. */
+  body.small .ring { flex: none; width: 4.7em; }
+  body.small .txt { min-width: 0; display: flex; flex-direction: column; gap: .22em; }
+  body.small .txt b { font-size: .86em; font-weight: 800; }
+  body.small .line { font-size: .62em; color: var(--on-surface-variant); font-weight: 600; display: flex; align-items: center; gap: .45em; }
+  body.small .key { flex: none; width: .6em; height: .6em; border-radius: 50%; background: var(--tertiary, var(--on-surface-variant)); }
+  body.small .pill { font-size: .56em; align-self: flex-start; }
+  body.small .device { width: 3.4em; height: 3.4em; }
+
+  .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
+  .setup .device { flex: none; width: 3.4em; height: 3.4em; }
+  .setup b { font-size: 1.15em; }
+  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<script src="nas.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = NAS.esc;
+let data = NAS.cached(), state = "wait", problem = "";
+
+function pill() {
+  if (state === "off") return '<div class="pill bad">' + esc(problem || "Offline") + "</div>";
+  if (!data) return '<div class="pill wait">Checking</div>';
+  const h = NAS.health(data);
+  return '<div class="pill ' + h.level + '">' + esc(h.text) + "</div>";
+}
+function where() {
+  const S = NAS.settings(), d = data || {};
+  return [d.model || NAS.KINDS[S.kind].name, NAS.host(S.server)].filter(Boolean).join(" · ");
+}
+function name() { return (data && data.name) || NAS.KINDS[NAS.settings().kind].name; }
+function device(n) { return NAS.device(data ? data.drives : [], n); }
+
+function head() {
+  return '<div class="head">' + device() + '<div class="title"><b class="one">' + esc(name()) + '</b><span class="one">' + esc(where()) + "</span></div>" + pill() + "</div>";
+}
+
+/** CPU, memory, graphics if the server reports any, storage; the processor's temperature under its dial. */
+function rings(max) {
+  const d = data || {}, list = [];
+  list.push(NAS.ring(d.cpu && d.cpu.usage, "CPU", d.cpu && d.cpu.temp != null ? NAS.degrees(d.cpu.temp) : ""));
+  list.push(NAS.ring(d.mem && d.mem.percent, "Memory", d.mem && d.mem.total ? NAS.pair(d.mem.used, d.mem.total) : ""));
+  if (d.gpu) list.push(NAS.ring(d.gpu.usage, "GPU", d.gpu.temp != null ? NAS.degrees(d.gpu.temp) : ""));
+  list.push(NAS.ring(d.storage && d.storage.percent, "Storage", d.storage && d.storage.total ? NAS.bytes(d.storage.total - d.storage.used) + " free" : ""));
+  if (d.temp != null && list.length < (max || 4)) list.push(NAS.ring(d.temp, "System", "", { unit: "°", of: 80, warm: 55, hot: 68 }));
+  return '<div class="rings">' + list.slice(0, max || 4).join("") + "</div>";
+}
+
+function net(minutes) {
+  const d = data || {}, n = d.net || {};
+  return '<div class="net"><div class="top"><div class="label">Network</div><div class="rates"><span class="rx">' + NAS.icon("down") + esc(data ? NAS.rate(n.rx) : "–") +
+    '</span><span class="tx">' + NAS.icon("up") + esc(data ? NAS.rate(n.tx) : "–") + "</span></div></div>" + NAS.spark(NAS.history()) + "</div>";
+}
+
+function render() {
+  const S = NAS.settings();
+  document.body.className = size;
+  let html;
+  if (!S.server) {
+    html = size === "small" ? NAS.device([], 2) + '<div class="txt"><b>NAS</b><div class="line">Select to connect</div></div>'
+      : '<div class="setup">' + NAS.device([], 2) + "<div><b>NAS</b><p>Select to connect your Synology or TrueNAS.</p></div></div>";
+  } else if (size === "small") {
+    html = NAS.ring(data && data.cpu && data.cpu.usage, "CPU", "", { inner: data && data.mem && data.mem.percent }) + '<div class="txt"><b class="one">' + esc(name()) + "</b>" +
+      '<div class="line"><i class="key"></i><span class="one">Memory ' + (data && data.mem && data.mem.percent != null ? Math.round(data.mem.percent) + "%" : "–") + "</span></div>" + pill() + "</div>";
+  } else if (size === "wide") {
+    const d = data || {}, n = d.net || {}, t = d.temp != null ? d.temp : d.cpu && d.cpu.temp;
+    html = device() + '<div class="who"><b class="one">' + esc(name()) + '</b><span class="one">' + esc(where()) + "</span>" + pill() + "</div>" + rings(d.gpu ? 4 : 3) +
+      '<div class="ups"><span class="rx">' + NAS.icon("down") + esc(data ? NAS.rate(n.rx) : "–") + '</span><span class="tx">' + NAS.icon("up") + esc(data ? NAS.rate(n.tx) : "–") + "</span>" +
+      (t != null ? '<span class="t">' + NAS.icon("temp") + NAS.degrees(t) + "</span>" : "") + "</div>";
+  } else if (size === "medium") {
+    html = head() + rings(4) + net();
+  } else {
+    const d = data || {};
+    html = head() + '<div class="main"><div class="left">' + rings(4) + net() + '</div><div class="side">' +
+      '<div class="block"><div class="label">Drives</div><div class="drives">' + NAS.driveChips(d.drives || [], 6) + "</div></div>" +
+      '<div class="block grow"><div class="label">' + (NAS.settings().kind === "truenas" ? "Pools" : "Volumes") + '</div><div class="pools">' + NAS.poolRows(d.pools || [], 3) + "</div></div></div></div>";
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+}
+
+let busy = false;
+async function refresh() {
+  if (!NAS.settings().server) { render(); return; }
+  if (busy) return;
+  busy = true;
+  try { data = await NAS.load(); state = "on"; problem = ""; }
+  catch (e) { state = "off"; problem = NAS.problem(e); }
+  busy = false;
+  render();
+}
+
+// A press opens the full page; before there's a server, the options page to connect one.
+function select() { if (NAS.settings().server) mirmire.openPage("page.html"); else mirmire.openSettings(); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); else NAS.sleep(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, NAS.EVERY);
+</script>
+</body>
+</html>

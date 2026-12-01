@@ -1,0 +1,135 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="nas.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; font-size: 20px; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; flex-wrap: wrap; }
+  header .device { width: 60px; height: 60px; }
+  header h1 { margin: 0; font-size: 22px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); margin-top: 2px; }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 20px 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+
+  .panel { background: var(--surface, #222); border-radius: 16px; padding: 14px 16px; }
+  .now { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .rings { display: flex; justify-content: space-around; gap: 10px; }
+  .ring { width: 104px; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; align-content: center; }
+  .fact span { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--on-surface-variant, #bbb); }
+  .fact b { display: block; font-size: 15px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .graphs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .graph .top { display: flex; align-items: baseline; gap: 14px; margin-bottom: 8px; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .graph .top b { font-size: 14px; }
+  .graph .top .k { display: flex; align-items: center; gap: 5px; color: var(--on-surface-variant, #bbb); }
+  .graph .top .k:first-of-type { margin-left: auto; }
+  .graph .top .k i { width: 10px; height: 10px; border-radius: 3px; background: var(--primary, #9cf); }
+  .graph .top .k.b i { background: var(--tertiary, var(--gold, #fc3)); }
+  .graph .spark { height: 110px; }
+  .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--on-surface-variant, #bbb); margin-top: 6px; }
+
+  .drives { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .drives .chip { font-size: 20px; padding: 10px 12px; border-radius: 14px; background: var(--surface, #222); }
+  .pools { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .pools .pool { font-size: 20px; background: var(--surface, #222); border-radius: 16px; padding: 12px 16px 14px; }
+  .ifaces { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .iface { background: var(--surface, #222); border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 12px; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .iface b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .iface span { display: flex; align-items: center; gap: 4px; font-weight: 600; white-space: nowrap; }
+  .iface .rx { color: var(--primary, #9cf); }
+  .iface .tx { color: var(--tertiary, var(--gold, #fc3)); }
+</style>
+</head>
+<body>
+  <header>
+    <div id="device"></div>
+    <div><h1><span id="name">NAS</span><span id="pill"></span></h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div id="content"></div>
+<script src="nas.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = NAS.esc;
+let data = NAS.cached(), offline = "";
+
+function fact(label, value) { return value ? '<div class="fact"><span>' + label + "</span><b>" + esc(value) + "</b></div>" : ""; }
+
+function render() {
+  const S = NAS.settings(), kind = NAS.KINDS[S.kind] || { name: "NAS" }, d = data;
+  $("device").innerHTML = NAS.device(d ? d.drives : [], 2);
+  $("name").textContent = (d && d.name) || kind.name;
+  const h = offline ? { level: "bad", text: offline } : d ? NAS.health(d) : { level: "wait", text: "Checking" };
+  $("pill").innerHTML = '<span class="pill ' + h.level + '" style="font-size:12px">' + esc(h.text) + "</span>";
+  $("state").textContent = [kind.name + (d && d.model && d.model !== kind.name ? " " + d.model : ""), d && d.version, NAS.host(S.server), offline && d ? "updated " + NAS.ago(d.at) : ""].filter(Boolean).join(" · ");
+  if (!d) { $("content").innerHTML = '<p class="msg">' + (offline ? "Can't reach the server." : "Loading…") + "</p>"; return; }
+
+  const rings = [NAS.ring(d.cpu.usage, "CPU", d.cpu.temp != null ? NAS.degrees(d.cpu.temp) : d.cpu.cores ? d.cpu.cores + " cores" : ""),
+    NAS.ring(d.mem.percent, "Memory", d.mem.total ? NAS.pair(d.mem.used, d.mem.total) : "")];
+  if (d.gpu) rings.push(NAS.ring(d.gpu.usage, "GPU", d.gpu.temp != null ? NAS.degrees(d.gpu.temp) : d.gpu.name || ""));
+  rings.push(NAS.ring(d.storage.percent, "Storage", d.storage.total ? NAS.bytes(d.storage.total - d.storage.used) + " free" : ""));
+
+  const list = NAS.history(), n = d.net || {};
+  let html = '<h2>Now</h2><div class="now"><div class="panel rings">' + rings.join("") + '</div><div class="panel facts">' +
+    fact("System", d.temp != null ? NAS.degrees(d.temp) : "") + fact("Processor", d.cpu.temp != null ? NAS.degrees(d.cpu.temp) : "") + fact("Up for", NAS.uptime(d.uptime)) +
+    fact("Model", d.model) + fact("Software", d.version) + fact("Memory", d.mem.total ? NAS.bytes(d.mem.total) : "") + fact("Space", d.storage.total ? NAS.bytes(d.storage.used) + " of " + NAS.bytes(d.storage.total) : "") +
+    fact("Address", NAS.host(S.server)) + "</div></div>";
+
+  html += '<h2>The last minutes</h2><div class="graphs">' +
+    '<div class="panel graph"><div class="top"><b>Network</b><span class="k"><i></i>Down ' + esc(NAS.rate(n.rx)) + '</span><span class="k b"><i></i>Up ' + esc(NAS.rate(n.tx)) + "</span></div>" + NAS.spark(list) + "</div>" +
+    '<div class="panel graph"><div class="top"><b>Load</b><span class="k"><i></i>CPU ' + (d.cpu.usage == null ? "–" : Math.round(d.cpu.usage) + "%") + '</span><span class="k b"><i></i>Memory ' + (d.mem.percent == null ? "–" : Math.round(d.mem.percent) + "%") + "</span></div>" + NAS.spark(list, "load") + "</div></div>";
+
+  html += "<h2>Drives</h2>" + '<div class="drives">' + (d.drives.length ? d.drives.map((x) => '<div class="chip ' + x.status + '"><div class="pic">' + NAS.driveArt(x) + '</div><div class="n"><b>' + NAS.LAMP + esc(x.name) + "</b><span>" +
+    esc([x.label, x.model, x.kind, x.size ? NAS.bytes(x.size, true) : ""].filter(Boolean).join(" · ")) + "</span></div>" + (x.temp != null ? '<div class="t">' + NAS.degrees(x.temp) + "</div>" : "") + "</div>").join("")
+    : '<p class="msg">The server reported no drives.</p>') + "</div>";
+
+  html += "<h2>" + (S.kind === "truenas" ? "Pools" : "Volumes") + '</h2><div class="pools">' + (d.pools.length ? d.pools.map((p) => {
+    const pct = p.total ? (p.used / p.total) * 100 : 0;
+    return '<div class="pool ' + p.status + (pct >= 90 ? " fuller" : pct >= 80 ? " full" : "") + '"><div class="l"><b>' + NAS.LAMP + esc(p.name) + '</b><span class="s">' + esc([p.label, p.raid].filter(Boolean).join(" · ")) +
+      '</span><span class="u">' + (p.total ? NAS.bytes(p.used) + " of " + NAS.bytes(p.total) + " · " + Math.round(pct) + "%" : "") + '</span></div><div class="bar"><i style="width:' + Math.max(1, Math.min(100, pct)).toFixed(1) + '%"></i></div></div>';
+  }).join("") : '<p class="msg">None reported.</p>') + "</div>";
+
+  if (n.ifaces && n.ifaces.length) {
+    html += '<h2>Network ports</h2><div class="ifaces">' + n.ifaces.map((i) => '<div class="iface"><b>' + esc(i.name) + '</b><span class="rx">' + NAS.icon("down") + esc(NAS.rate(i.rx)) +
+      '</span><span class="tx">' + NAS.icon("up") + esc(NAS.rate(i.tx)) + "</span></div>").join("") + "</div>";
+  }
+  $("content").innerHTML = html;
+}
+
+let busy = false;
+async function refresh() {
+  if (busy) return;
+  busy = true;
+  try { data = await NAS.load(); offline = ""; }
+  catch (e) { offline = e.status === 401 || e.status === 403 ? "Sign in again in Options" : e.status ? "Error " + e.status : "Offline"; }
+  busy = false;
+  render();
+}
+
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => { NAS.rest(); mirmire.close(); });
+
+// A controller's arrows: left and right between the two buttons, up and down scroll the page.
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); (e.key === "ArrowLeft" ? $("options") : $("close")).focus(); }
+  else if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); window.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * innerHeight * 0.5, behavior: "smooth" }); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); else NAS.sleep(); });
+
+render();
+$("close").focus();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, NAS.EVERY);
+</script>
+</body>
+</html>
