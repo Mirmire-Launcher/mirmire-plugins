@@ -1,0 +1,113 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; flex-wrap: wrap; }
+  header img { width: 52px; height: 52px; object-fit: contain; border-radius: 12px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 20px 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+  .ico { width: 16px; height: 16px; display: inline-block; vertical-align: -3px; flex: none; }
+
+  .streams { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+  .stream { display: flex; gap: 14px; background: var(--surface, #222); border-radius: 16px; padding: 12px; min-width: 0; }
+  .stream .art { flex: none; width: 82px; aspect-ratio: 2 / 3; border-radius: 8px; overflow: hidden; background: var(--surface-variant, #333); }
+  .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .art img.none { display: none; }
+  .stream .t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .stream b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stream .sub { font-size: 13px; color: var(--on-surface-variant, #bbb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stream .who { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--on-surface, #fff); margin-top: auto; }
+  .tags { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tag { font-size: 11px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; padding: 3px 8px; border-radius: 8px;
+         background: color-mix(in srgb, var(--primary, #9cf) 18%, transparent); color: var(--primary, #9cf); }
+  .tag.tc { background: color-mix(in srgb, var(--gold, #fc3) 18%, transparent); color: var(--gold, #fc3); }
+  .bar { height: 5px; border-radius: 3px; background: color-mix(in srgb, var(--on-surface-variant, #bbb) 22%, transparent); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--primary, #9cf); }
+  .time { display: flex; justify-content: space-between; font-size: 12px; color: var(--on-surface-variant, #bbb); font-variant-numeric: tabular-nums; }
+
+  .counts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .count { display: flex; align-items: center; gap: 10px; background: var(--surface, #222); border-radius: 14px; padding: 10px 16px; }
+  .count .ico { width: 22px; height: 22px; color: var(--primary, #9cf); }
+  .count b { display: block; font-size: 20px; font-weight: 800; }
+  .count span { font-size: 12px; color: var(--on-surface-variant, #bbb); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 12px; }
+  .cover .art { aspect-ratio: 2 / 3; border-radius: 10px; overflow: hidden; background: var(--surface-variant, #333); position: relative; }
+  .cover .art img { position: absolute; inset: 0; }
+  .cover .art i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 8px; text-align: center; font-style: normal; font-size: 13px; font-weight: 700; color: var(--on-surface-variant, #bbb); }
+  .cover b { display: block; font-size: 13px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cover span { display: block; font-size: 12px; color: var(--on-surface-variant, #bbb); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+  <header>
+    <img id="logo" alt="">
+    <div><h1 id="name"></h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div id="content"></div>
+<script src="media.js"></script>
+<script src="server.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = MEDIA.esc;
+let data = MEDIA.cached(), offline = "";
+$("logo").src = SERVER.logo;
+$("name").textContent = SERVER.name;
+
+function render() {
+  const S = MEDIA.settings();
+  $("state").textContent = offline ? offline + (data ? " · updated " + MEDIA.ago(data.at) : "")
+    : [(data && data.name) || MEDIA.host(S.server), data && data.version ? SERVER.name + " " + String(data.version).split("-")[0] : "", S.user].filter(Boolean).join(" · ");
+  if (!data) { $("content").innerHTML = '<p class="msg">' + (offline ? "Can't reach " + SERVER.name + "." : "Loading…") + "</p>"; return; }
+  let html = "<h2>Now playing</h2>" + (data.streams.length ? '<div class="streams">' + data.streams.map((x) => {
+    const pct = x.duration ? Math.min(100, Math.round((x.position / x.duration) * 100)) : 0;
+    return '<div class="stream"><div class="art"><img data-poster="' + esc(x.poster) + '" alt=""></div><div class="t"><b>' + esc(x.title) + '</b><div class="sub">' +
+      esc(x.subtitle) + '</div><div class="who">' + MEDIA.icon(x.user ? "user" : "tv") + esc([x.user, x.device].filter(Boolean).join(" · ")) + '</div><div class="tags"><span class="tag">' +
+      (x.paused ? "Paused" : "Playing") + '</span><span class="tag' + (x.transcode ? " tc" : "") + '">' + (x.transcode ? "Transcoding" : "Direct play") + "</span>" +
+      (x.client ? '<span class="tag" style="background:transparent;color:var(--on-surface-variant,#bbb);padding-left:0">' + esc(x.client) + "</span>" : "") +
+      '</div><div class="bar"><i style="width:' + pct + '%"></i></div><div class="time"><span>' + MEDIA.clock(x.position) + "</span><span>" + esc(MEDIA.left(x)) + "</span></div></div></div>";
+  }).join("") + "</div>" : '<p class="msg">Nobody is watching right now.</p>');
+  if (data.counts.length) html += '<h2>Library</h2><div class="counts">' + data.counts.map((c) => '<div class="count">' + MEDIA.icon(c[0]) + "<div><b>" + MEDIA.count(c[1]) + "</b><span>" + c[2] + "</span></div></div>").join("") + "</div>";
+  html += "<h2>Recently added</h2>" + (data.latest.length ? '<div class="grid">' + data.latest.map((x) => '<div class="cover"><div class="art"><i>' + esc(x.title) +
+    '</i><img data-poster="' + esc(x.poster) + '" alt=""></div><b>' + esc(x.title) + "</b><span>" + esc([x.subtitle, x.added ? MEDIA.ago(x.added) : ""].filter(Boolean).join(" · ")) + "</span></div>").join("") + "</div>"
+    : '<p class="msg">Nothing yet.</p>');
+  $("content").innerHTML = html;
+  document.querySelectorAll("img[data-poster]").forEach((img) => MEDIA.picture(img, img.dataset.poster, 240));
+}
+
+async function refresh() {
+  try { data = await MEDIA.load(); offline = ""; }
+  catch (e) { offline = e.status === 401 || e.status === 403 ? "Sign in again from Options" : e.status ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+// A controller's arrows scroll the page; left and right move between the two buttons.
+document.addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); window.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * innerHeight * 0.6, behavior: "smooth" }); }
+  if (e.key === "ArrowLeft") { e.preventDefault(); $("options").focus(); }
+  if (e.key === "ArrowRight") { e.preventDefault(); $("close").focus(); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 10000);
+$("close").focus();
+</script>
+</body>
+</html>

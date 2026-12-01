@@ -17,6 +17,8 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [RomM](plugins/romm) | Home server | Your [RomM](https://romm.app/) server: games, platforms, saves, states and space used, with what you played last or what was added, and every platform a press away. Uses the RomM library Mirmire already has, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Read the RomM libraries Mirmire is connected to · use the internet (only the server you type in) |
 | [Ad blocker](plugins/ad-blocker) | Home server | Your [Pi-hole](https://pi-hole.net/) or [AdGuard Home](https://adguard.com/adguard-home/overview.html): queries and blocked queries today, the last 24 hours and what it blocked most, with a button to pause blocking. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
 | [Home Assistant](plugins/home-assistant) | Home server | Your [Home Assistant](https://www.home-assistant.io/): the lights, sensors, locks, doors, climate and media you pick, with what each is doing, and a press to switch them. Uses the connection in **Settings › Home Assistant**, with no sign-in of its own. Needs Mirmire with plugin API 6. Unofficial. | Use your Home Assistant (it never sees your token) |
+| [Jellyfin](plugins/jellyfin) | Home server | Your [Jellyfin](https://jellyfin.org/) server: who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with Quick Connect. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the server you type in) |
+| [Plex](plugins/plex) | Home server | Your [Plex Media Server](https://www.plex.tv/): who's watching what and where, direct or transcoding, what was added last and how big the library is. Sign in with a code at plex.tv/link. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (your server, and plex.tv to sign in) |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
 **Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
@@ -125,6 +127,32 @@ Select the widget for the full page, where each tile is a button: lights, switch
 - **Choose what it shows** in the widget's options: every entity, grouped by kind, with a search. Pick up to twelve, in the order you want them. Until you pick any, it shows a suggested set.
 
 Home Assistant's logo is its own, used to say what the widget shows. Unofficial.
+
+### Jellyfin
+
+Your Jellyfin server on the Home page, with Jellyfin's logo. Who's watching what, on which device, how far along, and whether the server sends the file as it is (**Direct**) or converts it (**Transcode**, the one that keeps a server busy). When nobody is watching, it shows what was added last and how many movies, shows and episodes there are. The large size has both, side by side.
+
+| **Two people watching** | **Selected: every stream, with time left** |
+|---|---|
+| ![The Jellyfin widget at its medium size: Big Buck Bunny on a Pixel 8 and Sintel on a Living Room TV, each with a progress bar](screenshots/jellyfin-medium.jpg) | ![The Jellyfin page: both streams with poster, device, app, direct play and time left](screenshots/jellyfin-page.jpg) |
+
+![Further down the page: the library's counts and what was added last](screenshots/jellyfin-page2.jpg)
+
+Select the widget for the full page: every stream with its time left and the app it's in, the library's counts, and the latest additions with when they came.
+
+To connect, open the widget's options and type the address you open Jellyfin at (like `192.168.1.20`; without a port it tries 8096). Mirmire shows a six-digit code: in Jellyfin on your phone or computer, open your profile, then **Quick Connect**, and enter it. No password is typed on the handheld. If Quick Connect is off on your server, sign in with your user name and password instead; Mirmire trades them for a token once and doesn't keep the password. Jellyfin's logo is its own, used to say what the widget shows. Unofficial.
+
+### Plex
+
+The same for Plex Media Server, with Plex's logo: who's watching what and where, direct or transcoding, what was added last and how many movies, shows and episodes there are.
+
+| **Two people watching** | **Nobody watching: what's new** |
+|---|---|
+| ![The Plex widget at its medium size: Cosmos Laundromat on a Pixel 8 and Tears of Steel on a Bedroom TV](screenshots/plex-medium.jpg) | ![The Plex widget when nothing is playing: the latest posters and how many movies](screenshots/plex-medium-idle.jpg) |
+
+![The Plex page: each stream with poster, device, app, direct play and time left](screenshots/plex-page.jpg)
+
+To connect, open the widget's options and type your server's address (like `192.168.1.20`; without a port it tries 32400). Mirmire shows a four-letter code: open **plex.tv/link** on your phone or computer, sign in to Plex if it asks, and enter it. Mirmire then gets this server's own access token from your account, so it works for a server someone shared with you too. You can paste an `X-Plex-Token` instead. The token stays on the device; remove Mirmire under **Authorized Devices** on plex.tv to sign it out. Plex's logo is its own, used to say what the widget shows. Unofficial.
 
 ### Game Wall
 

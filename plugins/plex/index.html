@@ -1,0 +1,169 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .7em;
+         padding: .95em 1.1em; font-size: min(5.6vh, 4.2vw); }
+  body.wide { font-size: min(11vh, 3.1vw); flex-direction: row; align-items: center; gap: 1em; }
+  body.small { font-size: min(12vh, 8vw); align-items: center; justify-content: center; gap: .3em; text-align: center; }
+  body.large { font-size: min(5.6vh, 2.2vw); }
+  * { box-sizing: border-box; }
+
+  .logo { flex: none; width: 2.1em; height: 2.1em; display: block; object-fit: contain; border-radius: 22%; }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label { font-size: .64em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .ico { width: 1em; height: 1em; display: block; flex: none; }
+
+  .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
+  .title { min-width: 0; flex: 1; line-height: 1.15; }
+  .title b { display: block; font-size: 1.12em; font-weight: 800; }
+  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+          color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
+  .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
+  .pill.idle { color: var(--on-surface-variant); background: var(--surface-variant); }
+  .pill.idle::before { box-shadow: none; }
+  .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
+
+  /* Someone watching: the poster, the title, who and where, and how far along. */
+  .streams { display: flex; flex-direction: column; gap: .5em; min-height: 0; }
+  .stream { display: flex; gap: .65em; min-width: 0; padding: .45em; border-radius: .8em; background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
+  .stream .art { flex: none; width: 2.6em; aspect-ratio: 2 / 3; border-radius: .35em; overflow: hidden; background: var(--surface-variant); position: relative; }
+  .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .art img.none { display: none; }
+  .stream .t { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .15em; }
+  .stream b { font-size: .9em; font-weight: 800; }
+  .stream span { font-size: .66em; color: var(--on-surface-variant); display: flex; align-items: center; gap: .35em; min-width: 0; }
+  .stream span .ico { width: 1.1em; height: 1.1em; }
+  .bar { height: .3em; border-radius: .2em; background: color-mix(in srgb, var(--on-surface-variant) 22%, transparent); overflow: hidden; margin-top: .2em; }
+  .bar i { display: block; height: 100%; border-radius: .2em; background: var(--primary); }
+  .stream.paused .bar i { background: var(--on-surface-variant); }
+  .tag { flex: none; font-size: .9em; font-weight: 700; padding: .05em .45em; border-radius: .5em; background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+  .tag.tc { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
+
+  /* What was added last: a row of posters. */
+  .shelf { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: .4em; min-width: 0; }
+  .covers { flex: 1; min-height: 0; display: flex; gap: .5em; }
+  .cover { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: .2em; }
+  .cover .art { flex: 1; min-height: 0; border-radius: .45em; overflow: hidden; background: var(--surface-variant); position: relative; box-shadow: 0 .15em .5em rgba(0,0,0,.3); }
+  .cover .art img { position: absolute; inset: 0; }
+  .cover .art i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: .3em; text-align: center;
+                  font-style: normal; font-size: .6em; font-weight: 700; color: var(--on-surface-variant); }
+  .cover b { font-size: .62em; font-weight: 700; }
+
+  .counts { display: flex; gap: .45em; flex: none; min-width: 0; overflow: hidden; }
+  .count { display: flex; align-items: center; gap: .4em; padding: .3em .7em .3em .45em; border-radius: 2em; background: var(--surface-variant); flex: none; }
+  .count .ico { color: var(--primary); width: 1.1em; height: 1.1em; }
+  .count b { font-size: .74em; font-variant-numeric: tabular-nums; }
+  .count span { font-size: .66em; color: var(--on-surface-variant); }
+
+  .main { flex: 1; min-height: 0; display: flex; gap: 1em; }
+  body.large .left { flex: none; width: 46%; display: flex; flex-direction: column; gap: .45em; min-height: 0; }
+  body.medium .shelf .covers .cover:nth-child(n+5) { display: none; }
+
+  /* wide (2×1): the logo, then the counts and how many are watching. */
+  body.wide .logo { width: 3em; height: 3em; }
+  body.wide .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .5em; }
+  body.wide .stream { padding: .35em; }
+  body.wide .stream .art { width: 2em; }
+
+  body.small .logo { width: 2.5em; height: 2.5em; }
+  body.small .big { font-weight: 800; font-size: 1.5em; line-height: 1; }
+  body.small .line { font-size: .68em; color: var(--on-surface-variant); font-weight: 600; max-width: 100%; }
+
+  .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
+  .setup .logo { width: 3em; height: 3em; }
+  .setup b { font-size: 1.15em; }
+  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .empty { font-size: .74em; color: var(--on-surface-variant); }
+</style>
+</head>
+<body>
+<script src="media.js"></script>
+<script src="server.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = MEDIA.esc;
+let data = MEDIA.cached(), state = "wait", problem = "";
+
+function logo() { return '<img class="logo" src="' + SERVER.logo + '" alt="">'; }
+
+function pill() {
+  if (state === "off") return '<div class="pill off">' + esc(problem || "Offline") + "</div>";
+  const n = data ? data.streams.length : 0;
+  return n ? '<div class="pill">' + n + (n === 1 ? " streaming" : " streaming") + "</div>" : '<div class="pill idle">' + (data ? "Nothing playing" : "Checking") + "</div>";
+}
+function head(withLogo) {
+  const S = MEDIA.settings();
+  const where = [(data && data.name) || MEDIA.host(S.server), data && data.version ? "v" + String(data.version).split("-")[0] : ""].filter(Boolean).join(" · ");
+  return '<div class="head">' + (withLogo === false ? "" : logo()) + '<div class="title"><b>' + SERVER.name + '</b><span class="one">' + esc(where) + "</span></div>" + pill() + "</div>";
+}
+
+function stream(x) {
+  const pct = x.duration ? Math.min(100, Math.round((x.position / x.duration) * 100)) : 0;
+  return '<div class="stream' + (x.paused ? " paused" : "") + '"><div class="art"><img data-poster="' + esc(x.poster) + '" alt=""></div><div class="t">' +
+    '<b class="one">' + esc(x.title) + (x.subtitle && x.kind === "movie" ? " <small style=\"font-weight:500;opacity:.7\">" + esc(x.subtitle) + "</small>" : "") + "</b>" +
+    (x.kind !== "movie" && x.subtitle ? '<span class="one">' + esc(x.subtitle) + "</span>" : "") +
+    '<span class="one">' + MEDIA.icon(x.paused ? "pause" : "play") + esc([x.user, x.device].filter(Boolean).join(" · ")) +
+    '<em class="tag' + (x.transcode ? " tc" : "") + '" style="font-style:normal;font-size:.9em">' + (x.transcode ? "Transcode" : "Direct") + "</em></span>" +
+    '<div class="bar"><i style="width:' + pct + '%"></i></div></div></div>';
+}
+
+function shelf(n) {
+  const list = ((data && data.latest) || []).slice(0, n);
+  return '<div class="shelf"><div class="label">Recently added</div>' + (list.length ? '<div class="covers">' + list.map((x) => '<div class="cover"><div class="art"><i>' +
+    esc(x.title) + '</i><img data-poster="' + esc(x.poster) + '" alt=""></div><b class="one">' + esc(x.title) + "</b></div>").join("") + "</div>"
+    : '<div class="empty">Nothing yet.</div>') + "</div>";
+}
+
+function counts() {
+  return '<div class="counts">' + ((data && data.counts) || []).map((c) => '<div class="count">' + MEDIA.icon(c[0]) + "<b>" + MEDIA.count(c[1]) + "</b><span>" + c[2] + "</span></div>").join("") + "</div>";
+}
+
+function render() {
+  const S = MEDIA.settings();
+  document.body.className = size;
+  let html;
+  const streams = (data && data.streams) || [];
+  if (!S.server) {
+    html = size === "small" ? logo() + '<div class="line">Connect ' + SERVER.name + "</div>"
+      : '<div class="setup">' + logo() + "<div><b>" + SERVER.name + "</b><p>Select to connect your " + SERVER.name + " server.</p></div></div>";
+  } else if (size === "small") {
+    html = logo() + '<div class="big">' + (state === "off" ? "–" : streams.length) + '</div><div class="line one">' +
+      (state === "off" ? "Offline" : streams.length === 1 ? "streaming" : "streaming") + "</div>";
+  } else if (size === "wide") {
+    html = logo() + '<div class="col">' + head(false) + (streams.length ? stream(streams[0]) : counts()) + "</div>";
+  } else if (size === "medium") {
+    html = head() + (streams.length ? '<div class="streams">' + streams.slice(0, 2).map(stream).join("") + "</div>" : shelf(4) + counts());
+  } else {
+    html = head() + '<div class="main"><div class="left">' + (streams.length ? '<div class="label">Now playing</div><div class="streams">' + streams.slice(0, 3).map(stream).join("") + "</div>"
+      : '<div class="label">Now playing</div><div class="empty">Nobody is watching right now.</div>') + '<div style="flex:1"></div>' + counts() + "</div>" + shelf(5) + "</div>";
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+  document.querySelectorAll("img[data-poster]").forEach((img) => MEDIA.picture(img, img.dataset.poster, size === "large" ? 240 : 160));
+}
+
+async function refresh() {
+  if (!MEDIA.settings().server) { render(); return; }
+  try { data = await MEDIA.load(); state = "on"; problem = ""; }
+  catch (e) { state = "off"; problem = e.status === 401 || e.status === 403 ? "Sign in again" : e.status ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+function select() { if (MEDIA.settings().server) mirmire.openPage("page.html"); else mirmire.openSettings(); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+// What's playing changes quickly: every 20 seconds while Home is on screen.
+setInterval(() => { if (!document.hidden) refresh(); }, 20000);
+</script>
+</body>
+</html>
