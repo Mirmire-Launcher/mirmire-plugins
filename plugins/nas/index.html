@@ -46,6 +46,7 @@
   .block.grow { flex: 1; overflow: hidden; }
   .drives { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4em; }
   .pools { display: flex; flex-direction: column; gap: .45em; }
+  body.medium .drives { grid-template-columns: repeat(2, 1fr); }
 
   body.wide .device { flex: none; width: 3.6em; height: 3.6em; }
   body.wide .who { flex: none; width: 19%; min-width: 0; display: flex; flex-direction: column; gap: .35em; align-items: flex-start; }
@@ -76,11 +77,28 @@
 </style>
 </head>
 <body>
+<script>
+// Tall and Full, the sizes that take every row of a page of widgets: drawn as Medium and Large, with the rows below
+// them to fill. Lengths written against the height (vh) stay what they are at the usual two rows. mirmire.realSize
+// keeps the size the player chose, and mirmire.rows says how many rows there are.
+(function () {
+  var real = mirmire.size, rows = mirmire.rows || 2;
+  if (real !== "tall" && real !== "full") return;
+  mirmire.realSize = real;
+  mirmire.size = real === "tall" ? "medium" : "large";
+  document.documentElement.classList.add(real);
+  if (rows > 2) document.querySelectorAll("style").forEach(function (s) {
+    s.textContent = s.textContent.replace(/(\d*\.?\d+)vh\b/g, function (m, n) { return +(n * 2 / rows).toFixed(3) + "vh"; });
+  });
+})();
+</script>
 <script src="nas.js"></script>
 <script>
 "use strict";
 const size = mirmire.size, esc = NAS.esc;
 let data = NAS.cached(), state = "wait", problem = "";
+// Tall or Full on a page with more than two rows: there's room for more drives and volumes.
+const roomy = !!mirmire.realSize && mirmire.rows > 2;
 
 function pill() {
   if (state === "off") return '<div class="pill bad">' + esc(problem || "Offline") + "</div>";
@@ -132,12 +150,13 @@ function render() {
       '<div class="ups"><span class="rx">' + NAS.icon("down") + esc(data ? NAS.rate(n.rx) : "–") + '</span><span class="tx">' + NAS.icon("up") + esc(data ? NAS.rate(n.tx) : "–") + "</span>" +
       (t != null ? '<span class="t">' + NAS.icon("temp") + NAS.degrees(t) + "</span>" : "") + "</div>";
   } else if (size === "medium") {
-    html = head() + rings(4) + net();
+    // Tall, on a page with more than two rows: the drives go under the graph.
+    html = head() + rings(4) + net() + (roomy ? '<div class="block"><div class="label">Drives</div><div class="drives">' + NAS.driveChips((data || {}).drives || [], 4) + "</div></div>" : "");
   } else {
     const d = data || {};
     html = head() + '<div class="main"><div class="left">' + rings(4) + net() + '</div><div class="side">' +
-      '<div class="block"><div class="label">Drives</div><div class="drives">' + NAS.driveChips(d.drives || [], 6) + "</div></div>" +
-      '<div class="block grow"><div class="label">' + (NAS.settings().kind === "truenas" ? "Pools" : "Volumes") + '</div><div class="pools">' + NAS.poolRows(d.pools || [], 3) + "</div></div></div></div>";
+      '<div class="block"><div class="label">Drives</div><div class="drives">' + NAS.driveChips(d.drives || [], roomy ? 12 : 6) + "</div></div>" +
+      '<div class="block grow"><div class="label">' + (NAS.settings().kind === "truenas" ? "Pools" : "Volumes") + '</div><div class="pools">' + NAS.poolRows(d.pools || [], roomy ? 6 : 3) + "</div></div></div></div>";
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);

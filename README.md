@@ -25,7 +25,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | [OpenWrt](plugins/openwrt) | Home server | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
 | [Vitals](plugins/vitals) | Device | A live performance monitor in four styles you pick in its options: rings in your theme's colors, a neon halo, a segmented gauge or a retro LCD. Processor, graphics, memory, storage and temperatures. Needs Mirmire with plugin API 5. | See how busy the device is |
 
-**Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Mirmire lists plugins under these categories in **Settings › Plugins**.
+**Big Picture** plugins are a whole Big Picture, picked in **Settings › Layout › Big Picture style**. Every other category is a widget for the Home page. Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom. Mirmire lists plugins under these categories in **Settings › Plugins**.
 
 ### EmuHub catalog
 
@@ -309,7 +309,7 @@ The check on every pull request runs `tools/build.py --check`. It passes when:
 
 - `plugin.json` has an `id`, `name`, `author` and `description`, and names only fields Mirmire knows.
 - The folder is named after the `id`: lowercase letters, numbers and dashes.
-- `sizes`, `defaultSize`, `permissions` and `kind` use Mirmire's own values. A Big Picture (`"kind": "bigpicture"`) has `"api": 4` or more and no `sizes`.
+- `sizes`, `defaultSize`, `permissions` and `kind` use Mirmire's own values (the sizes are `small`, `wide`, `medium`, `large`, and `tall` and `full`, which take every row of a page of widgets). A Big Picture (`"kind": "bigpicture"`) has `"api": 4` or more and no `sizes`.
 - Every file is one a web page uses (HTML, CSS, JavaScript, JSON, images, fonts, sounds, or a README), and the folder is under 20 MB.
 - `entry`, and `settings` if you have one, name pages that are in the folder.
 - A Big Picture's `sounds` and `music`, if it has them, name WAV, OGG or MP3 files in the folder, and the sounds use a theme's names (`move`, `select`, `back`, `tab`, `menu`, `favorite`, `launch`, `edge`).

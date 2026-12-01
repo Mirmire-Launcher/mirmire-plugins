@@ -89,6 +89,21 @@
 </style>
 </head>
 <body>
+<script>
+// Tall and Full, the sizes that take every row of a page of widgets: drawn as Medium and Large, with the rows below
+// them to fill. Lengths written against the height (vh) stay what they are at the usual two rows. mirmire.realSize
+// keeps the size the player chose, and mirmire.rows says how many rows there are.
+(function () {
+  var real = mirmire.size, rows = mirmire.rows || 2;
+  if (real !== "tall" && real !== "full") return;
+  mirmire.realSize = real;
+  mirmire.size = real === "tall" ? "medium" : "large";
+  document.documentElement.classList.add(real);
+  if (rows > 2) document.querySelectorAll("style").forEach(function (s) {
+    s.textContent = s.textContent.replace(/(\d*\.?\d+)vh\b/g, function (m, n) { return +(n * 2 / rows).toFixed(3) + "vh"; });
+  });
+})();
+</script>
 <script src="dns.js"></script>
 <script>
 "use strict";
@@ -156,7 +171,7 @@ function render() {
   } else if (size === "medium") {
     html = head() + stats(["queries", "blocked", "percent", "listed"]) + graph();
   } else {
-    html = head() + '<div class="main"><div class="left">' + stats(["queries", "blocked", "percent", "listed"]) + graph() + '</div><div class="side">' + tops(6) + "</div></div>";
+    html = head() + '<div class="main"><div class="left">' + stats(["queries", "blocked", "percent", "listed"]) + graph() + '</div><div class="side">' + tops(mirmire.realSize && mirmire.rows > 2 ? 10 : 6) + "</div></div>";   // Full on a taller page has room for more
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);

@@ -2,13 +2,13 @@
   "id": "sky-clock",
   "name": "Sky Clock",
   "author": "Mirmire · weather from Open-Meteo",
-  "version": 2,
+  "version": 3,
   "category": "Clock and weather",
   "description": "A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain and snow follow the weather. Shows the next hours and days, for up to three cities, each with its own time; press A to switch between them. Sends only the cities you choose to Open-Meteo, for their forecast.",
   "entry": "index.html",
   "settings": "settings.html",
   "icon": "icon.png",
-  "sizes": ["small", "wide", "medium", "large"],
+  "sizes": ["small", "wide", "medium", "large", "tall", "full"],
   "defaultSize": "wide",
   "permissions": ["internet"]
 }
