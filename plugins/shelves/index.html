@@ -106,8 +106,23 @@
 
   /* Inside the lid: the game, as a manual would put it. */
   .page { position: absolute; inset: 4.5% 5% 4.5% 5.5%; display: flex; flex-direction: column; gap: .7em; color: var(--paperInk); overflow: hidden; }
-  .page .logo { min-height: 2.2em; max-height: 3.4em; flex: none; display: flex; align-items: center; }
-  .page .logo img { max-height: 100%; max-width: 78%; object-fit: contain; object-position: 0 50%; }
+  /* The top of the page: the game's logo, and the console's in the corner, as a case's insert carries it. */
+  .page .head { flex: none; display: flex; align-items: center; gap: .8em; }
+  .page .logo { flex: 1; min-width: 0; min-height: 2.2em; max-height: 3.4em; display: flex; align-items: center; }
+  .page .logo img { max-height: 3.4em; max-width: 100%; object-fit: contain; object-position: 0 50%; }
+  .page .sys { flex: none; height: 2.4em; max-width: 36%; padding: .35em .6em; border-radius: .4em; display: flex; align-items: center;
+               background: color-mix(in srgb, var(--paperInk) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--paperInk) 14%, transparent); }
+  .page .sys img { height: 100%; max-width: 100%; object-fit: contain; }
+  .page .sys b { font-size: .8em; font-weight: 800; letter-spacing: .04em; white-space: nowrap; }
+  /* Badges: the score in stars, how many can play, the genre and the year. */
+  .page .badges { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .45em .5em; font-size: .86em; font-weight: 700; }
+  .page .badge { display: inline-flex; align-items: center; gap: .35em; padding: .25em .65em; border-radius: 99px;
+                 background: color-mix(in srgb, var(--paperInk) 9%, transparent); white-space: nowrap; }
+  .page .badge .i { width: 1.2em; height: 1.2em; }
+  .stars { position: relative; display: inline-block; font-size: 1.05em; letter-spacing: .06em; line-height: 1; }
+  .stars::before { content: "★★★★★"; color: color-mix(in srgb, var(--paperInk) 22%, transparent); }
+  .stars i { position: absolute; left: 0; top: 0; overflow: hidden; white-space: nowrap; color: var(--gold, #FFC23D); font-style: normal; }
+  .stars i::before { content: "★★★★★"; }
   .page h2 { margin: 0; font-size: 1.75em; line-height: 1.1; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .page .sub { font-size: .95em; opacity: .7; margin-top: -.3em; }
   .page dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .45em 1em; flex: none; }
@@ -254,6 +269,24 @@
     var both = l.slice(-1) === "+", name = both ? l.slice(0, -1) : l;
     return "logos/" + name + (both && onDark ? ".dark" : "") + ".png";
   }
+  /** The logo at [src] cut down to what's drawn in it (the files sit in a wide frame with room round them), as a picture
+   *  address for [done]. */
+  var crops = {};
+  function cropped(src, done) {
+    if (crops[src]) return done(crops[src]);
+    var img = new Image();
+    img.onload = function () {
+      var w = img.naturalWidth, h = img.naturalHeight, c = document.createElement("canvas"); c.width = w; c.height = h;
+      var x = c.getContext("2d"); x.drawImage(img, 0, 0);
+      var px = x.getImageData(0, 0, w, h).data, x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (var y = 0; y < h; y++) for (var xx = 0; xx < w; xx++) if (px[(y * w + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+      if (x1 < x0) return done(crops[src] = src);
+      var o = document.createElement("canvas"); o.width = x1 - x0 + 1; o.height = y1 - y0 + 1;
+      o.getContext("2d").drawImage(img, -x0, -y0);
+      done(crops[src] = o.toDataURL());
+    };
+    img.src = src;
+  }
   function consoleOf(id) {
     var c = CONSOLES[id] || [0, "", "cd", "card", ""];
     return { year: c[0], model: c[1].slice(0, 2) === "m:" ? c[1].slice(2) : "", medium: c[2], kind: c[3], color: c[4] };
@@ -296,6 +329,9 @@
     clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
     here: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17 15.18 9l1.41 1.41L10 17z",
     away: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z",
+    players: "M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
+    genre: "M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z",
+    calendar: "M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V9h14v11z",
     trophy: "M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"
   };
   function icon(name, color) { return '<svg class="i ' + (color || "") + '" viewBox="0 0 24 24"><path d="' + ICONS[name] + '"/></svg>'; }
@@ -447,14 +483,24 @@
   function page(g, d, r) {
     var p = $("page");
     p.innerHTML = "";
-    var logo = el("div", "logo", p), title = el("h2", "", logo), mark = new Image();
+    var head = el("div", "head", p), logo = el("div", "logo", head), title = el("h2", "", logo), mark = new Image();
     title.textContent = g.title;
     mark.onload = function () { if (mark.naturalWidth > 1) { logo.innerHTML = ""; logo.appendChild(mark); } };
     mark.src = m.games.art(g.id, "marquee", 500);
-    el("div", "sub", p).textContent = [r.name, g.genre].filter(Boolean).join(" · ");
+    // The console's logo in the corner (in the ink the page's paper wants), or its name where there's no logo.
+    var sys = el("div", "sys", head), sysLogo = logoOf(r.id, r.c.kind === "dvd");
+    if (sysLogo) cropped(sysLogo, function (url) { var i = el("img", "", sys); i.alt = r.name; i.src = url; });
+    else el("b", "", sys).textContent = r.name;
+    var badges = el("div", "badges", p);
+    function badge(html, text) { var b = el("span", "badge", badges); b.innerHTML = html || ""; if (text) b.appendChild(document.createTextNode(text)); return b; }
+    if (g.rating) badge('<span class="stars"><i style="width:' + Math.round(g.rating / 5 * 100) + '%"></i></span>', g.rating.toFixed(1));
+    if (d.players) badge(icon("players"), String(d.players).replace(/ ?players?$/i, "") + " " + (/^1$/.test(String(d.players).replace(/ ?players?$/i, "")) ? "player" : "players"));
+    if (g.genre) badge(icon("genre"), g.genre.split(/[,/]/)[0].trim());
+    if (dated(d.released, g.year)) badge(icon("calendar"), String(g.year || dated(d.released, g.year)));
+    if (g.favorite) badge(icon("heart", "heart"), "Favorite");
     var dl = el("dl", "", p);
-    [["Publisher", d.publisher], ["Developer", d.developer], ["Released", dated(d.released, g.year)], ["Players", d.players],
-     ["Rating", g.rating ? "★ " + g.rating.toFixed(1) + " / 5" : ""], ["Played", g.playTimeMinutes ? played(g.playTimeMinutes) : (d.playCount ? d.playCount + " times" : "")]
+    [["Publisher", d.publisher], ["Developer", d.developer], ["Released", dated(d.released, g.year)],
+     ["Played", g.playTimeMinutes ? played(g.playTimeMinutes) : (d.playCount ? d.playCount + " times" : "")]
     ].forEach(function (f) {
       if (!f[1]) return;
       var c = el("div", "", dl); el("dt", "", c).textContent = f[0]; el("dd", "", c).textContent = f[1];
