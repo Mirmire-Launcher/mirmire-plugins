@@ -42,6 +42,7 @@ let contactTex, roundTex, baseMat, rimMat, ledTex, topMat, frontMat, edgeMat, ed
 const rows = new Map();              // console id -> what's drawn for it
 const plastics = new Map(), images = new Map();
 let camY = 0, running = 0, last = 0;
+let built = false, loading = 0, shown = false;     // for the splash: shelves made, console models still coming, splash lifted
 
 function theme(name, fallback) { const c = m.theme && m.theme.colors; return (c && c[name]) || fallback; }
 /** The wall's color: between the theme's surface and its lighter variant. */
@@ -87,7 +88,7 @@ function start() {
     c.fillStyle = g; c.fillRect(0, 0, w, h);
   });
   wood(App.wood);
-  loader.loadAsync("models/case.glb").then(prepareCase).catch(() => {}).then(() => { clearRows(); sync(true); });
+  loader.loadAsync("models/case.glb").then(prepareCase).catch(() => {}).then(() => { clearRows(); sync(true); built = true; dirty(); });
   resize();
 }
 
@@ -252,9 +253,22 @@ function sleeve(g, row, box) {
     const hinge = jewel ? fw * 0.09 : 0;
     if (cover) {
       const a = cover.naturalWidth / cover.naturalHeight, want = shape * (fw - hinge) / fw;
-      let sw2 = cover.naturalWidth, sh2 = cover.naturalHeight;
-      if (a > want) sw2 = sh2 * want; else sh2 = sw2 / want;
-      c.drawImage(cover, (cover.naturalWidth - sw2) / 2, (cover.naturalHeight - sh2) / 2, sw2, sh2, fx + hinge, 0, fw - hinge, H);
+      if (a > want * 1.3) {
+        // A cover much wider than the box (an American SNES or N64 box on an upright case): printed whole across the
+        // lower part, under a band in the console's colour with its logo, the way European boxes were printed.
+        const ph = H * want / a, py = H - ph;
+        const grad = c.createLinearGradient(0, 0, 0, py); grad.addColorStop(0, color); grad.addColorStop(1, "rgba(0,0,0,.55)");
+        c.fillStyle = color; c.fillRect(fx + hinge, 0, fw - hinge, py); c.fillStyle = grad; c.fillRect(fx + hinge, 0, fw - hinge, py);
+        c.drawImage(cover, fx + hinge, py, fw - hinge, ph);
+        if (logo) {
+          const lw = (fw - hinge) * 0.8, lh = Math.min(py * 0.5, lw / (logo.width / logo.height)), lw2 = lh * logo.width / logo.height;
+          c.drawImage(logo, fx + hinge + (fw - hinge - lw2) / 2, (py - lh) / 2, lw2, lh);
+        }
+      } else {
+        let sw2 = cover.naturalWidth, sh2 = cover.naturalHeight;
+        if (a > want) sw2 = sh2 * want; else sh2 = sw2 / want;
+        c.drawImage(cover, (cover.naturalWidth - sw2) / 2, (cover.naturalHeight - sh2) / 2, sw2, sh2, fx + hinge, 0, fw - hinge, H);
+      }
       c.globalAlpha = 0.45; c.drawImage(cover, 0, 0, cover.naturalWidth, cover.naturalHeight, 0, 0, sx, H);
       c.globalAlpha = 1; c.fillStyle = "rgba(0,0,0,.45)"; c.fillRect(0, 0, sx, H);
       // The spine carries on from the cover's own edge.
@@ -292,8 +306,7 @@ function sleeve(g, row, box) {
   image(m.games.art(g.id, "box", 512)).then((i) => {
     if (!i) return;
     cover = i;
-    // A cardboard box is as wide as its artwork: a wide sleeve makes a wide box.
-    if (row.info.kind === "card") { box.shape = Math.max(0.6, Math.min(1.45, i.naturalWidth / i.naturalHeight)); box.fit(); }
+    // Every box of a kind keeps that kind's real shape, whatever the shape of its scan: a wide cover is fitted onto it (see paint).
     paint();
   });
   image(m.games.art(g.id, "marquee", 320)).then((i) => { if (i) { mark = i; paint(); } });
@@ -334,7 +347,9 @@ function makeRow(r, i) {
   row.info.ink = App.inkOn(r.c.color || "#3a3944");
   row.info.logo = App.logoOf(r.id, row.info.ink !== "#1b1b20");
   group.position.y = -i * ROW;
-  const board = new THREE.Mesh(new THREE.BoxGeometry(14, THICK, 0.62), [edgeMat, edgeMat, topMat, edgeMat, frontMat, edgeMat]);
+  // In many small pieces: a few GPUs (the emulator's among them) draw a huge triangle running far out of view as a
+  // black wedge across the board.
+  const board = new THREE.Mesh(new THREE.BoxGeometry(14, THICK, 0.62, 56, 1, 2), [edgeMat, edgeMat, topMat, edgeMat, frontMat, edgeMat]);
   board.position.set(0, -THICK / 2, -0.08);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, ROW), new THREE.MeshBasicMaterial({ map: wallTex, color: wallColor(), toneMapped: false }));
   wall.position.set(0, ROW / 2 - 0.06, -0.39);
@@ -370,6 +385,7 @@ function consoleFor(r, row) {
   row.float = float; row.shade = shade; row.phase = (r.id.length * 1.7) % 6.28; row.spins = false;
   let made;
   if (r.c.model) {
+    loading++;
     made = loader.loadAsync("models/" + r.c.model + ".glb").then((gltf) => {
       const box = new THREE.Box3().setFromObject(gltf.scene), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
       const k = Math.min(0.6 / Math.max(size.x, size.z), 0.42 / size.y);
@@ -377,7 +393,7 @@ function consoleFor(r, row) {
       const turn = new THREE.Group();
       turn.add(gltf.scene); turn.scale.setScalar(k);
       return turn;
-    }).catch(() => styled(r, row));
+    }).catch(() => styled(r, row)).finally(() => { loading--; dirty(); });
   } else made = Promise.resolve(styled(r, row));
   made.then((obj) => { if (!rows.has(r.id) || !obj) return; float.add(obj); row.model = obj; row.spins = true; dirty(); });
 }
@@ -543,7 +559,8 @@ function dropBox(b) {
 /** Where the box [d] places from the selected one stands: across, forward, and turned. [d] is a fraction mid-drag. */
 function pose(s, d, lit) {
   const ad = Math.abs(d), t = Math.min(1, ad), sg = d < 0 ? -1 : 1;
-  return { x: sg * (t * s.gap + Math.max(0, ad - 1) * s.step), z: (1 - t) * (lit ? 0.3 : 0.05), r: -sg * t * ANGLE };
+  // The selected box turns to face you and stands a touch forward of the others, still well on the board.
+  return { x: sg * (t * s.gap + Math.max(0, ad - 1) * s.step), z: (1 - t) * (lit ? 0.07 : 0.03), r: -sg * t * ANGLE };
 }
 
 // ---------------------------------------------------------------- Keeping up with the page
@@ -616,6 +633,8 @@ function frame(now) {
   });
   aim(camY);
   renderer.render(scene, camera);
+  // The room is ready to be seen once its shelves are built and the consoles on screen have come: the page lifts its splash.
+  if (built && !loading && !shown) { shown = true; window.dispatchEvent(new Event("shelves:ready")); }
   if (moving) wanted = true;
   if (moving || (idle && !document.hidden)) running = requestAnimationFrame(frame);
 }
@@ -676,6 +695,6 @@ window.ShelfScene = {
   /** How many pixels one place along the selected shelf is, for a finger dragging it. */
   stepPx() { const r = App.rows[App.active], row = r && rows.get(r.id); return row ? row.s.step * canvas.clientHeight / 2.17 : 60; }
 };
-try { start(); window.ShelfScene.theme(); } catch (e) { console.log("Shelves: no WebGL here: " + e.message); document.body.classList.add("flat"); }
+try { start(); window.ShelfScene.theme(); } catch (e) { console.log("Shelves: no WebGL here: " + e.message); document.body.classList.add("flat"); window.dispatchEvent(new Event("shelves:ready")); }
 window.addEventListener("resize", resize);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) dirty(); });

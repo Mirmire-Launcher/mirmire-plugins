@@ -10,6 +10,26 @@
   :root { --navy: var(--surface, #1c1b22); --deep: var(--background, #121117); --amber: var(--primary, #F5B54A);
           --sun: color-mix(in srgb, var(--primary, #F5B54A) 72%, #fff); }
   body { position: relative; font-family: system-ui, sans-serif; color: var(--on-background, #eee); background: var(--deep); }
+  /* The splash: a little shelf whose boxes are slid on one at a time, over and over. */
+  #splash { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh;
+            background: radial-gradient(ellipse at 50% 45%, var(--surface, #1c1b22), var(--deep) 70%); transition: opacity .5s ease, visibility 0s .5s; }
+  #splash.gone { opacity: 0; visibility: hidden; }
+  #splash .brand { height: 17vh; margin-bottom: 3vh; color: var(--on-background, #FFF1D6); }
+  #splash .mini { position: relative; display: flex; align-items: flex-end; gap: 1vh; height: 15vh; padding: 0 2.4vh; }
+  #splash .mini i { width: 4.2vh; height: 13vh; border-radius: .5vh; transform-origin: 50% 100%; opacity: 0;
+                    box-shadow: inset -.7vh 0 0 rgba(0, 0, 0, .22), inset .25vh 0 0 rgba(255, 255, 255, .25); animation: slideOn 3.2s cubic-bezier(.3, .8, .3, 1) infinite; }
+  #splash .mini i:nth-child(1) { background: var(--primary, #4DA3FF); animation-delay: 0s; }
+  #splash .mini i:nth-child(2) { background: var(--secondary, #7C9CFF); animation-delay: .18s; height: 12vh; }
+  #splash .mini i:nth-child(3) { background: var(--tertiary, #7AD6B0); animation-delay: .36s; }
+  #splash .mini i:nth-child(4) { background: color-mix(in srgb, var(--primary, #4DA3FF) 55%, #fff); animation-delay: .54s; height: 11vh; }
+  #splash .mini i:nth-child(5) { background: var(--surface-variant, #183468); animation-delay: .72s; }
+  #splash .mini i:nth-child(6) { background: color-mix(in srgb, var(--secondary, #7C9CFF) 60%, #000); animation-delay: .9s; height: 12.5vh; }
+  #splash .mini b { position: absolute; left: 0; right: 0; bottom: -1.6vh; height: 1.6vh; border-radius: .3vh;
+                    background: linear-gradient(#E0C48F, #B8955E 60%, #8A6A3C); box-shadow: 0 1.2vh 2vh rgba(0, 0, 0, .45); }
+  #splash h2 { margin: 3.2vh 0 0; font-size: 4.4vh; font-weight: 800; letter-spacing: .02em; }
+  #splash p { margin: 0; font-size: 2.2vh; color: var(--on-surface-variant, #A8BBE0); }
+  @keyframes slideOn { 0% { opacity: 0; transform: translateX(-3vh) rotate(-8deg); } 12%, 78% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: translateY(-1vh); } }
+  @media (prefers-reduced-motion: reduce) { #splash .mini i { animation: none; opacity: 1; } }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   button { font: inherit; color: inherit; }
 
@@ -94,6 +114,9 @@
                                 inset 0 calc(var(--dz) * -.2) calc(var(--dz) * .5) rgba(0, 0, 0, .2); }
   .lid .out, .lid .in { position: absolute; inset: 0; border-radius: var(--round); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
   .lid .out { background: var(--case); }
+  .lid .out.wide { background: linear-gradient(var(--case), color-mix(in srgb, var(--case) 45%, #000)); }
+  .lid .out.wide .cover { object-fit: contain; object-position: 50% 100%; }
+  .lid .out .band { position: absolute; left: 10%; width: 80%; top: 6%; height: 18%; object-fit: contain; }
   .lid .out::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255, 255, 255, .18), transparent 32%, transparent 62%, rgba(0, 0, 0, .25)); }
   .lid .in { transform: rotateY(180deg); background: var(--inside); box-shadow: inset 0 0 0 calc(var(--ch) * .012) var(--case); }
   /* The fold between the two halves. */
@@ -208,6 +231,13 @@
 </style>
 </head>
 <body>
+<!-- Shown from the first moment, until the room has drawn its shelves and consoles. -->
+<div id="splash" role="status" aria-label="Loading Shelves">
+  <svg class="brand" viewBox="104 30 112 112" aria-label="Mirmire"><g transform="translate(128 32)"><path fill="#FFD584" d="M30,4 H34 V10 H30 Z M10,14 L13,11 L18,16 L15,19 Z M46,16 L51,11 L54,14 L49,19 Z"/><path fill="#FFB84D" d="M12,35 A20,20 0 0,1 52,35 H45 L39,28 L31,36 L24,29 L18,35 Z"/><path fill="#FF795D" d="M10,40 H54 V44 H10 Z"/><path fill="#F25967" d="M21,49 H43 V53 H21 Z"/></g><path fill="currentColor" d="M109.74 137.0V117.68H114.55599999999998L119.98799999999999 129.272L125.41999999999999 117.68H130.236V137.0H126.204V124.792L121.66799999999999 134.48H118.30799999999999L113.77199999999999 124.792V137.0ZM134.46399999999997 119.78V116.0H138.49599999999998V119.78ZM134.54799999999997 137.0V122.216H138.41199999999998V137.0ZM142.33199999999997 137.0V124.12Q143.36799999999997 122.216 146.30799999999996 122.216H149.33199999999997L151.01199999999997 123.476V125.576H147.34399999999997Q146.50399999999996 125.576 146.19599999999997 125.996V137.0ZM153.75599999999997 137.0V122.216H170.61199999999997Q175.14799999999997 122.216 175.14799999999997 126.752V137.0H171.284V126.472Q171.284 125.576 170.38799999999998 125.576H166.384V137.0H162.51999999999998V125.576H157.61999999999998V137.0ZM178.98399999999998 119.78V116.0H183.016V119.78ZM179.06799999999998 137.0V122.216H182.932V137.0ZM186.85199999999998 137.0V124.12Q187.88799999999998 122.216 190.82799999999997 122.216H193.85199999999998L195.53199999999998 123.476V125.576H191.86399999999998Q191.02399999999997 125.576 190.71599999999998 125.996V137.0ZM198.052 132.464V126.752Q198.052 122.216 202.588 122.216H206.22799999999998Q210.76399999999998 122.216 210.76399999999998 126.752V131.036H201.916V132.744Q201.916 133.64 202.81199999999998 133.64H210.20399999999998V135.74L208.524 137.0H202.588Q198.052 137.0 198.052 132.464ZM201.916 128.068H206.89999999999998V126.472Q206.89999999999998 125.576 206.004 125.576H202.81199999999998Q201.916 125.576 201.916 126.472Z"/></svg>
+  <div class="mini"><i></i><i></i><i></i><i></i><i></i><i></i><b></b></div>
+  <h2>Shelves</h2>
+  <p>Putting your games on the shelves…</p>
+</div>
 <canvas id="gl"></canvas>
 <div class="veil" id="veilT"></div><div class="veil" id="veilB"></div>
 <div id="count"></div>
@@ -582,6 +612,12 @@
     } else picture(m.games.art(o.g.id, item.kind, 800));
   }
 
+  /** Mirmire's own page for the game. Going there may close this page; coming back, the box opens again. */
+  function details() {
+    m.storage.set("reopen", String(opened.g.id));
+    m.games.open(opened.g.id);
+  }
+
   function favLabel() { $("bFav").lastChild.textContent = opened.g.favorite ? "Unfavorite" : "Favorite"; }
 
   function fill(g, r) {
@@ -593,6 +629,17 @@
     cs.style.setProperty("--case", color); cs.style.setProperty("--inside", paper);
     cs.style.setProperty("--paperInk", c.kind === "dvd" ? "#f1f1f4" : "#1d1d22");
     cs.style.setProperty("--round", c.kind === "card" ? "3px" : "8px");
+    // The case keeps its kind's real shape. A cover much wider than that is printed whole along the bottom, under a
+    // band in the console's colour with its logo, as on the box standing on the shelf.
+    var out = $("lidArt").parentNode, band = out.querySelector(".band");
+    out.classList.remove("wide"); if (band) band.remove();
+    $("lidArt").onload = function () {
+      var shape = parseFloat(cs.style.getPropertyValue("--cw")) / parseFloat(cs.style.getPropertyValue("--ch"));
+      if (this.naturalWidth / this.naturalHeight < shape * 1.3) return;
+      out.classList.add("wide");
+      var src = logoOf(r.id, inkOn(color) !== "#1b1b20"); if (!src) return;
+      cropped(src, function (url) { var b = el("img", "band", out); b.alt = ""; b.src = url; });
+    };
     $("lidArt").src = m.games.art(g.id, "box", Math.round(G.h * 1.2));
     page(g, opened.d, r);
     medium(g, c, $("tray"));
@@ -603,6 +650,8 @@
     var r = rows[App.active], g = game();
     if (!g || opened) return;
     toBar(false);
+    // Opened again while the last one was still flying home: that one is put back at once.
+    if (later.close || later.closed) { clearTimeout(later.close); clearTimeout(later.closed); later.close = later.closed = null; if (window.ShelfScene && closing) window.ShelfScene.hide(closing.row, closing.index, false); }
     opened = { row: r.id, index: r.sel };
     // Where the box's front is on the shelf; without the drawn room, the middle of the screen.
     var from = (window.ShelfScene && window.ShelfScene.rect(r.id, r.sel)) || { left: G.w / 2 - G.h * .1, top: G.h * .3, width: G.h * .2, height: G.h * .28 };
@@ -633,6 +682,7 @@
     $("side").style.opacity = 0; $("hints").style.opacity = 0; $("count").style.opacity = 0;
   }
 
+  var closing = null;                     // the box whose case is on its way back to the shelf
   function closeBox() {
     if (!opened) return;
     var o = $("open"), cs = $("case"), was = opened, cw = parseFloat(cs.style.getPropertyValue("--cw"));
@@ -640,13 +690,26 @@
     was.frame.innerHTML = "";              // stops the video
     cs.classList.remove("open");
     cs.style.transform = "translate(" + (-cw / 2) + "px,0) scale(1)";
-    opened = null;
-    setTimeout(function () { o.classList.remove("in"); cs.style.transform = "translate(" + (-cw / 2) + "px," + G.h * .1 + "px) scale(.5)"; }, 420);
-    setTimeout(function () {
-      o.style.display = "none"; $("tray").innerHTML = "";
-      if (window.ShelfScene) window.ShelfScene.hide(was.row, was.index, false);
-    }, 720);
-    $("side").style.opacity = 1; $("hints").style.opacity = 1; $("count").style.opacity = 1;
+    opened = null; closing = was;
+    // The reverse of opening: the lid shuts, then the case goes back to the very place its box stands on the shelf,
+    // and only there does the box take its place.
+    soon("close", 560, function () {
+      var ch = parseFloat(cs.style.getPropertyValue("--ch")),
+          from = window.ShelfScene && window.ShelfScene.rect(was.row, was.index);
+      o.classList.remove("in");
+      if (from) {
+        var s = from.height / ch, x = from.left + from.width / 2 - G.w / 2 - cw / 2, y = from.top + from.height / 2 - G.h * .47;
+        cs.style.transform = "translate(" + (x + cw / 2 * (1 - s)) + "px," + y + "px) scale(" + s + ")";
+      } else cs.style.transform = "translate(" + (-cw / 2) + "px," + G.h * .1 + "px) scale(.5)";
+      $("side").style.opacity = 1; $("hints").style.opacity = 1; $("count").style.opacity = 1;
+      later.close = null;
+      soon("closed", 430, function () {
+        later.closed = null; closing = null;
+        if (window.ShelfScene) window.ShelfScene.hide(was.row, was.index, false);
+        // One frame for the room to draw the box, then the case goes.
+        requestAnimationFrame(function () { requestAnimationFrame(function () { o.style.display = "none"; $("tray").innerHTML = ""; }); });
+      });
+    });
   }
 
   /** The next or last game, without closing the box. */
@@ -752,7 +815,7 @@
       else if (b === "a") { var on = $(opened.focus); if (on) on.click(); }
       else if (b === "b") closeBox();
       else if (b === "x") favorite();
-      else if (b === "y") m.games.open(opened.g.id);
+      else if (b === "y") details();
       else if (b === "l1") turnTo(-1);
       else if (b === "r1") turnTo(1);
       e.preventDefault();
@@ -844,7 +907,7 @@
     } else if (opened && opened.g) {
       if (t.closest("#bPlay")) m.games.play(opened.g.id);
       else if (t.closest("#bFav")) favorite();
-      else if (t.closest("#bMore")) m.games.open(opened.g.id);
+      else if (t.closest("#bMore")) details();
       else if (t.dataset.media) { opened.at = Number(t.dataset.media); opened.focus = "media" + opened.at; show(); }
       else if (t.closest(".frame") && opened.media.length > 1) { opened.at = (opened.at + 1) % opened.media.length; show(); }
       else if (!t.closest(".case")) closeBox();
@@ -862,6 +925,23 @@
   if (!Array.isArray(order.custom)) order.custom = [];
   if (WOODS.some(function (x) { return x[0] === m.storage.get("wood"); })) App.wood = m.storage.get("wood");
   load(place);
+  // The splash goes once the room is drawn, or after a while whatever happens, so a slow model never keeps you out.
+  function ready() { $("splash").classList.add("gone"); }
+  window.addEventListener("shelves:ready", ready);
+  setTimeout(ready, 8000);
+  if (!rows.length) ready();
+  // Back from the game's page in Mirmire: the same box, open again, once the room has drawn it.
+  var reopen = Number(m.storage.get("reopen"));
+  m.storage.set("reopen", "");
+  if (reopen && game() && game().id === reopen) {
+    var tries = 0;
+    (function wait() {
+      var r = rows[App.active];
+      if ((window.ShelfScene && window.ShelfScene.rect(r.id, r.sel)) || ++tries > 40) openBox(); else setTimeout(wait, 100);
+    })();
+  }
+  // If the page stayed alive behind Mirmire's, the box is still open: nothing to do but forget.
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) m.storage.set("reopen", ""); });
 })();
 </script>
 <script type="module" src="scene.js"></script>
