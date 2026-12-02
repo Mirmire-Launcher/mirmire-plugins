@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGINS = ROOT / "plugins"
 DIST = ROOT / "dist"
 
-API = 7                       # the newest window.mirmire API a released Mirmire offers
+API = 8                       # the newest window.mirmire API a released Mirmire offers
 MAX_BYTES = 20 * 1024 * 1024  # Mirmire refuses bigger plugins
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 HOST = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
