@@ -40,6 +40,7 @@ A whole Big Picture of your own, picked in **Settings › Layout › Big Picture
 | <img src="plugins/crossbar/icon.png" width="36" height="36" alt=""><br>**[Crossbar](#crossbar)** | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
 | <img src="plugins/ledger/icon.png" width="36" height="36" alt=""><br>**[Ledger](#ledger)** | Made of text: consoles and games as large plain rows with dotted leaders to a count or your play time, and one cover with the facts for the game you're on. | Read your library |
 | <img src="plugins/timeline/icon.png" width="36" height="36" alt=""><br>**[Timeline](#timeline)** | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
+| **[Shelves](#shelves)** | A room of shelves, one for each console, with the console at its end and your games standing on it in their boxes. Take a box down and open it: disc or cartridge on one side, details, pictures and video on the other. | Read your library |
 
 <a id="game-wall"></a>
 
@@ -102,6 +103,22 @@ Your library as a walk through time. Every game stands on one line in the order 
 | **1992** | **1994** |
 |---|---|
 | ![Timeline on 1992: covers along the line, the year behind them, and the map of years along the bottom](screenshots/timeline-1992.jpg) | ![Timeline on 1994](screenshots/timeline-1994.jpg) |
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="shelves"></a>
+
+### Shelves
+
+`Big Picture` · Can: Read your library · [Files](plugins/shelves)
+
+A room of shelves, drawn in 3D. Each console has a wooden shelf of its own, with the console standing at its left end and its games on it in their boxes: a real plastic case for disc games, a jewel case for CD consoles, cardboard for cartridges. Each sleeve is printed from your library: the cover on the front, and on the spine the console's logo and the game's own. The game you're on faces you in the middle of the screen, and the others slide past as you move; its cover and a few facts are at the side. **Left** and **right** move along a shelf, **up** and **down** change shelves, **L1** and **R1** skip eight games, **L2** and **R2** go to the ends.
+
+**A** (or a tap on any box) takes the box down and opens it. Inside the lid are the game's details: publisher, developer, release date, players, rating, play time, achievements and description, with its video, screenshot and title screen below. In the other half is the disc or cartridge: a scan of the real one when your library has it, or one drawn for that console with the cover as its label. The D-pad moves between the pictures' names and the three buttons, and **A** presses the one it's on; **X** marks a favorite, **Y** opens the game's page, **L1** and **R1** turn to the next game, **B** closes the box.
+
+**Y** on the shelves (or the **Shelves** button) opens their menu: the order (the year each console came out, oldest or newest first, A to Z, or an order of your own, moving each shelf up and down) and the wood (maple, oak, makore or walnut). **B** moves to the buttons along the bottom (Shelves, Search, Menu). The wall, the words and the buttons take your theme's colors.
+
+The consoles are the 3D models of [Mirmire Cartouche](https://github.com/Mirmire-Launcher/mirmire-cartouche), and the room is drawn with three.js. Each console floats and turns slowly on a round base; one Cartouche has no model of is drawn in its colours with its name on the lid. The game's video needs Mirmire with plugin API 8; on an older Mirmire the box shows the pictures only. Credits for every model are in [plugins/shelves/CREDITS.md](plugins/shelves/CREDITS.md).
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 

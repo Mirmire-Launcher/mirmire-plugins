@@ -32,7 +32,7 @@ SOUNDS = {"move", "select", "back", "tab", "menu", "favorite", "launch", "edge"}
 AUDIO = re.compile(r"^[A-Za-z0-9_./-]{1,80}\.(wav|ogg|mp3)$", re.I)
 # Files a plugin's pages can use; anything else (apps, archives, scripts for a computer) doesn't belong in one.
 EXTENSIONS = {"html", "htm", "js", "mjs", "css", "json", "svg", "png", "jpg", "jpeg", "gif", "webp",
-              "woff2", "ttf", "otf", "mp3", "ogg", "wav", "md", "txt"}
+              "woff2", "ttf", "otf", "mp3", "ogg", "wav", "md", "txt", "glb"}
 
 
 def check(folder: Path):

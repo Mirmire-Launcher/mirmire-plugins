@@ -1,0 +1,823 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none; }
+  /* The room takes the player's theme: its colors for the wall, the words and the buttons. Only the wood is its own. */
+  :root { --navy: var(--surface, #1c1b22); --deep: var(--background, #121117); --amber: var(--primary, #F5B54A);
+          --sun: color-mix(in srgb, var(--primary, #F5B54A) 72%, #fff); }
+  body { position: relative; font-family: system-ui, sans-serif; color: var(--on-background, #eee); background: var(--deep); }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; }
+
+  /* ------------------------------------------------------------ The room is drawn by scene.js; the page lays words over it */
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  /* The shelves above and below yours stand back in the dark. */
+  .veil { position: absolute; left: 0; right: 0; height: 27%; pointer-events: none; }
+  #veilT { top: 0; background: linear-gradient(color-mix(in srgb, var(--deep) 62%, transparent), color-mix(in srgb, var(--deep) 38%, transparent) 70%, transparent); }
+  #veilB { bottom: 0; background: linear-gradient(transparent, color-mix(in srgb, var(--deep) 38%, transparent) 30%, color-mix(in srgb, var(--deep) 70%, transparent)); }
+  #count { position: absolute; left: 50%; top: calc(var(--edge, 70%) + .2vh); transform: translateX(-50%); padding: .1em .7em; border-radius: 99px; font-size: clamp(10px, 1.7vh, 14px);
+           font-weight: 650; color: #fff; background: rgba(0, 0, 0, .45); pointer-events: none; font-variant-numeric: tabular-nums; }
+  .cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .i { width: 1.15em; height: 1.15em; flex: none; fill: currentColor; vertical-align: -.2em; }
+  .i.heart { fill: var(--favorite, #FF6B8A); } .i.star { fill: var(--gold, #FFC23D); } .i.here { fill: var(--success, #4FD18B); }
+  /* What the D-pad is on, among the page's own buttons. */
+  .focus { outline: 3px solid var(--amber) !important; outline-offset: 2px; }
+
+  /* ------------------------------------------------------------ The game you're on, at the side */
+  /* The game you're on, in a panel of the theme's background: the text never sits over the shelf or the boxes. */
+  #side { position: absolute; right: 0; top: 0; bottom: 0; width: 25%; padding: 0 calc(1.6vw + var(--safe-right, 0px)) 0 2.6vw; display: flex; flex-direction: column;
+          justify-content: center; gap: 1.2vh; pointer-events: none; transition: opacity .25s;
+          background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--deep) 96%, transparent) 2.4vw); }
+  #side h1, #side .sub, #side .facts { text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
+  #side .art { height: 34vh; display: flex; align-items: flex-end; justify-content: center; }
+  #side .art img { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
+  #side h1 { margin: .4vh 0 0; font-size: clamp(15px, 3.4vh, 30px); line-height: 1.15; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  #side .sub { font-size: clamp(11px, 2.1vh, 17px); color: var(--on-surface-variant, #b4b0c2); }
+  #side .facts { display: flex; flex-wrap: wrap; gap: .5em 1em; font-size: clamp(11px, 2.1vh, 17px); color: var(--on-surface-variant, #b4b0c2); }
+  .fact { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
+
+  #hints { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4vh calc(2vw + var(--safe-right, 0px)) calc(1.6vh + var(--safe-bottom, 0px)) calc(2vw + var(--safe-left, 0px));
+           display: flex; align-items: center; gap: 1.4em; font-size: clamp(10px, 1.9vh, 15px); color: var(--on-surface-variant, #b4b0c2); white-space: nowrap;
+           background: linear-gradient(transparent, color-mix(in srgb, var(--deep) 90%, transparent) 70%); pointer-events: none; }
+  #hints b { color: var(--on-background, #eee); border: 1.5px solid var(--outline, #56535f); border-radius: 5px; padding: 0 .4em; margin-right: .35em; font-size: .9em; }
+  #hints .grow { flex: 1; }
+  #hints button { pointer-events: auto; background: color-mix(in srgb, var(--surface-variant, #2b2a33) 85%, transparent); border: 1.5px solid var(--outline, #56535f);
+                  border-radius: 999px; padding: .45em 1.1em; font-weight: 700; color: var(--on-background, #eee); }
+  #empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 10vw; font-size: 3vh; line-height: 1.5;
+           color: var(--on-surface-variant, #b4b0c2); }
+
+  /* ------------------------------------------------------------ The box, taken off the shelf and opened */
+  #open { position: absolute; inset: 0; display: none; perspective: 1700px; perspective-origin: 50% 45%; z-index: 5; }
+  #open .dim { position: absolute; inset: 0; background: radial-gradient(ellipse at center, rgba(0, 0, 0, .72), rgba(0, 0, 0, .9)); opacity: 0; transition: opacity .35s; }
+  #open.in .dim { opacity: 1; }
+  .case { position: absolute; left: 50%; top: 47%; width: var(--cw); height: var(--ch); margin-top: calc(var(--ch) / -2); transform-style: preserve-3d;
+          transition: transform .42s cubic-bezier(.25, .8, .25, 1); font-size: calc(var(--ch) / 30); }
+  .case.open { transition-duration: .7s; }
+  .half { position: absolute; inset: 0; border-radius: var(--round); }
+  .base { background: var(--inside); box-shadow: 0 20px 60px rgba(0, 0, 0, .7), inset 0 0 0 calc(var(--ch) * .012) var(--case); display: flex; flex-direction: column;
+          align-items: center; justify-content: center; overflow: hidden; }
+  .lid { transform-style: preserve-3d; transform-origin: 0 50%; transition: transform .7s cubic-bezier(.3, .7, .2, 1); }
+  /* Open, the lid doesn't lie quite flat: it rests a little raised, as a case does on a table. */
+  /* The two halves are shallow trays, each half the case's thickness (--dz): the base's walls rise toward you, the lid's
+     hang from it. Closed, the lid lies on top of the base's walls; it turns about the spine, halfway up the case. */
+  .lid { transform: translateZ(calc(var(--dz) / 2)) rotateY(0deg) translateZ(calc(var(--dz) / 2)); }
+  .case.open .lid { transform: translateZ(calc(var(--dz) / 2)) rotateY(-166deg) translateZ(calc(var(--dz) / 2)); }
+  .walls { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+  .wall { position: absolute; background: var(--case); backface-visibility: visible; }
+  .wall::after { content: ""; position: absolute; inset: 0; }
+  .wall.t, .wall.b { left: 0; right: 0; height: calc(var(--dz) / 2); }
+  .wall.l, .wall.r { top: 0; bottom: 0; width: calc(var(--dz) / 2); }
+  .wall.t { top: 0; transform-origin: 50% 0; }
+  .wall.b { bottom: 0; transform-origin: 50% 100%; }
+  .wall.l { left: 0; transform-origin: 0 50%; }
+  .wall.r { right: 0; transform-origin: 100% 50%; }
+  /* The base's walls rise toward you... */
+  .base-walls .wall.t { transform: rotateX(90deg); } .base-walls .wall.b { transform: rotateX(-90deg); }
+  .base-walls .wall.l { transform: rotateY(-90deg); } .base-walls .wall.r { transform: rotateY(90deg); }
+  /* ...the lid's hang the other way, from its inside. */
+  .lid-walls .wall.t { transform: rotateX(-90deg); } .lid-walls .wall.b { transform: rotateX(90deg); }
+  .lid-walls .wall.l { transform: rotateY(90deg); } .lid-walls .wall.r { transform: rotateY(-90deg); }
+  /* Plastic catches the light on its edges: lit from above, the upper walls show their bright inner face. */
+  .wall.t::after { background: linear-gradient(rgba(255, 255, 255, .28), rgba(255, 255, 255, .08)); }
+  .wall.b::after { background: linear-gradient(rgba(0, 0, 0, .1), rgba(0, 0, 0, .4)); }
+  .wall.l::after { background: linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, .15)); }
+  .wall.r::after { background: linear-gradient(90deg, rgba(255, 255, 255, .05), rgba(255, 255, 255, .2)); }
+  /* Cardboard is matte, a jewel case clear. */
+  .case.card .wall::after { opacity: .45; }
+  .case.jewel .wall { background: color-mix(in srgb, #dfe6ee 55%, transparent); }
+  /* Inside each tray, the floor sits in the shadow of its walls. */
+  .base, .lid .in { box-shadow: inset 0 0 0 calc(var(--ch) * .012) var(--case), inset 0 calc(var(--dz) * .5) calc(var(--dz) * .9) rgba(0, 0, 0, .38),
+                                inset 0 calc(var(--dz) * -.2) calc(var(--dz) * .5) rgba(0, 0, 0, .2); }
+  .lid .out, .lid .in { position: absolute; inset: 0; border-radius: var(--round); backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+  .lid .out { background: var(--case); }
+  .lid .out::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255, 255, 255, .18), transparent 32%, transparent 62%, rgba(0, 0, 0, .25)); }
+  .lid .in { transform: rotateY(180deg); background: var(--inside); box-shadow: inset 0 0 0 calc(var(--ch) * .012) var(--case); }
+  /* The fold between the two halves. */
+  .lid .in::after, .base::after { content: ""; position: absolute; top: 0; bottom: 0; width: 7%; pointer-events: none; }
+  .lid .in::after { right: 0; background: linear-gradient(90deg, transparent, rgba(0, 0, 0, .28)); }
+  .base::after { left: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .28), transparent); }
+  .case.dvd .lid .out .cover { inset: 2.5% 2.5% 2.5% 5%; width: 92.5%; height: 95%; }
+  .case.jewel .lid .out::before { content: ""; position: absolute; z-index: 1; left: 0; top: 0; bottom: 0; width: 9%; background: linear-gradient(90deg, rgba(10, 10, 12, .92), rgba(40, 40, 46, .85) 70%, rgba(255, 255, 255, .25)); }
+  .case.jewel .lid .out .cover { left: 9%; width: 91%; }
+
+  /* Inside the lid: the game, as a manual would put it. */
+  .page { position: absolute; inset: 4.5% 5% 4.5% 5.5%; display: flex; flex-direction: column; gap: .7em; color: var(--paperInk); overflow: hidden; }
+  .page .logo { min-height: 2.2em; max-height: 3.4em; flex: none; display: flex; align-items: center; }
+  .page .logo img { max-height: 100%; max-width: 78%; object-fit: contain; object-position: 0 50%; }
+  .page h2 { margin: 0; font-size: 1.75em; line-height: 1.1; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .page .sub { font-size: .95em; opacity: .7; margin-top: -.3em; }
+  .page dl { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: .45em 1em; flex: none; }
+  .page dl div { min-width: 0; }
+  .page dt { font-size: .68em; letter-spacing: .09em; text-transform: uppercase; opacity: .55; }
+  .page dd { margin: 0; font-size: .98em; font-weight: 650; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .page .ach { flex: none; display: flex; align-items: center; gap: .6em; font-size: .92em; font-weight: 650; }
+  .page .ach .bar { flex: 1; height: .5em; border-radius: 99px; background: color-mix(in srgb, var(--paperInk) 16%, transparent); overflow: hidden; }
+  .page .ach .bar i { display: block; height: 100%; border-radius: 99px; background: var(--gold, #FFC23D); }
+  .page .desc { flex: 1 1 0; min-height: 0; overflow-y: auto; scrollbar-width: none; outline: none; touch-action: pan-y; font-size: .9em; line-height: 1.4; opacity: .82;
+                -webkit-mask-image: linear-gradient(transparent, #000 10%, #000 82%, transparent); mask-image: linear-gradient(transparent, #000 10%, #000 82%, transparent); }
+  .page .desc::-webkit-scrollbar { display: none; }
+  .page .desc p { margin: 0; padding: .5em 0 1.6em; }
+  .page .shots { flex: none; height: 33%; display: flex; flex-direction: column; gap: .4em; }
+  .page .frame { flex: 1; min-height: 0; position: relative; border-radius: .4em; overflow: hidden; background: #000; box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
+  .page .frame img, .page .frame video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+  .page .dots { flex: none; display: flex; align-items: center; justify-content: center; gap: .9em; font-size: .78em; font-weight: 700; }
+  .page .dots span { opacity: .45; padding: .1em .2em; cursor: pointer; }
+  .page .dots span.on { opacity: 1; box-shadow: 0 2px 0 currentColor; }
+
+  /* Inside the base: the disc or cartridge, and what to do with it. */
+  .tray { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+  /* The moulded well a disc sits in, with the hub that holds it. */
+  .tray.well::before { content: ""; position: absolute; width: calc(var(--m) * 1.07); height: calc(var(--m) * 1.07); border-radius: 50%;
+    background: radial-gradient(circle, rgba(0, 0, 0, .3) 0 10%, rgba(0, 0, 0, .1) 10.5% 96%, rgba(255, 255, 255, .14) 97% 100%); box-shadow: inset 0 .3em .9em rgba(0, 0, 0, .5); }
+  /* Paper and plastic aren't one flat color: light falls across them. */
+  .lid .in::before, .base::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(100deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, .1)); }
+  .acts { flex: none; display: flex; justify-content: center; gap: .45em; padding: 0 3% 1.2em; font-size: min(1em, calc(var(--cw) / 27)); position: relative; }
+  .acts button { border: 0; border-radius: 999px; padding: .5em 1em; font-size: 1em; white-space: nowrap; font-weight: 800; cursor: pointer;
+                 color: var(--on-background, #eee); background: color-mix(in srgb, var(--surface-variant, #2b2a33) 92%, #fff); box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
+  .acts button.play { color: var(--on-primary, #2a1b00); background: linear-gradient(var(--sun), var(--amber)); }
+  .acts button kbd { font: inherit; font-size: .8em; opacity: .65; margin-right: .5em; }
+
+  .disc { position: relative; width: var(--m); height: var(--m); border-radius: 50%; filter: drop-shadow(0 .5em .9em rgba(0, 0, 0, .55)); }
+  .disc .spin { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; animation: spin 16s linear infinite; background: #c9ccd3; }
+  .disc .spin img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .disc.real .spin { background: none; overflow: visible; } .disc.real .spin img { object-fit: contain; }
+  /* Drawn discs only: the rim, the clear hub and the light across the surface. A real scan has its own. */
+  .disc:not(.real)::before { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: 1; pointer-events: none;
+    background: radial-gradient(circle, var(--inside) 0 6.5%, rgba(0, 0, 0, .55) 6.6% 7.4%, rgba(235, 238, 245, .82) 7.5% 14.5%, rgba(0, 0, 0, .35) 14.6% 15.2%,
+                transparent 15.3% 68.6%, rgba(255, 255, 255, .55) 68.8% 69.4%, rgba(210, 214, 222, .9) 69.5% 70.2%, transparent 70.6%); }
+  .disc:not(.real)::after { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: 2; pointer-events: none; mix-blend-mode: screen;
+    background: conic-gradient(from 20deg, rgba(255, 255, 255, 0) 0, rgba(255, 255, 255, .34) 8%, rgba(255, 255, 255, 0) 17%, rgba(255, 255, 255, 0) 50%,
+                rgba(255, 255, 255, .26) 58%, rgba(255, 255, 255, 0) 67%); }
+  .disc.small { width: calc(var(--m) * .7); height: calc(var(--m) * .7); }
+  .shell { position: relative; width: calc(var(--m) * .86); height: calc(var(--m) * .86); display: flex; align-items: center; justify-content: center;
+           border-radius: 46% 46% 14% 46%; background: linear-gradient(135deg, rgba(255, 255, 255, .5), rgba(210, 216, 226, .3)); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .55), 0 .5em .9em rgba(0, 0, 0, .5); }
+  .shell .disc { width: 84%; height: 84%; filter: none; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes bob { 50% { transform: translateY(-2.5%) rotate(-1.2deg); } }
+  .cart { position: relative; height: calc(var(--m) * var(--k, .9)); aspect-ratio: var(--a); border-radius: var(--r, 4%); background:
+            linear-gradient(100deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, .22)), var(--c);
+          box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), inset 0 -.4em .8em rgba(0, 0, 0, .28), 0 .6em 1.2em rgba(0, 0, 0, .55); animation: bob 5s ease-in-out infinite; }
+  .cart.wide { height: auto; width: calc(var(--m) * var(--k, .9)); }
+  .cart .label { position: absolute; overflow: hidden; border-radius: 3%; background: #d9d6cc; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .3); }
+  .cart .label img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .cart .label::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255, 255, 255, .22), transparent 40%); }
+  .cart .grip { position: absolute; background: repeating-linear-gradient(rgba(0, 0, 0, .3) 0 12%, transparent 12% 24%); }
+  .cart .bit { position: absolute; }
+  .realcart { max-width: calc(var(--m) * 1.05); max-height: calc(var(--m) * .95); object-fit: contain; filter: drop-shadow(0 .6em 1em rgba(0, 0, 0, .55)); animation: bob 5s ease-in-out infinite; }
+  .digital { width: calc(var(--m) * .8); aspect-ratio: 1.6; border-radius: 6%; overflow: hidden; position: relative; background: #111; box-shadow: 0 .6em 1.2em rgba(0, 0, 0, .55); animation: bob 5s ease-in-out infinite; }
+  .digital img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55); }
+  .digital span { position: absolute; left: 7%; bottom: 9%; right: 7%; font-size: .85em; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff; }
+
+  /* ------------------------------------------------------------ Putting the shelves in order */
+  #arrange { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, .7); z-index: 6; }
+  #arrange .sheet { width: min(560px, 86vw); max-height: 86%; display: flex; flex-direction: column; border-radius: 18px; padding: 18px;
+                    background: var(--navy); border: 1.5px solid var(--outline, #56535f); box-shadow: 0 20px 60px rgba(0, 0, 0, .6); }
+  #arrange h3 { margin: 0 0 10px; font-size: 19px; }
+  #arrange .list { overflow-y: auto; scrollbar-width: none; outline: none; }
+  #arrange .list::-webkit-scrollbar { display: none; }
+  #arrange .opt { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; }
+  #arrange .opt.at { background: color-mix(in srgb, var(--amber) 22%, transparent); box-shadow: inset 0 0 0 2px var(--amber); }
+  #arrange .opt.held { background: var(--amber); color: var(--on-primary, #2a1b00); }
+  #arrange .opt .dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--outline, #56535f); flex: none; }
+  #arrange .opt.chosen .dot { border-color: var(--amber); background: radial-gradient(var(--amber) 45%, transparent 50%); }
+  #arrange .opt .yr { margin-left: auto; opacity: .6; font-weight: 500; font-variant-numeric: tabular-nums; }
+  #arrange .opt .mv { background: none; border: 1.5px solid var(--outline, #56535f); border-radius: 8px; width: 32px; height: 28px; }
+  #arrange .opt .chip { width: 22px; height: 14px; border-radius: 3px; flex: none; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+  #arrange .cap { margin: 12px 4px 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+  #arrange .foot { margin-top: 10px; font-size: 13px; color: var(--on-surface-variant, #b4b0c2); }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="veil" id="veilT"></div><div class="veil" id="veilB"></div>
+<div id="count"></div>
+<div id="side"><div class="art"><img id="sArt" alt=""></div><h1 id="sName"></h1><div class="sub" id="sSub"></div><div class="facts" id="sFacts"></div></div>
+<div id="empty"></div>
+<div id="hints">
+  <span><b>A</b>Open box</span><span><b>X</b>Favorite</span><span><b>Y</b>Shelves</span><span><b>L1</b><b>R1</b>Skip</span><span><b>B</b>Buttons</span>
+  <span class="grow"></span>
+  <button id="bArrange">Shelves</button><button id="bSearch">Search</button><button id="bMenu">Menu</button>
+</div>
+<div id="open">
+  <div class="dim"></div>
+  <div class="case" id="case">
+    <div class="half base"><div class="tray" id="tray"></div>
+      <div class="acts"><button class="play" id="bPlay"><kbd>A</kbd>Play</button><button id="bFav"><kbd>X</kbd><span></span></button><button id="bMore"><kbd>Y</kbd>Details</button></div>
+    </div>
+    <div class="walls base-walls"><i class="wall t"></i><i class="wall b"></i><i class="wall l"></i><i class="wall r"></i></div>
+    <div class="half lid"><div class="out"><img class="cover" id="lidArt" alt=""></div><div class="in"><div class="page" id="page"></div></div>
+      <div class="walls lid-walls"><i class="wall t"></i><i class="wall b"></i><i class="wall l"></i><i class="wall r"></i></div></div>
+  </div>
+</div>
+<div id="arrange"><div class="sheet"><h3>Shelves</h3><div class="list" id="aList"></div><div class="foot" id="aFoot"></div></div></div>
+
+<script>
+(function () {
+  var m = window.mirmire, root = document.documentElement;
+  var $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, parent) { var e = document.createElement(tag); if (cls) e.className = cls; if (parent) parent.appendChild(e); return e; }
+
+  // ---------------------------------------------------------------- Consoles
+  // The year each console came out (shelves start in that order), its model (see CREDITS.md; scene.js draws the rest), what its games
+  // come on, what they're boxed in, and the color of the case.
+  var CONSOLES = {
+    atari2600: [1977, "m:atari2600", "atari", "card", "#3a2a1e"], atari7800: [1986, "", "atari", "card", "#55575c"],
+    atarilynx: [1989, "m:atarilynx", "lynx", "card", "#3b3b40"], nes: [1983, "m:nes", "nes", "card", "#15151a"],
+    snes: [1990, "m:snes", "snes", "card", "#1d1d24"], n64: [1996, "m:n64", "n64", "card", "#b3122a"],
+    gb: [1989, "m:gb", "gb", "card", "#7d8087"], gbc: [1998, "m:gbc", "gbc", "card", "#5b3f9e"], gba: [2001, "m:gba", "gba", "card", "#3d348b"],
+    mastersystem: [1985, "m:mastersystem", "sms", "dvd", "#16161a"], megadrive: [1988, "m:megadrive", "md", "dvd", "#121215"],
+    gamegear: [1990, "", "gg", "card", "#1b1b20"], sega32x: [1994, "", "md", "card", "#c79a1a"],
+    segacd: [1991, "", "cd", "jewel", "#1c3f94"], saturn: [1994, "m:saturn", "cd", "jewel", "#23262b"],
+    pcengine: [1987, "", "hucard", "jewel", "#d9d5c8"], pcenginecd: [1988, "", "cd", "jewel", "#d9d5c8"],
+    ngp: [1998, "m:ngpc", "ngp", "card", "#2c2f38"], ngpc: [1999, "m:ngpc", "ngp", "card", "#1f4f8f"],
+    wonderswan: [1999, "", "ws", "card", "#6b7078"], wonderswancolor: [2000, "", "ws", "card", "#2f6f9f"],
+    psx: [1994, "m:psx", "cd", "jewel", "#26262b"], dreamcast: [1998, "m:dreamcast", "cd", "jewel", "#e9e9ee"],
+    nds: [2004, "m:ds_lite", "ds", "dvd", "#1a1a1f"], psp: [2004, "m:psp", "umd", "dvd", "#c9ced6"], ps2: [2000, "m:ps2_fat", "cd", "dvd", "#0d0d11"],
+    gc: [2001, "m:gc", "minidisc", "dvd", "#141418"], wii: [2006, "m:wii", "cd", "dvd", "#eceef2"], n3ds: [2011, "m:3ds_xl", "3ds", "dvd", "#eceef2"],
+    psvita: [2011, "m:psvita", "vita", "dvd", "#1763c6"], wiiu: [2012, "m:wiiu", "cd", "dvd", "#1f9bd6"], switch: [2017, "m:switch", "switch", "dvd", "#e4000f"],
+    ps3: [2006, "m:ps3", "cd", "dvd", "#17171c"], dos: [1981, "", "floppy", "card", "#6f6a5c"], steam: [2003, "m:steam_deck", "digital", "dvd", "#1b2838"],
+    streaming: [2019, "m:steam_deck", "digital", "dvd", "#2a2140"], android: [2008, "", "digital", "dvd", "#1f6b46"],
+    xbox: [2001, "m:xbox", "cd", "dvd", "#0f6b0f"], xbox360: [2005, "m:xbox360", "cd", "dvd", "#74b82a"]
+  };
+  // The consoles' own logos (see CREDITS.md): the file, and whether there's one drawn for a dark ground.
+  var LOGOS = { psx: "psx+", ps2: "ps2_fat+", psp: "psp+", psvita: "psvita+", xbox: "xbox", xbox360: "xbox360", nes: "nes+", snes: "snes", n64: "n64+", gc: "gc+",
+    wii: "wii", "switch": "switch+", gb: "gb+", gbc: "gbc+", gba: "gba+", nds: "ds_lite+", mastersystem: "mastersystem+", megadrive: "megadrive+", dreamcast: "dreamcast+" };
+  /** The logo of console [id] for a dark or a light ground, or "" when this page has none. */
+  function logoOf(id, onDark) {
+    var l = LOGOS[id];
+    if (!l) return "";
+    var both = l.slice(-1) === "+", name = both ? l.slice(0, -1) : l;
+    return "logos/" + name + (both && onDark ? ".dark" : "") + ".png";
+  }
+  function consoleOf(id) {
+    var c = CONSOLES[id] || [0, "", "cd", "card", ""];
+    return { year: c[0], model: c[1].slice(0, 2) === "m:" ? c[1].slice(2) : "", medium: c[2], kind: c[3], color: c[4] };
+  }
+  /** Light or dark ink for text on [hex]. */
+  function inkOn(hex) {
+    var n = parseInt(hex.slice(1), 16), l = (0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255)) / 255;
+    return l > 0.6 ? "#1b1b20" : "#f2f2f5";
+  }
+
+  // Cartridges, drawn: height ÷ width turned round (width ÷ height), color, corners, where the label is (left, top, width,
+  // height, in percent), and the odd parts that make each one itself.
+  var CARTS = {
+    nes: { a: .9, c: "#8b8b90", r: "3%", l: [24, 7, 66, 60], grip: [5, 8, 13, 84], bits: [[24, 72, 66, 20, "rgba(0,0,0,.12)", "2%"]] },
+    snes: { a: 1.5, c: "#b9b6c0", r: "7% 7% 3% 3% / 10% 10% 3% 3%", wide: 1, l: [17, 15, 66, 54], bits: [[3, 20, 9, 60, "rgba(0,0,0,.14)", "20%"], [88, 20, 9, 60, "rgba(0,0,0,.14)", "20%"]] },
+    n64: { a: 1.48, c: "#8d8d92", r: "46% 46% 4% 4% / 18% 18% 4% 4%", wide: 1, l: [10, 14, 80, 58], bits: [[10, 80, 80, 8, "rgba(0,0,0,.2)", "30%"]] },
+    gb: { a: .88, c: "#a9a9ad", r: "4%", l: [10, 24, 80, 58], bits: [[10, 6, 80, 10, "rgba(0,0,0,.16)", "40%"], [30, 88, 40, 5, "rgba(0,0,0,.22)", "40%"]] },
+    gbc: { a: .88, c: "#5b4a8f", r: "4%", l: [10, 24, 80, 58], bits: [[10, 6, 80, 10, "rgba(255,255,255,.14)", "40%"], [30, 88, 40, 5, "rgba(0,0,0,.25)", "40%"]] },
+    gba: { a: 1.62, c: "#4b4b55", r: "4% 4% 12% 12% / 6% 6% 20% 20%", wide: 1, l: [9, 13, 82, 62], bits: [[40, 84, 20, 7, "rgba(0,0,0,.3)", "40%"]] },
+    md: { a: 1.42, c: "#17171a", r: "16% 16% 3% 3% / 24% 24% 3% 3%", wide: 1, l: [15, 18, 70, 58], grip: [4, 30, 7, 50] },
+    sms: { a: 1.4, c: "#17171a", r: "3%", wide: 1, l: [8, 10, 84, 60], bits: [[8, 78, 84, 10, "#b3122a", "2%"]] },
+    gg: { a: .98, c: "#17171a", r: "8%", l: [12, 14, 76, 60], bits: [[30, 82, 40, 6, "rgba(255,255,255,.12)", "40%"]] },
+    ds: { a: 1.06, c: "#2a2a2e", r: "5% 16% 5% 5%", l: [8, 14, 84, 62], k: .62 },
+    "3ds": { a: 1.06, c: "#c9c9cc", r: "5% 16% 5% 5%", l: [8, 14, 84, 62], k: .62, bits: [[88, 30, 8, 10, "#c9c9cc", "0 40% 40% 0"]] },
+    switch: { a: .68, c: "#2b2b2f", r: "6%", l: [7, 5, 86, 74], k: .66, bits: [[38, 86, 24, 7, "rgba(255,255,255,.14)", "40%"]] },
+    vita: { a: .8, c: "#1d2f47", r: "9% 9% 9% 26%", l: [10, 10, 80, 64], k: .6 },
+    atari: { a: .82, c: "#17171a", r: "2%", l: [8, 6, 84, 46], bits: [[8, 56, 84, 30, "rgba(255,255,255,.06)", "2%"]], grip: [8, 88, 84, 8] },
+    hucard: { a: .63, c: "#f3f1ea", r: "4%", l: [7, 5, 86, 58], k: .78, bits: [[0, 70, 100, 30, "#17171a", "0 0 4% 4%"], [10, 80, 80, 8, "#c9a23a", "2%"]] },
+    lynx: { a: .68, c: "#b4b4b8", r: "4% 4% 34% 4%", l: [10, 8, 80, 58], k: .78 },
+    ngp: { a: 1.25, c: "#2a2a2e", r: "4%", wide: 1, l: [10, 14, 80, 60], k: .7 },
+    ws: { a: .8, c: "#3a3a40", r: "4%", l: [10, 10, 80, 60], k: .7 },
+    floppy: { a: 1, c: "#23232a", r: "3%", l: [13, 6, 74, 46], bits: [[22, 62, 50, 38, "linear-gradient(#c9ccd3,#8f949e)", "2% 2% 0 0"], [54, 67, 12, 26, "#23232a", "8%"]] }
+  };
+  var DISCS = { cd: 1, minidisc: 1, umd: 1 };
+
+  // ---------------------------------------------------------------- Small pictures (Material Icons, Apache 2.0)
+  var ICONS = {
+    heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+    star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+    clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+    here: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17 15.18 9l1.41 1.41L10 17z",
+    away: "M19.35 10.04C18.67 6.59 15.64 4 12 4 9.11 4 6.6 5.64 5.35 8.04 2.34 8.36 0 10.91 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM17 13l-5 5-5-5h3V9h4v4h3z",
+    trophy: "M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"
+  };
+  function icon(name, color) { return '<svg class="i ' + (color || "") + '" viewBox="0 0 24 24"><path d="' + ICONS[name] + '"/></svg>'; }
+  function played(minutes) { var h = Math.floor(minutes / 60), min = minutes % 60; return (h ? h + " h " : "") + (min || !h ? min + " min" : ""); }
+  /** "19940321T000000", "1994-03-21" or "1994", as a date a person would write. */
+  function dated(s, year) {
+    var d = /^(\d{4})-?(\d{2})-?(\d{2})/.exec(s || "");
+    if (!d) return (/\d{4}/.exec(s || "") || [year || ""])[0] + "";
+    var date = new Date(Date.UTC(+d[1], +d[2] - 1, +d[3]));
+    return date.toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+  }
+  var later = {};
+  function soon(key, ms, fn) { clearTimeout(later[key]); later[key] = setTimeout(fn, ms); }
+
+  // ---------------------------------------------------------------- The shelves
+  // What's on them is kept here; scene.js draws it. A shelf: { id, name, c (its console), games, sel }.
+  var rows = [], order = { mode: "old", custom: [] }, G = {};
+  var App = window.ShelvesApp = { rows: rows, active: 0, frac: 0, dragging: false, wood: "oak", inkOn: inkOn, logoOf: logoOf };
+  var zone = "shelf", barAt = 0;             // where the D-pad is: on the shelves, or on the buttons along the bottom
+  function draw(jump) { if (window.ShelfScene) window.ShelfScene.sync(jump); }
+
+  function sortRows() {
+    var at = {};
+    order.custom.forEach(function (id, i) { at[id] = i; });
+    rows.sort(function (a, b) {
+      if (order.mode === "name") return a.name.localeCompare(b.name);
+      if (order.mode === "custom") { var x = at[a.id], y = at[b.id]; if (x != null && y != null) return x - y; if (x != null) return -1; if (y != null) return 1; }
+      var ya = a.c.year || 9999, yb = b.c.year || 9999;   // consoles this page doesn't know go last
+      if (ya !== yb) return order.mode === "new" ? yb - ya : ya - yb;
+      return a.name.localeCompare(b.name);
+    });
+  }
+
+  function load(place) {
+    var bySystem = {};
+    m.games.all().forEach(function (g) { (bySystem[g.system] = bySystem[g.system] || []).push(g); });
+    var names = {};
+    m.systems.all().forEach(function (s) { names[s.id] = s.name; });
+    var old = {};
+    rows.forEach(function (r) { old[r.id] = r.games[r.sel] && r.games[r.sel].id; });
+    rows.length = 0;
+    Object.keys(bySystem).forEach(function (id) {
+      var games = bySystem[id].sort(function (a, b) { return a.title.localeCompare(b.title); });
+      var keep = place && place.system === id ? place.game : old[id];
+      rows.push({ id: id, name: names[id] || games[0].systemName || id, c: consoleOf(id), games: games, sel: Math.max(0, games.findIndex(function (g) { return g.id === keep; })) });
+    });
+    sortRows();
+    var want = place ? place.system : null;
+    App.active = Math.max(0, rows.findIndex(function (r) { return r.id === want; }));
+    $("empty").style.display = rows.length ? "none" : "flex";
+    $("empty").textContent = rows.length ? "" : "No games yet. Press Start, then All settings, to add a library.";
+    $("side").style.opacity = rows.length ? 1 : 0;
+    G.h = root.clientHeight; G.w = root.clientWidth;
+    draw(true);
+    describe();
+  }
+
+  function game() { var r = rows[App.active]; return r && r.games[r.sel]; }
+
+  function select(i) {
+    var r = rows[App.active];
+    if (!r) return;
+    var to = Math.max(0, Math.min(r.games.length - 1, i));
+    if (to === r.sel) return;
+    r.sel = to;
+    draw();
+    describe();
+  }
+
+  function shelf(i) {
+    var to = Math.max(0, Math.min(rows.length - 1, i));
+    if (to === App.active) return;
+    App.active = to;
+    draw();
+    describe();
+  }
+
+  /** The side of the screen: the selected game's cover and a few words. */
+  function describe() {
+    var g = game(), r = rows[App.active];
+    $("count").textContent = g ? (r.sel + 1) + " / " + r.games.length : "";
+    if (!g) return;
+    $("sName").textContent = g.title;
+    if (g.favorite) $("sName").insertAdjacentHTML("afterbegin", icon("heart", "heart") + " ");
+    $("sSub").textContent = [r.name, g.year || "", g.genre].filter(Boolean).join(" · ");
+    $("sFacts").innerHTML = "";
+    [[g.onDevice ? "here" : "away", g.onDevice ? "On this device" : "Not downloaded", g.onDevice ? "here" : ""], g.rating ? ["star", g.rating.toFixed(1), "star"] : null,
+      g.playTimeMinutes ? ["clock", played(g.playTimeMinutes)] : null].forEach(function (p) {
+      if (!p) return;
+      var s = el("span", "fact", $("sFacts")); s.innerHTML = icon(p[0], p[2]); s.appendChild(document.createTextNode(p[1]));
+    });
+    // The picture waits a moment, so holding a direction doesn't load a cover for every box that goes by.
+    soon("art", 140, function () {
+      var img = $("sArt"); img.style.visibility = "hidden";
+      img.onload = function () { img.style.visibility = ""; };
+      img.src = m.games.art(g.id, "box", Math.round(G.h * .8));
+      m.bigPicture.select(g.id);
+      m.storage.set("place", JSON.stringify({ system: r.id, game: g.id }));
+    });
+  }
+
+  /** Moves the D-pad between the shelves and the buttons along the bottom. */
+  var BAR = ["bArrange", "bSearch", "bMenu"];
+  function toBar(on, at) {
+    zone = on ? "bar" : "shelf";
+    if (at != null) barAt = at;
+    BAR.forEach(function (id, i) { $(id).classList.toggle("focus", on && i === barAt); });
+  }
+
+  // ---------------------------------------------------------------- The open box
+  var opened = null;     // { g, d (its details), media, at, focus (what the D-pad is on) }
+
+  /** What the game comes on, for the tray: a scan of the real thing when the library has one, or one drawn here. */
+  function medium(g, c, tray) {
+    tray.innerHTML = "";
+    var kind = c.medium, box = m.games.art(g.id, "box", 600);
+    tray.className = "tray" + (kind === "cd" || kind === "minidisc" ? " well" : "");
+    function drawn() {
+      tray.innerHTML = "";
+      if (DISCS[kind]) {
+        var holder = kind === "umd" ? el("div", "shell", tray) : tray;
+        var d = el("div", "disc" + (kind === "minidisc" ? " small" : ""), holder);
+        el("img", "", el("div", "spin", d)).src = box;
+      } else if (CARTS[kind]) {
+        var s = CARTS[kind], cart = el("div", "cart" + (s.wide ? " wide" : ""), tray);
+        cart.style.cssText = "--a:" + s.a + ";--c:" + s.c + ";--r:" + s.r + ";--k:" + (s.k || (s.wide ? 1 : .88));
+        (s.bits || []).forEach(function (b) { el("div", "bit", cart).style.cssText = "left:" + b[0] + "%;top:" + b[1] + "%;width:" + b[2] + "%;height:" + b[3] + "%;background:" + b[4] + ";border-radius:" + b[5]; });
+        if (s.grip) el("div", "grip", cart).style.cssText = "left:" + s.grip[0] + "%;top:" + s.grip[1] + "%;width:" + s.grip[2] + "%;height:" + s.grip[3] + "%";
+        var l = el("div", "label", cart); l.style.cssText = "left:" + s.l[0] + "%;top:" + s.l[1] + "%;width:" + s.l[2] + "%;height:" + s.l[3] + "%";
+        el("img", "", l).src = box;
+      } else {
+        var dg = el("div", "digital", tray); el("img", "", dg).src = box; el("span", "", dg).textContent = "Digital";
+      }
+    }
+    drawn();
+    if (kind === "digital") return;
+    // Mirmire answers "cart" with another picture when the game has no scan of its disc or cartridge. A scan has
+    // see-through corners, so it arrives as a PNG; anything else is the cover again, and the drawn one stays.
+    var url = m.games.art(g.id, "cart", 600);
+    fetch(url).then(function (res) {
+      if (!res.ok || !/png|webp/.test(res.headers.get("Content-Type") || "") || !opened || opened.g.id !== g.id) return;
+      tray.innerHTML = "";
+      if (DISCS[kind]) { var d = el("div", "disc real" + (kind === "minidisc" ? " small" : ""), tray); el("img", "", el("div", "spin", d)).src = url; }
+      else el("img", "realcart", tray).src = url;
+    }).catch(function () {});
+  }
+
+  /** The page inside the lid. */
+  function page(g, d, r) {
+    var p = $("page");
+    p.innerHTML = "";
+    var logo = el("div", "logo", p), title = el("h2", "", logo), mark = new Image();
+    title.textContent = g.title;
+    mark.onload = function () { if (mark.naturalWidth > 1) { logo.innerHTML = ""; logo.appendChild(mark); } };
+    mark.src = m.games.art(g.id, "marquee", 500);
+    el("div", "sub", p).textContent = [r.name, g.genre].filter(Boolean).join(" · ");
+    var dl = el("dl", "", p);
+    [["Publisher", d.publisher], ["Developer", d.developer], ["Released", dated(d.released, g.year)], ["Players", d.players],
+     ["Rating", g.rating ? "★ " + g.rating.toFixed(1) + " / 5" : ""], ["Played", g.playTimeMinutes ? played(g.playTimeMinutes) : (d.playCount ? d.playCount + " times" : "")]
+    ].forEach(function (f) {
+      if (!f[1]) return;
+      var c = el("div", "", dl); el("dt", "", c).textContent = f[0]; el("dd", "", c).textContent = f[1];
+    });
+    if (d.achievements) {
+      var a = el("div", "ach", p);
+      a.innerHTML = icon("trophy", "star") + "<span></span><div class='bar'><i></i></div>";
+      a.querySelector("span").textContent = d.achievementsEarned + " / " + d.achievements + " achievements";
+      a.querySelector("i").style.width = Math.round(100 * d.achievementsEarned / d.achievements) + "%";
+    }
+    var desc = el("div", "desc", p);
+    el("p", "", desc).textContent = d.description || "";
+    roll(desc);
+    var shots = el("div", "shots", p);
+    opened.frame = el("div", "frame", shots);
+    opened.dots = el("div", "dots", shots);
+    opened.media = [];
+    if (g.video && m.games.video) opened.media.push({ kind: "video", name: "Video" });
+    opened.media.push({ kind: "screenshot", name: "Screenshot" }, { kind: "title", name: "Title screen" });
+    opened.at = 0;
+    opened.focus = "bPlay";
+    show();
+  }
+
+  /**
+   * Lets a description longer than its room roll by itself, like credits: a pause at the top, a slow glide to the end, a
+   * pause there, and back to the top. A finger can drag it too; it carries on by itself a few seconds after.
+   */
+  function roll(el) {
+    var o = opened, last = 0, wait = 2600, dir = 1, held = 0, pos = 0;
+    el.addEventListener("pointerdown", function () { held = 4000; }, { passive: true });
+    el.addEventListener("scroll", function () { if (held) pos = el.scrollTop; }, { passive: true });
+    function step(now) {
+      if (opened !== o || !el.isConnected) return;
+      var dt = last ? Math.min(100, now - last) : 16; last = now;
+      var max = el.scrollHeight - el.clientHeight, line = parseFloat(getComputedStyle(el).fontSize) * 1.4;
+      if (held) held = Math.max(0, held - dt);
+      else if (max > 2) {
+        if (wait > 0) wait -= dt;
+        else {
+          pos += dir * dt / 1000 * line * (dir > 0 ? 0.7 : 6);      // a line and a half every two seconds; back up quickly
+          if (pos >= max) { pos = max; dir = -1; wait = 2600; }
+          else if (pos <= 0) { pos = 0; dir = 1; wait = 2600; }
+          el.scrollTop = pos;
+        }
+      }
+      requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  /** Everything the D-pad can be on inside the box: the pictures' names, then the three buttons. */
+  function stops() { return opened.media.map(function (x, i) { return "media" + i; }).concat(["bPlay", "bFav", "bMore"]); }
+  function focusOn(id) {
+    opened.focus = id;
+    Array.prototype.forEach.call($("open").querySelectorAll(".focus"), function (e) { e.classList.remove("focus"); });
+    var e = $(id); if (e) e.classList.add("focus");
+  }
+
+  /** Shows one of the game's pictures, or its video, in the frame. */
+  function show() {
+    var o = opened, item = o.media[o.at], frame = o.frame;
+    frame.innerHTML = "";
+    o.dots.innerHTML = "";
+    o.media.forEach(function (x, i) { var s = el("span", i === o.at ? "on" : "", o.dots); s.textContent = x.name; s.dataset.media = i; s.id = "media" + i; });
+    if (stops().indexOf(o.focus) < 0) o.focus = "bPlay";
+    focusOn(o.focus);
+    if (!item) { frame.parentNode.style.display = "none"; return; }
+    function gone() { o.media.splice(o.media.indexOf(item), 1); o.at = Math.min(o.at, o.media.length - 1); if (opened === o) show(); }
+    function picture(src) { var img = el("img", "", frame); img.onerror = gone; img.src = src; }
+    if (item.kind === "video") {
+      var v = el("video", "", frame);
+      v.muted = true; v.loop = true; v.autoplay = true; v.playsInline = true; v.setAttribute("playsinline", "");
+      v.poster = m.games.art(o.g.id, "screenshot", 800);
+      // A few libraries keep an animated picture where the video goes.
+      v.onerror = function () { v.remove(); var img = el("img", "", frame); img.onerror = gone; img.src = m.games.video(o.g.id); };
+      v.src = m.games.video(o.g.id);
+      var play = v.play(); if (play && play.catch) play.catch(function () {});
+    } else picture(m.games.art(o.g.id, item.kind, 800));
+  }
+
+  function favLabel() { $("bFav").lastChild.textContent = opened.g.favorite ? "Unfavorite" : "Favorite"; }
+
+  function fill(g, r) {
+    var c = r.c, cs = $("case"), color = c.color || "#3a3944";
+    opened.g = g;
+    opened.d = m.games.get(g.id) || g;
+    var paper = c.kind === "card" ? "#EEEEEA" : c.kind === "jewel" ? "#F1F1EE" : "color-mix(in srgb, " + color + " 30%, #17171b)";
+    cs.className = "case " + c.kind + (cs.classList.contains("open") ? " open" : "");
+    cs.style.setProperty("--case", color); cs.style.setProperty("--inside", paper);
+    cs.style.setProperty("--paperInk", c.kind === "dvd" ? "#f1f1f4" : "#1d1d22");
+    cs.style.setProperty("--round", c.kind === "card" ? "3px" : "8px");
+    $("lidArt").src = m.games.art(g.id, "box", Math.round(G.h * 1.2));
+    page(g, opened.d, r);
+    medium(g, c, $("tray"));
+    favLabel();
+  }
+
+  function openBox() {
+    var r = rows[App.active], g = game();
+    if (!g || opened) return;
+    toBar(false);
+    opened = { row: r.id, index: r.sel };
+    // Where the box's front is on the shelf; without the drawn room, the middle of the screen.
+    var from = (window.ShelfScene && window.ShelfScene.rect(r.id, r.sel)) || { left: G.w / 2 - G.h * .1, top: G.h * .3, width: G.h * .2, height: G.h * .28 };
+    var cs = $("case");
+    // The case is as tall as fits, and as wide as the cover is; two of them side by side when it's open.
+    var a = from.shape || from.width / from.height, ch = Math.round(G.h * .8), cw = Math.round(ch * a), most = G.w * .46;
+    if (cw > most) { cw = Math.round(most); ch = Math.round(cw / a); }
+    cs.style.setProperty("--cw", cw + "px"); cs.style.setProperty("--ch", ch + "px");
+    // How thick the case is for its width: a DVD case 14 mm on 135, a jewel case 10 on 142, a cardboard box more.
+    cs.style.setProperty("--dz", Math.round(cw * ({ dvd: .1, jewel: .07, card: .14 }[r.c.kind] || .1)) + "px"); cs.style.setProperty("--m", Math.round(Math.min(cw * .78, ch * .62)) + "px");
+    cs.classList.remove("open");
+    fill(g, r);
+    var o = $("open");
+    o.style.display = "block";
+    // From where the box stands on the shelf...
+    var s = from.height / ch, x = from.left + from.width / 2 - G.w / 2 - cw / 2, y = from.top + from.height / 2 - G.h * .47;
+    cs.style.transition = "none";
+    cs.style.transform = "translate(" + (x + cw / 2 * (1 - s)) + "px," + y + "px) scale(" + s + ")";
+    cs.style.transformOrigin = "0 50%";
+    if (window.ShelfScene) window.ShelfScene.hide(r.id, r.sel, true);
+    cs.offsetWidth;
+    cs.style.transition = "";
+    // ...to the middle of the screen, then open, the two halves either side of the middle.
+    o.classList.add("in");
+    cs.style.transform = "translate(" + (-cw / 2) + "px,0) scale(1)";
+    // It comes to rest leaning back and a touch askew, the way a case lies when you put it down.
+    soon("open", 380, function () { cs.classList.add("open"); cs.style.transform = "translate(" + Math.round(cw * .03) + "px,0) scale(.97) rotateX(11deg) rotateZ(-2deg) rotateY(5deg)"; });
+    $("side").style.opacity = 0; $("hints").style.opacity = 0; $("count").style.opacity = 0;
+  }
+
+  function closeBox() {
+    if (!opened) return;
+    var o = $("open"), cs = $("case"), was = opened, cw = parseFloat(cs.style.getPropertyValue("--cw"));
+    clearTimeout(later.open);
+    was.frame.innerHTML = "";              // stops the video
+    cs.classList.remove("open");
+    cs.style.transform = "translate(" + (-cw / 2) + "px,0) scale(1)";
+    opened = null;
+    setTimeout(function () { o.classList.remove("in"); cs.style.transform = "translate(" + (-cw / 2) + "px," + G.h * .1 + "px) scale(.5)"; }, 420);
+    setTimeout(function () {
+      o.style.display = "none"; $("tray").innerHTML = "";
+      if (window.ShelfScene) window.ShelfScene.hide(was.row, was.index, false);
+    }, 720);
+    $("side").style.opacity = 1; $("hints").style.opacity = 1; $("count").style.opacity = 1;
+  }
+
+  /** The next or last game, without closing the box. */
+  function turnTo(step) {
+    var r = rows[App.active], to = r.sel + step;
+    if (to < 0 || to >= r.games.length) return;
+    if (window.ShelfScene) window.ShelfScene.hide(r.id, r.sel, false);
+    r.sel = to; draw(true); describe();
+    opened.index = to;
+    if (window.ShelfScene) window.ShelfScene.hide(r.id, to, true);
+    fill(r.games[to], r);
+  }
+
+  function favorite() {
+    var g = game();
+    if (!g) return;
+    g.favorite = !g.favorite;
+    m.games.favorite(g.id, g.favorite);
+    describe();
+    if (opened) favLabel();
+  }
+
+  // ---------------------------------------------------------------- The shelves' own menu: their order, and their wood
+  var arranging = null;   // { at, held, items }
+  var MODES = [["old", "Oldest console first"], ["new", "Newest console first"], ["name", "A to Z"], ["custom", "My own order"]];
+  // Lightest to darkest.
+  var WOODS = [["maple", "Maple", "#E6CFA3"], ["oak", "Oak", "#C49A5E"], ["makore", "Makore", "#8F4A30"], ["walnut", "Walnut", "#5C3B27"]];
+
+  function arrange() {
+    if (!rows.length) return;
+    toBar(false);
+    arranging = { at: Math.max(0, MODES.findIndex(function (x) { return x[0] === order.mode; })), held: -1 };
+    $("arrange").style.display = "flex";
+    drawArrange();
+  }
+  function drawArrange() {
+    var list = $("aList"), a = arranging, n = 0;
+    list.innerHTML = "";
+    a.items = [];
+    function row(item, cls) { var o = el("div", "opt" + (cls || "") + (a.at === n ? " at" : "") + (a.held === n ? " held" : ""), list); o.dataset.a = n; a.items.push(item); n++; return o; }
+    el("div", "cap", list).textContent = "Order";
+    MODES.forEach(function (x, i) { var o = row({ mode: i }, order.mode === x[0] ? " chosen" : ""); el("span", "dot", o); el("span", "", o).textContent = x[1]; });
+    el("div", "cap", list).textContent = "Wood";
+    WOODS.forEach(function (x) { var o = row({ wood: x[0] }, App.wood === x[0] ? " chosen" : ""); el("span", "dot", o); el("span", "chip", o).style.background = x[2]; el("span", "", o).textContent = x[1]; });
+    el("div", "cap", list).textContent = "Shelves, top to bottom";
+    rows.forEach(function (r, i) {
+      var o = row({ shelf: i });
+      el("span", "", o).textContent = r.name;
+      el("span", "yr", o).textContent = r.c.year || "";
+      var up = el("button", "mv", o), down = el("button", "mv", o);
+      up.textContent = "▲"; up.dataset.move = -1; down.textContent = "▼"; down.dataset.move = 1;
+    });
+    var on = a.items[a.at];
+    $("aFoot").textContent = a.held >= 0 ? "Up and down move the shelf. A or B puts it down." : on && on.shelf != null ? "A picks the shelf up to move it. B closes." : "A chooses. B closes.";
+    var at = list.querySelector(".at"); if (at) at.scrollIntoView({ block: "nearest" });
+  }
+  /** Moves the shelf at place [n] of the menu by [step], which makes the order the player's own. */
+  function moveShelf(n, step) {
+    var i = arranging.items[n].shelf, j = i + step;
+    if (j < 0 || j >= rows.length) return n;
+    var keep = rows[App.active];
+    order.mode = "custom";
+    var r = rows.splice(i, 1)[0]; rows.splice(j, 0, r);
+    order.custom = rows.map(function (x) { return x.id; });
+    App.active = rows.indexOf(keep);
+    saveOrder();
+    return n + step;
+  }
+  function saveOrder() { m.storage.set("order", JSON.stringify(order)); draw(true); describe(); }
+  function chooseMode(i) {
+    var keep = rows[App.active];
+    order.mode = MODES[i][0];
+    if (order.mode === "custom" && !order.custom.length) order.custom = rows.map(function (x) { return x.id; });
+    sortRows();
+    App.active = Math.max(0, rows.indexOf(keep));
+    saveOrder();
+  }
+  function chooseWood(name) { App.wood = name; m.storage.set("wood", name); if (window.ShelfScene) window.ShelfScene.wood(name); }
+  function choose(n) { var it = arranging.items[n]; if (it.mode != null) chooseMode(it.mode); else if (it.wood) chooseWood(it.wood); else return false; return true; }
+  function closeArrange() { arranging = null; $("arrange").style.display = "none"; }
+  function arrangeButton(b) {
+    var a = arranging, n = a.items.length;
+    if (a.held >= 0) {
+      if (b === "up" || b === "down") { a.held = a.at = moveShelf(a.held, b === "up" ? -1 : 1); }
+      else if (b === "a" || b === "b") a.held = -1;
+    } else if (b === "up") a.at = (a.at + n - 1) % n;
+    else if (b === "down") a.at = (a.at + 1) % n;
+    else if (b === "a") { if (!choose(a.at)) a.held = a.at; }
+    else if (b === "b" || b === "y") { closeArrange(); return; }
+    drawArrange();
+  }
+
+  // ---------------------------------------------------------------- Buttons
+  window.addEventListener("mirmire:button", function (e) {
+    var b = e.detail.button;
+    if (arranging) { arrangeButton(b); e.preventDefault(); return; }
+    if (opened) {
+      if (!opened.g) { e.preventDefault(); return; }
+      var list = stops(), at = Math.max(0, list.indexOf(opened.focus));
+      // The D-pad walks every stop in the box, so each one can be reached; A presses the one it's on.
+      if (b === "left" || b === "up") focusOn(list[Math.max(0, at - 1)]);
+      else if (b === "right" || b === "down") focusOn(list[Math.min(list.length - 1, at + 1)]);
+      else if (b === "a") { var on = $(opened.focus); if (on) on.click(); }
+      else if (b === "b") closeBox();
+      else if (b === "x") favorite();
+      else if (b === "y") m.games.open(opened.g.id);
+      else if (b === "l1") turnTo(-1);
+      else if (b === "r1") turnTo(1);
+      e.preventDefault();
+      return;
+    }
+    if (zone === "bar") {
+      if (b === "left") toBar(true, Math.max(0, barAt - 1));
+      else if (b === "right") toBar(true, Math.min(BAR.length - 1, barAt + 1));
+      else if (b === "up") toBar(false);
+      else if (b === "a") $(BAR[barAt]).click();
+      else if (b === "b") { toBar(false); return; }     // nothing further back: Mirmire opens its menu
+      e.preventDefault();
+      return;
+    }
+    var r = rows[App.active];
+    if (!r) return;
+    if (b === "left") select(r.sel - 1);
+    else if (b === "right") select(r.sel + 1);
+    else if (b === "up") shelf(App.active - 1);
+    else if (b === "down") { if (App.active === rows.length - 1) toBar(true); else shelf(App.active + 1); }
+    else if (b === "l1") select(r.sel - 8);
+    else if (b === "r1") select(r.sel + 8);
+    else if (b === "l2") select(0);
+    else if (b === "r2") select(r.games.length - 1);
+    else if (b === "a") openBox();
+    else if (b === "x") favorite();
+    else if (b === "y") arrange();
+    else if (b === "select") m.bigPicture.search();
+    else if (b === "b") toBar(true);                    // B goes to the buttons; B again there is Mirmire's menu
+    else return;
+    e.preventDefault();
+  });
+
+  // ---------------------------------------------------------------- Touch
+  var drag = null;
+  document.addEventListener("pointerdown", function (e) {
+    if (opened || arranging || e.target.closest("button") || !window.ShelfScene) return;
+    var hit = window.ShelfScene.pick(e.clientX, e.clientY);
+    drag = { x: e.clientX, y: e.clientY, row: hit ? hit.row : -1, index: hit ? hit.index : -1, moved: false, way: "" };
+  });
+  document.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.way && Math.hypot(dx, dy) > 10) { drag.way = Math.abs(dx) > Math.abs(dy) ? "x" : "y"; drag.moved = true; if (drag.way === "x" && drag.row >= 0 && drag.row !== App.active) shelf(drag.row); }
+    if (drag.way === "x") {
+      // The shelf follows the finger: a step's width moves one box along.
+      var r = rows[App.active], f = -dx / window.ShelfScene.stepPx();
+      App.frac = Math.max(-r.sel, Math.min(r.games.length - 1 - r.sel, f));
+      App.dragging = true;
+      draw();
+    }
+  });
+  function drop(e) {
+    if (!drag) return;
+    var d = drag; drag = null;
+    if (d.way === "x") {
+      var r = rows[App.active];
+      r.sel = Math.max(0, Math.min(r.games.length - 1, Math.round(r.sel + App.frac)));
+      App.frac = 0; App.dragging = false;
+      draw(); describe();
+    } else if (d.way === "y") {
+      var dy = e.clientY - d.y;
+      if (Math.abs(dy) > 30) shelf(App.active + (dy < 0 ? 1 : -1) * Math.max(1, Math.round(Math.abs(dy) / (G.h * .46))));
+    } else if (!d.moved && d.row >= 0) {
+      // A tap on a box brings it to the middle and opens it; a tap elsewhere on a shelf goes to that shelf.
+      var far = d.row !== App.active;
+      toBar(false);
+      if (far) shelf(d.row);
+      if (d.index >= 0) {
+        var moving = d.index !== rows[App.active].sel || far;
+        select(d.index);
+        setTimeout(openBox, moving ? 420 : 0);
+      }
+    }
+  }
+  document.addEventListener("pointerup", drop);
+  document.addEventListener("pointercancel", function () { if (drag && drag.way === "x") { App.frac = 0; App.dragging = false; draw(); } drag = null; });
+
+  document.addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.closest("#bMenu")) m.bigPicture.menu();
+    else if (t.closest("#bSearch")) m.bigPicture.search();
+    else if (t.closest("#bArrange")) arrange();
+    else if (arranging) {
+      var o = t.closest(".opt");
+      if (t.dataset.move) { arranging.at = moveShelf(Number(o.dataset.a), Number(t.dataset.move)); drawArrange(); }
+      else if (o) { arranging.at = Number(o.dataset.a); arranging.held = -1; choose(arranging.at); drawArrange(); }
+      else if (!t.closest(".sheet")) closeArrange();
+    } else if (opened && opened.g) {
+      if (t.closest("#bPlay")) m.games.play(opened.g.id);
+      else if (t.closest("#bFav")) favorite();
+      else if (t.closest("#bMore")) m.games.open(opened.g.id);
+      else if (t.dataset.media) { opened.at = Number(t.dataset.media); opened.focus = "media" + opened.at; show(); }
+      else if (t.closest(".frame") && opened.media.length > 1) { opened.at = (opened.at + 1) % opened.media.length; show(); }
+      else if (!t.closest(".case")) closeBox();
+    }
+  });
+
+  window.addEventListener("resize", function () { G.h = root.clientHeight; G.w = root.clientWidth; });
+  window.addEventListener("mirmire:theme", function () { if (window.ShelfScene) window.ShelfScene.theme(); });
+  // New games, a new favorite, a finished download: draw again, staying where you were.
+  window.addEventListener("mirmire:library", function () { if (opened) return; var g = game(), r = rows[App.active]; load(g ? { system: r.id, game: g.id } : null); });
+
+  var place = null;
+  try { order = Object.assign(order, JSON.parse(m.storage.get("order")) || {}); } catch (e) {}
+  try { place = JSON.parse(m.storage.get("place")); } catch (e) {}
+  if (!Array.isArray(order.custom)) order.custom = [];
+  if (WOODS.some(function (x) { return x[0] === m.storage.get("wood"); })) App.wood = m.storage.get("wood");
+  load(place);
+})();
+</script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>
