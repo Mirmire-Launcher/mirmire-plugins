@@ -21,7 +21,9 @@ const THICK = 0.075;                 // how thick a shelf's board is
 // The console's round base, and how it floats over it: height of the base, how high the console hangs above it, how
 // far it bobs, and how long one slow turn takes.
 const BASE_R = 0.29, BASE_H = 0.13, HOVER = 0.07, BOB = 0.018, TURN_S = 22;
-const LEFT = -1.06, RIGHT = 0.98;    // boxes stand between the console and the words at the side
+// Where the console stands, and the boxes either side of the selected one: set from the screen's width in resize(), so
+// on a wide screen the console goes out to the left edge and the boxes run on to the right one.
+let CX = -1.5, LEFT = -1.06, RIGHT = 0.98;
 const BACK = 0.466, SPINE = 0.535;   // a sleeve, as the case model wants it: back | spine | front
 const TEX_W = 1024, TEX_H = 512;
 const WOODS = {
@@ -381,8 +383,8 @@ function makeRow(r, i) {
 /** The console at the left end, on its round base: Cartouche's model, or a styled console made here. */
 function consoleFor(r, row) {
   const at = new THREE.Group();
-  at.position.set(-1.5, LIFT, -0.08);   // the middle of the board, so the base sits on it
-  row.group.add(at);
+  at.position.set(CX, LIFT, -0.08);   // the middle of the board, so the base sits on it
+  row.group.add(at); row.at = at;
   // The round base: a low dark turntable with a thin lit rim in the theme's color.
   const base = new THREE.Mesh(new THREE.CylinderGeometry(BASE_R, BASE_R * 1.04, BASE_H, 64), baseMat);
   base.position.y = BASE_H / 2;
@@ -509,8 +511,8 @@ function plate(r, row) {
   // Wrapped round the front of the console's base, in the middle of it, like a badge on a turntable.
   const ph = BASE_H * 0.78, pw = ph * w / h, R = BASE_R * 1.035 + 0.002, arc = pw / R;
   const mesh = new THREE.Mesh(new THREE.CylinderGeometry(R, R, ph, 24, 1, true, -arc / 2, arc), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
-  mesh.position.set(-1.5, LIFT + BASE_H * 0.47, -0.08);
-  row.group.add(mesh);
+  mesh.position.set(CX, LIFT + BASE_H * 0.47, -0.08);
+  row.group.add(mesh); row.badge = mesh;
 }
 
 function dropRow(row) {
@@ -656,6 +658,25 @@ function frame(now) {
 
 function aim(y) { camera.position.set(0, y + 0.66, 4.05); camera.lookAt(0, y + 0.34, 0); camera.updateMatrixWorld(); }
 
+/** Across the board, where a point at height [y] and depth [z] shows at screen fraction [f] (0 the left edge, 1 the right). */
+function across(f, y, z) {
+  const a = new THREE.Vector3(0, y, z).project(camera).x, b = new THREE.Vector3(1, y, z).project(camera).x;
+  return (f * 2 - 1 - a) / (b - a);
+}
+
+/** The console just in from the screen's left edge (never further right than it always stood), and boxes out to the right. */
+function place(w) {
+  const safe = parseFloat(getComputedStyle(document.body).getPropertyValue("--safe-left")) || 0;
+  CX = Math.min(-1.5, across(0.03 + safe / w, BASE_H, -0.08 + BASE_R) + BASE_R * 1.04);
+  LEFT = CX + 0.44;
+  RIGHT = Math.max(0.98, across(1, HB, 0) + 0.2);
+  rows.forEach((row) => {
+    if (row.at) row.at.position.x = CX;
+    if (row.badge) row.badge.position.x = CX;
+    const s = shapeOf(row.info.kind); row.s.left = s.left; row.s.right = s.right;
+  });
+}
+
 function resize() {
   if (!renderer) return;
   const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -666,6 +687,7 @@ function resize() {
   camera.updateProjectionMatrix();
   // Where the shelf you're on has its front edge, for the page's "3 / 12" under it.
   aim(0);
+  place(w);
   const edge = new THREE.Vector3(0, -THICK, 0.235).project(camera);
   document.body.style.setProperty("--edge", ((1 - edge.y) / 2 * h).toFixed(1) + "px");
   aim(camY);

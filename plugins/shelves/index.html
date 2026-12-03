@@ -47,17 +47,15 @@
   /* What the D-pad is on, among the page's own buttons. */
   .focus { outline: 3px solid var(--amber) !important; outline-offset: 2px; }
 
-  /* ------------------------------------------------------------ The game you're on, at the side */
-  /* The game you're on, in a panel of the theme's background: the text never sits over the shelf or the boxes. */
-  #side { position: absolute; right: 0; top: 0; bottom: 0; width: 25%; padding: 0 calc(1.6vw + var(--safe-right, 0px)) 0 2.6vw; display: flex; flex-direction: column;
-          justify-content: center; gap: 1.2vh; pointer-events: none; transition: opacity .25s;
-          background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--deep) 96%, transparent) 2.4vw); }
-  #side h1, #side .sub, #side .facts { text-shadow: 0 1px 2px rgba(0, 0, 0, .55); }
-  #side .art { height: 34vh; display: flex; align-items: flex-end; justify-content: center; }
-  #side .art img { max-width: 100%; max-height: 100%; border-radius: 4px; box-shadow: 0 10px 30px rgba(0, 0, 0, .6); }
-  #side h1 { margin: .4vh 0 0; font-size: clamp(15px, 3.4vh, 30px); line-height: 1.15; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  #side .sub { font-size: clamp(11px, 2.1vh, 17px); color: var(--on-surface-variant, #b4b0c2); }
-  #side .facts { display: flex; flex-wrap: wrap; gap: .5em 1em; font-size: clamp(11px, 2.1vh, 17px); color: var(--on-surface-variant, #b4b0c2); }
+  /* ------------------------------------------------------------ The game you're on, named under the shelf */
+  /* A caption under the board, beneath the box itself: the shelf keeps the whole width of the screen. */
+  #side { position: absolute; left: 0; right: 0; top: calc(var(--edge, 70%) + 3.6vh); padding: 0 8vw; display: flex; flex-direction: column; align-items: center;
+          gap: .5vh; text-align: center; pointer-events: none; transition: opacity .25s; }
+  #side h1 { margin: 0; max-width: 60vw; font-size: clamp(14px, 3.2vh, 28px); line-height: 1.15; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+             text-shadow: 0 1px 3px rgba(0, 0, 0, .8), 0 0 14px var(--deep); }
+  #side .line { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .35em 1.1em; padding: .25em .9em; border-radius: 99px;
+                font-size: clamp(10px, 1.9vh, 15px); color: var(--on-surface-variant, #b4b0c2); background: color-mix(in srgb, var(--deep) 70%, transparent); }
+  #side .facts { display: contents; }
   .fact { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
 
   #hints { position: absolute; left: 0; right: 0; bottom: 0; padding: 1.4vh calc(2vw + var(--safe-right, 0px)) calc(1.6vh + var(--safe-bottom, 0px)) calc(2vw + var(--safe-left, 0px));
@@ -241,7 +239,7 @@
 <canvas id="gl"></canvas>
 <div class="veil" id="veilT"></div><div class="veil" id="veilB"></div>
 <div id="count"></div>
-<div id="side"><div class="art"><img id="sArt" alt=""></div><h1 id="sName"></h1><div class="sub" id="sSub"></div><div class="facts" id="sFacts"></div></div>
+<div id="side"><h1 id="sName"></h1><div class="line"><span class="sub" id="sSub"></span><span class="facts" id="sFacts"></span></div></div>
 <div id="empty"></div>
 <div id="hints">
   <span><b>A</b>Open box</span><span><b>X</b>Favorite</span><span><b>Y</b>Shelves</span><span><b>L1</b><b>R1</b>Skip</span><span><b>B</b>Buttons</span>
@@ -439,7 +437,7 @@
     describe();
   }
 
-  /** The side of the screen: the selected game's cover and a few words. */
+  /** Under the shelf: the selected game's name and a few words. */
   function describe() {
     var g = game(), r = rows[App.active];
     $("count").textContent = g ? (r.sel + 1) + " / " + r.games.length : "";
@@ -453,11 +451,8 @@
       if (!p) return;
       var s = el("span", "fact", $("sFacts")); s.innerHTML = icon(p[0], p[2]); s.appendChild(document.createTextNode(p[1]));
     });
-    // The picture waits a moment, so holding a direction doesn't load a cover for every box that goes by.
+    // Telling Mirmire waits a moment, so holding a direction doesn't send every box that goes by.
     soon("art", 140, function () {
-      var img = $("sArt"); img.style.visibility = "hidden";
-      img.onload = function () { img.style.visibility = ""; };
-      img.src = m.games.art(g.id, "box", Math.round(G.h * .8));
       m.bigPicture.select(g.id);
       m.storage.set("place", JSON.stringify({ system: r.id, game: g.id }));
     });
