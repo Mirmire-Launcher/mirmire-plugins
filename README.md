@@ -7,6 +7,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#crossbar" title="Crossbar"><img src="plugins/crossbar/icon.png" width="64" height="64" alt="Crossbar"></a>
   <a href="#ledger" title="Ledger"><img src="plugins/ledger/icon.png" width="64" height="64" alt="Ledger"></a>
   <a href="#timeline" title="Timeline"><img src="plugins/timeline/icon.png" width="64" height="64" alt="Timeline"></a>
+  <a href="#shelves" title="Shelves"><img src="plugins/shelves/icon.png" width="64" height="64" alt="Shelves"></a>
   <a href="#romm" title="RomM"><img src="plugins/romm/icon.png" width="64" height="64" alt="RomM"></a>
   <a href="#ad-blocker" title="Ad blocker"><img src="plugins/ad-blocker/icon.png" width="64" height="64" alt="Ad blocker"></a>
   <a href="#home-assistant" title="Home Assistant"><img src="plugins/home-assistant/icon.png" width="64" height="64" alt="Home Assistant"></a>
@@ -16,6 +17,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#tailscale" title="Tailscale"><img src="plugins/tailscale/icon.png" width="64" height="64" alt="Tailscale"></a>
   <a href="#openwrt" title="OpenWrt"><img src="plugins/openwrt/icon.png" width="64" height="64" alt="OpenWrt"></a>
   <a href="#uptime-kuma" title="Uptime Kuma"><img src="plugins/uptime-kuma/icon.png" width="64" height="64" alt="Uptime Kuma"></a>
+  <a href="#proxmox" title="Proxmox"><img src="plugins/proxmox/icon.png" width="64" height="64" alt="Proxmox"></a>
   <a href="#play-calendar" title="Play Calendar"><img src="plugins/play-calendar/icon.png" width="64" height="64" alt="Play Calendar"></a>
   <a href="#speedrun-clock" title="Speedrun clock"><img src="plugins/speedrun-clock/icon.png" width="64" height="64" alt="Speedrun clock"></a>
   <a href="#steam" title="Steam"><img src="plugins/steam/icon.png" width="64" height="64" alt="Steam"></a>
@@ -24,7 +26,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#sky-clock" title="Sky Clock"><img src="plugins/sky-clock/icon.png" width="64" height="64" alt="Sky Clock"></a>
 </p>
 
-19 plugins in 6 categories: [Big Picture](#big-picture) (4), [Home server](#home-server) (9), [Play stats](#play-stats) (3), [Emulators](#emulators) (1), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+21 plugins in 6 categories: [Big Picture](#big-picture) (5), [Home server](#home-server) (10), [Play stats](#play-stats) (3), [Emulators](#emulators) (1), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
@@ -40,7 +42,7 @@ A whole Big Picture of your own, picked in **Settings › Layout › Big Picture
 | <img src="plugins/crossbar/icon.png" width="36" height="36" alt=""><br>**[Crossbar](#crossbar)** | In the style of 2000s console menus: consoles along a bar, games down a column, over a slow moving wave, with its own sounds and music, the time and the weather. | Read your library · use the internet |
 | <img src="plugins/ledger/icon.png" width="36" height="36" alt=""><br>**[Ledger](#ledger)** | Made of text: consoles and games as large plain rows with dotted leaders to a count or your play time, and one cover with the facts for the game you're on. | Read your library |
 | <img src="plugins/timeline/icon.png" width="36" height="36" alt=""><br>**[Timeline](#timeline)** | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
-| **[Shelves](#shelves)** | A room of shelves, one for each console, with the console at its end and your games standing on it in their boxes. Take a box down and open it: disc or cartridge on one side, details, pictures and video on the other. | Read your library |
+| <img src="plugins/shelves/icon.png" width="36" height="36" alt=""><br>**[Shelves](#shelves)** | A room of shelves, one for each console, with the console at its end and your games standing on it in their boxes. Take a box down and open it: disc or cartridge on one side, details, pictures and video on the other. | Read your library |
 
 <a id="game-wall"></a>
 
@@ -108,11 +110,15 @@ Your library as a walk through time. Every game stands on one line in the order 
 
 <a id="shelves"></a>
 
-### Shelves
+### <img src="plugins/shelves/icon.png" width="32" height="32" alt=""> Shelves
 
 `Big Picture` · Can: Read your library · [Files](plugins/shelves)
 
 A room of shelves, drawn in 3D. Each console has a wooden shelf of its own, with the console standing at its left end and its games on it in their boxes: a real plastic case for disc games, a jewel case for CD consoles, cardboard for cartridges. Every box keeps the real shape of its kind of case. Each sleeve is printed from your library: the cover on the front (a cover wider than the box, like an American SNES or N64 one, is printed whole under a band with the console's logo), and on the spine and back the real scans when your library has them, or else the console's logo and the game's own. The game you're on faces you in the middle of the screen, and the others slide past as you move; its name and a few facts are under the shelf, so the boxes run the whole width of the screen. **Left** and **right** move along a shelf, **up** and **down** change shelves, **L1** and **R1** skip eight games, **L2** and **R2** go to the ends.
+
+| **A shelf for each console** | **A box taken down and opened** |
+|---|---|
+| ![Shelves: the NES on its shelf with its games standing in their boxes, Cabal facing out in the middle, its console, year, genre and rating underneath](screenshots/shelves-shelf.jpg) | ![Cabal's box opened: the rating, players, genre, year, publisher, developer and achievements on one side, the cover with Play, Favorite and Details on the other](screenshots/shelves-box.jpg) |
 
 **A** (or a tap on any box) takes the box down and opens it. Inside the lid are the game's details: the console's logo, the rating in stars, players, genre and year, then publisher, developer, release date, play time, achievements and a description that scrolls by itself, with its video, screenshot and title screen below. In the other half is the disc or cartridge: a scan of the real one when your library has it, or one drawn for that console with the cover as its label. The D-pad moves between the pictures' names and the three buttons, and **A** presses the one it's on; **X** marks a favorite, **Y** opens the game's page (coming back from it, the box is open where you left it), **L1** and **R1** turn to the next game, **B** puts the box back on its shelf.
 
@@ -137,6 +143,7 @@ Your own servers on the Home page: what they're doing now, and a press to the de
 | <img src="plugins/tailscale/icon.png" width="36" height="36" alt=""><br>**[Tailscale](#tailscale)** | Your [Tailscale](https://tailscale.com/) tailnet or [Headscale](https://headscale.net/) server: which devices are online, when the others were last seen, their addresses, keys about to expire, updates waiting and subnet routers, each device with a picture of what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (Tailscale's API, or your Headscale server) |
 | <img src="plugins/openwrt/icon.png" width="36" height="36" alt=""><br>**[OpenWrt](#openwrt)** | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
 | <img src="plugins/uptime-kuma/icon.png" width="36" height="36" alt=""><br>**[Uptime Kuma](#uptime-kuma)** | Your [Uptime Kuma](https://uptime.kuma.pet/): what's up and what's down, each monitor's last checks as bars, its uptime today and this month, its response time and how long its certificate has left, updated live as each check happens. It only reads. Needs Mirmire with plugin API 7. Unofficial. | Use the internet (only the Uptime Kuma you type in) |
+| <img src="plugins/proxmox/icon.png" width="36" height="36" alt=""><br>**[Proxmox](#proxmox)** | Your [Proxmox VE](https://www.proxmox.com/en/proxmox-virtual-environment/overview), one node or a cluster: CPU and memory with a graph of the last hour, storage, and every virtual machine and container, each drawn as what it is, with whether it's running, its CPU, memory, uptime and tags. Reads with an API token. It only reads. Needs Mirmire with plugin API 7. Unofficial. | Use the internet (only the Proxmox you type in) |
 
 <a id="romm"></a>
 
@@ -343,6 +350,26 @@ Your Uptime Kuma on the Home page, with Uptime Kuma's logo: how many monitors ar
 Select the widget for the full page: each monitor with its type and what it checks, its last 40 checks, its response time and average, its uptime over 24 hours and 30 days, how many days its certificate has left (for a website on https), and what its last check said.
 
 To connect, open the widget's options, type the address you open Uptime Kuma at (like `192.168.1.20:3001`), and sign in with your Uptime Kuma user name and password, and the 6-digit code if you use two-factor sign-in. An Uptime Kuma with sign-in turned off needs neither. Mirmire signs in once and keeps only the key Uptime Kuma gives back, never the password; changing your password in Uptime Kuma cancels it. Uptime Kuma 1.23 and 2.x work. It only reads, and changes nothing. Uptime Kuma's logo is its own, used to say what the widget shows. Unofficial.
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="proxmox"></a>
+
+### <img src="plugins/proxmox/icon.png" width="32" height="32" alt=""> Proxmox
+
+`Widget · Home server` · Can: Use the internet (only the Proxmox you type in) · Needs plugin API 7 · [Files](plugins/proxmox)
+
+Your Proxmox VE on the Home page, with Proxmox's logo: the host's CPU and memory now, with a graph of the last hour, how many guests are running, how full the storage is, and the load. At its large size, each virtual machine and container is listed with a picture of what it is (Home Assistant, a NAS, a media server, a game machine, a DNS blocker, a web server, or simply a VM or a container, from its name and tags), its CPU and memory, with stopped ones dimmed. With a cluster, the numbers are every online node added up.
+
+![Proxmox at its large size: CPU and memory with the last hour as a graph, six of nine guests running, and each guest with its picture, CPU and memory](screenshots/proxmox-large.jpg)
+
+| **Selected: the node, the last hour and storage** | **Every guest** |
+|---|---|
+| ![The Proxmox page: the node with its version, uptime, CPU, memory and root disk, the last hour of CPU and memory, and the storage](screenshots/proxmox-page.jpg) | ![Further down: every virtual machine and container with its picture, whether it's running, its uptime, CPU, memory and tags, with buttons to show only running guests, VMs or containers](screenshots/proxmox-page2.jpg) |
+
+Select the widget for the full page: each node with its Proxmox version, uptime, CPUs, memory and root disk; the last hour of CPU and memory; each storage with how full it is; and every guest with its ID, whether it's running and for how long, its CPU, memory and tags, with buttons to show only the running ones, the VMs or the containers.
+
+To connect, make an API token in Proxmox (**Datacenter › Permissions › API Tokens › Add**). Untick **Privilege Separation**, or leave it ticked and give the token the **PVEAuditor** role on `/` so it can only read. Then open the widget's options, type the address you open Proxmox at (like `192.168.1.10`; port 8006 is added for you), and the token's ID (like `root@pam!mirmire`) and secret. Proxmox's own self-signed certificate is accepted. It only reads: it can't start, stop or change anything. The token stays in the widget's storage on your device and goes only to your Proxmox. Proxmox's logo is its own, used to say what the widget shows. Unofficial.
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 

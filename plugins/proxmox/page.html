@@ -1,0 +1,179 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 6px; flex-wrap: wrap; }
+  header img { width: 52px; height: 52px; border-radius: 12px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 20px 0 10px; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #9cf); }
+  button.on:focus { border-color: var(--on-surface, #fff); box-shadow: 0 0 0 2px var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+  .card { background: var(--surface, #222); border-radius: 16px; padding: 14px 16px; min-width: 0; }
+  .art { flex: none; width: 52px; height: 52px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  .art.off { opacity: .4; filter: grayscale(1); }
+
+  .top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 12px; }
+  @media (max-width: 760px) { .top { grid-template-columns: 1fr; } }
+  .nodes { display: flex; flex-direction: column; gap: 10px; }
+  .node { display: flex; gap: 14px; align-items: flex-start; }
+  .node .n { flex: 1; min-width: 0; }
+  .nodelogo { flex: none; width: 52px; height: 52px; border-radius: 12px; }
+  .node h3 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+  .node .sub { font-size: 12px; color: var(--on-surface-variant, #bbb); margin-top: 2px; overflow-wrap: anywhere; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--success, #4fd18b); flex: none; }
+  .dot.off { background: var(--error, #f88); }
+  .dot.idle { background: var(--on-surface-variant, #bbb); }
+  .meter { display: grid; grid-template-columns: 64px 1fr 10.5em; gap: 10px; align-items: center; font-size: 13px; margin-top: 8px; }
+  .meter span { color: var(--on-surface-variant, #bbb); }
+  .meter b { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 7px; border-radius: 4px; background: var(--surface-variant, #333); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--primary, #9cf); border-radius: 4px; }
+  .bar.m i { background: var(--gold, #fc3); }
+  .bar.d i { background: var(--success, #4fd18b); }
+
+  .hour .nums { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+  .hour .k { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  .hour .k b { font-size: 24px; color: var(--on-surface, #fff); font-variant-numeric: tabular-nums; }
+  .hour .k i { width: 12px; height: 12px; border-radius: 3px; background: var(--primary, #9cf); }
+  .hour .k.m i { background: var(--gold, #fc3); }
+  .graph { width: 100%; height: 130px; display: block; margin-top: 10px; }
+  .graph .cpu { fill: none; stroke: var(--primary, #9cf); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .graph .cpua { fill: color-mix(in srgb, var(--primary, #9cf) 22%, transparent); }
+  .graph .mem { fill: none; stroke: var(--gold, #fc3); stroke-width: 2; vector-effect: non-scaling-stroke; }
+  .graph .base { stroke: var(--surface-variant, #333); stroke-width: 1; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+  .axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--on-surface-variant, #bbb); margin-top: 4px; }
+
+  .stores { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+  .store b { font-size: 15px; }
+  .store .meter { grid-template-columns: 40px 1fr auto; }
+  .store .sub { font-size: 12px; color: var(--on-surface-variant, #bbb); margin: 2px 0 8px; }
+
+  .tabs { display: flex; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+  .tabs button.on { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
+  .guest { display: flex; gap: 12px; align-items: flex-start; }
+  .guest .n { min-width: 0; flex: 1; }
+  .guest h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .guest h3 span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .guest .sub { font-size: 12px; color: var(--on-surface-variant, #bbb); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .guest .meter { grid-template-columns: 34px 1fr 7.6em; margin-top: 6px; font-size: 12px; }
+  .tags { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; }
+  .tags em { font-style: normal; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary, #9cf) 18%, transparent); color: var(--primary, #9cf); }
+</style>
+</head>
+<body>
+  <header>
+    <img src="logo.svg" alt="">
+    <div><h1 id="name">Proxmox</h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div id="content"></div>
+<script src="proxmox.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = PVE.esc;
+let data = PVE.cached(), offline = "", filter = "all";
+
+// Whole megabytes, so a guest's "61 MB / 512 MB" fits its card.
+function mb(n) { return n < 1024 * 1024 * 1024 ? Math.round(n / 1048576) + " MB" : PVE.bytes(n); }
+function meter(label, used, total, cls, text) {
+  const p = PVE.pct(used, total);
+  return '<div class="meter"><span>' + label + '</span><div class="bar ' + (cls || "") + '"><i style="width:' + p + '%"></i></div><b>' + (text != null ? text : PVE.bytes(used) + " / " + PVE.bytes(total)) + "</b></div>";
+}
+
+function node(n) {
+  const sub = n.online ? [n.pve ? "PVE " + n.pve : "", "up " + PVE.duration(n.uptime), n.cpus + " CPUs" + (n.sockets > 1 ? " · " + n.sockets + " sockets" : ""), n.model].filter(Boolean).join(" · ") : "Offline";
+  return '<div class="card node"><img class="nodelogo" src="logo.svg" alt="">' + '<div class="n"><h3><i class="dot' + (n.online ? "" : " off") + '"></i>' + esc(n.name) + '</h3><div class="sub">' + esc(sub) + "</div>" +
+    (n.online ? meter("CPU", n.cpu, 1, "", PVE.percent(n.cpu) + (n.load ? " · load " + n.load[0].toFixed(2) : "")) + meter("Memory", n.mem, n.maxmem, "m") + meter("Root disk", n.disk, n.maxdisk, "d") : "") + "</div></div>";
+}
+
+function hour() {
+  const h = data.history || [], t = PVE.totals(data);
+  const first = h.length ? Math.round((Date.now() - h[0].t) / 60000) : 0;
+  const one = data.nodes.filter((n) => n.online).length > 1 ? " · " + esc(data.nodes.find((n) => n.online).name) : "";
+  return '<h2>Last hour' + one + '</h2><div class="card hour"><div class="nums"><div class="k"><i></i><b>' + PVE.percent(t.cpu) + "</b>CPU</div>" +
+    '<div class="k m"><i></i><b>' + PVE.pct(t.mem, t.maxmem) + "%</b>Memory · " + PVE.bytes(t.mem) + " of " + PVE.bytes(t.maxmem) + "</div></div>" + PVE.graph(h) +
+    '<div class="axis"><span>' + (first ? first + " min ago" : "") + "</span><span>now</span></div></div>";
+}
+
+function guest(g) {
+  const on = g.status === "running";
+  const sub = [(g.type === "lxc" ? "Container " : "VM ") + g.id, data.nodes.length > 1 ? g.node : "", on ? "up " + PVE.duration(g.uptime) : g.status === "paused" ? "paused" : "stopped", g.lock ? "locked: " + g.lock : ""]
+    .filter(Boolean).join(" · ");
+  return '<div class="card guest">' + PVE.art(g) + '<div class="n"><h3><i class="dot' + (on ? "" : g.status === "paused" ? "" : " idle") + '"></i><span>' + esc(g.name) + '</span></h3><div class="sub">' + esc(sub) + "</div>" +
+    meter("CPU", g.cpu, 1, "", (on ? PVE.percent(g.cpu) + " · " : "") + g.cpus + " CPU" + (g.cpus === 1 ? "" : "s")) +
+    meter("RAM", on ? g.mem : 0, g.maxmem, "m", on ? mb(g.mem) + " / " + mb(g.maxmem) : mb(g.maxmem)) +
+    (g.tags.length ? '<div class="tags">' + g.tags.map((t) => "<em>" + esc(t) + "</em>").join("") + "</div>" : "") + "</div></div>";
+}
+
+function render() {
+  const S = PVE.settings();
+  const t = data ? PVE.totals(data) : null;
+  $("name").textContent = data && data.nodes.length === 1 ? data.nodes[0].name : "Proxmox";
+  $("state").textContent = offline ? offline + (data ? " · updated " + PVE.ago(data.at) : "")
+    : ["Proxmox VE " + ((data && data.version) || ""), t && t.total > 1 ? t.online + " of " + t.total + " nodes online" : "", PVE.host(S.server)].filter(Boolean).join(" · ");
+  if (!data) { $("content").innerHTML = '<p class="msg">' + (offline ? "Can't reach Proxmox." : "Loading…") + "</p>"; return; }
+
+  let html = '<div class="top"><div><h2>' + (data.nodes.length > 1 ? "Nodes" : "Node") + '</h2><div class="nodes">' + data.nodes.map(node).join("") + "</div></div><div>" + hour() + "</div></div>";
+  if (data.storage.length) html += '<h2>Storage</h2><div class="stores">' + data.storage.map((s) => '<div class="card store"><b>' + esc(s.name) + '</b><div class="sub">' +
+    esc([s.type, s.shared ? "shared" : data.nodes.length > 1 ? s.node : "", s.content.split(",").sort().slice(0, 4).join(", ")].filter(Boolean).join(" · ")) + "</div>" + meter("Used", s.used, s.total, "d") + "</div>").join("") + "</div>";
+
+  const vms = data.guests.filter((g) => g.type === "qemu").length, cts = data.guests.length - vms;
+  const run = data.guests.filter((g) => g.status === "running").length;
+  const shown = data.guests.filter((g) => filter === "all" || (filter === "running" ? g.status === "running" : filter === "qemu" ? g.type === "qemu" : g.type === "lxc"));
+  html += "<h2>Guests · " + run + " of " + data.guests.length + ' running</h2><div class="tabs">' +
+    [["all", "All " + data.guests.length], ["running", "Running " + run], ["qemu", "VMs " + vms], ["lxc", "Containers " + cts]]
+      .map(([k, l]) => '<button data-f="' + k + '" class="' + (filter === k ? "on" : "") + '">' + l + "</button>").join("") + "</div>" +
+    (shown.length ? '<div class="grid">' + shown.map(guest).join("") + "</div>" : '<p class="msg">' + (data.guests.length ? "None here." : "No virtual machines or containers yet.") + "</p>");
+
+  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.f : null;
+  $("content").innerHTML = html;
+  if (focused) { const b = document.querySelector('[data-f="' + focused + '"]'); if (b) b.focus(); }
+}
+
+async function refresh() {
+  try { data = await PVE.load(); offline = ""; }
+  catch (e) { offline = e.status === 401 ? "Check the token in Options" : e.status === 403 ? "The token can't read this" : e.status && e.status > 1 ? "Error " + e.status : "Offline"; }
+  render();
+}
+
+$("content").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (b) { filter = b.dataset.f; render(); document.querySelector('[data-f="' + filter + '"]').focus(); } });
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+document.addEventListener("keydown", (e) => {
+  const cur = document.activeElement, tabs = [...document.querySelectorAll("[data-f]")], i = tabs.indexOf(cur);
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    e.preventDefault();
+    const d = e.key === "ArrowRight" ? 1 : -1;
+    if (i >= 0) { const n = tabs[i + d]; if (n) n.focus(); return; }
+    (d > 0 ? $("close") : $("options")).focus();
+    return;
+  }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    // Down from the header goes to the guest filters once they're on screen; otherwise the page scrolls.
+    if (e.key === "ArrowDown" && i < 0 && tabs.length && tabs[0].getBoundingClientRect().top < innerHeight * 0.85) { tabs[0].focus(); tabs[0].scrollIntoView({ block: "nearest" }); }
+    else if (e.key === "ArrowUp" && i >= 0 && window.scrollY < 10) $("close").focus();
+    window.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * innerHeight * 0.6, behavior: "smooth" });
+  }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+$("close").focus();
+</script>
+</body>
+</html>
