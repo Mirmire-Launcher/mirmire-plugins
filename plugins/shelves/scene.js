@@ -51,7 +51,8 @@ function wallColor() { return new THREE.Color(theme("surface", "#1c1b22")).lerp(
 // ---------------------------------------------------------------- Setting up
 function start() {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  // Neutral keeps a cover's blacks black and its colours as printed; ACES greyed and faded them.
+  renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.05;
   scene = new THREE.Scene();
   scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
@@ -63,7 +64,7 @@ function start() {
   loader = new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   // The clear plastic over a sleeve: it's there for what it reflects.
-  clearMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, roughness: 0.06, metalness: 0, depthWrite: false, envMapIntensity: 1.6 });
+  clearMat = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.045, roughness: 0.06, metalness: 0, depthWrite: false, envMapIntensity: 0.9 });   // barely there: a glint, not a film
   // Soft shadows: a blurred rectangle for a box standing on the shelf, a blurred disc for a console over its base.
   contactTex = canvasTexture(256, 128, (c, w, h) => { c.filter = "blur(14px)"; c.fillStyle = "rgba(0,0,0,.85)"; c.fillRect(34, 30, w - 68, h - 60); });
   roundTex = canvasTexture(128, 128, (c, w, h) => {
@@ -95,9 +96,24 @@ function start() {
 function canvasTexture(w, h, paint) {
   const c = document.createElement("canvas"); c.width = w; c.height = h;
   paint(c.getContext("2d"), w, h);
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const t = canvasTex(c); t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+
+/** A GPU that says it can't filter textures seen at a slant: the Android emulator's says 0. */
+function weakGpu() { return renderer && renderer.capabilities.getMaxAnisotropy() < 2; }
+/** Sharper textures seen at a slant, as far as the GPU goes (asked for more than it has, some GPUs misbehave). */
+function sharp(n) { return weakGpu() ? 1 : Math.min(n, renderer.capabilities.getMaxAnisotropy()); }
+
+/** A texture painted on a canvas, which is painted again later by setting needsUpdate. On a weak GPU it goes to the GPU
+ *  as plain pixels: the web view copies a canvas into a texture by drawing two triangles, and there one of them can
+ *  come out black, which shows as a black wedge across a cover, a shelf or a label. */
+class PixelTexture extends THREE.Texture {
+  constructor(cv) { super(); this.cv = cv; if (cv) this.needsUpdate = true; }
+  copy(from) { super.copy(from); this.cv = from.cv; return this; }
+  set needsUpdate(v) { if (v && this.cv) this.image = this.cv.getContext("2d").getImageData(0, 0, this.cv.width, this.cv.height); super.needsUpdate = v; }
+}
+function canvasTex(cv) { return weakGpu() ? new PixelTexture(cv) : new THREE.CanvasTexture(cv); }
 
 /** Wood for the shelves, grown here: long streaks of grain that wander a little, in the colors of [name]. */
 function wood(name) {
@@ -121,8 +137,8 @@ function wood(name) {
   });
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.repeat.set(5, 1);
-  t.anisotropy = 4;
-  if (woodTex) { woodTex.image = t.image; woodTex.needsUpdate = true; edgeTex.image = t.image; edgeTex.needsUpdate = true; t.dispose(); }
+  t.anisotropy = sharp(4);
+  if (woodTex) { woodTex.cv = edgeTex.cv = t.cv; woodTex.image = t.image; woodTex.needsUpdate = true; edgeTex.image = t.image; edgeTex.needsUpdate = true; t.dispose(); }
   else {
     woodTex = t;
     // The front edge is a thin strip of the same board: the grain runs along it at its own scale, not squeezed into it.
@@ -240,8 +256,8 @@ function down(c, img, x, y, long, thick) {
 /** The sleeve of [g]: back, spine and front in one picture. [shape] is the front's width ÷ height on the box it's for. */
 function sleeve(g, row, box) {
   const cv = document.createElement("canvas"); cv.width = TEX_W; cv.height = TEX_H;
-  const c = cv.getContext("2d"), tex = new THREE.CanvasTexture(cv);
-  tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+  const c = cv.getContext("2d"), tex = canvasTex(cv);
+  tex.flipY = false; tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = sharp(8);
   const W = TEX_W, H = TEX_H, sx = BACK * W, sw = (SPINE - BACK) * W, fx = SPINE * W, fw = W - fx;
   const color = row.info.color || "#3a3944", light = row.info.ink === "#1b1b20";
   let cover = null, mark = null, logo = null, spine = null, back = null;
@@ -347,9 +363,7 @@ function makeRow(r, i) {
   row.info.ink = App.inkOn(r.c.color || "#3a3944");
   row.info.logo = App.logoOf(r.id, row.info.ink !== "#1b1b20");
   group.position.y = -i * ROW;
-  // In many small pieces: a few GPUs (the emulator's among them) draw a huge triangle running far out of view as a
-  // black wedge across the board.
-  const board = new THREE.Mesh(new THREE.BoxGeometry(14, THICK, 0.62, 56, 1, 2), [edgeMat, edgeMat, topMat, edgeMat, frontMat, edgeMat]);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(14, THICK, 0.62), [edgeMat, edgeMat, topMat, edgeMat, frontMat, edgeMat]);
   board.position.set(0, -THICK / 2, -0.08);
   const wall = new THREE.Mesh(new THREE.PlaneGeometry(14, ROW), new THREE.MeshBasicMaterial({ map: wallTex, color: wallColor(), toneMapped: false }));
   wall.position.set(0, ROW / 2 - 0.06, -0.39);
@@ -424,8 +438,8 @@ function styled(r, row) {
   const prints = [];
   function label(pw, ph, place) {
     const cv = document.createElement("canvas"); cv.width = 512; cv.height = Math.max(32, Math.round(512 * ph / pw));
-    const tex = new THREE.CanvasTexture(cv);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; row.textures.push(tex);
+    const tex = canvasTex(cv);
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = sharp(4); row.textures.push(tex);
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(pw, ph), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
     place(mesh); group.add(mesh);
     prints.push({ cv, tex });
@@ -461,8 +475,8 @@ function plate(r, row) {
   // Less wide than a shelf's plate was: on the base it can be tall, so the logo and year read on a small screen.
   const w = 512, h = 168, logo = App.logoOf(r.id, true);
   const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
-  const c = cv.getContext("2d"), t = new THREE.CanvasTexture(cv);
-  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const c = cv.getContext("2d"), t = canvasTex(cv);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = sharp(4);
   row.textures.push(t);
   function paint(img) {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#15161a"); g.addColorStop(1, "#08090b");
@@ -519,7 +533,8 @@ function makeBox(r, row, i) {
   let contact = null;
   const tex = sleeve(g, row, box);
   box.tex = tex;
-  const art = new THREE.MeshStandardMaterial({ map: tex, roughness: row.info.kind === "card" ? 0.78 : 0.5, metalness: 0 });
+  // Printed paper: matt, and lit mostly by the lamps, so the room's reflection doesn't lay a grey sheen over the cover.
+  const art = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9, metalness: 0, envMapIntensity: 0.55 });
   box.art = art;
   if (s.real) {
     group.add(new THREE.Mesh(casePro.parts.plastic, plastic(row.info.color || "#111114")), new THREE.Mesh(casePro.parts.art, art));
