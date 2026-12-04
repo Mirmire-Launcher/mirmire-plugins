@@ -1,0 +1,4 @@
+{
+  "needs": "A decrypted dump of the European release (.3ds); the USA and Japanese releases don't work. Experimental, and a 32-bit app.",
+  "files": { "mode": "picker" }
+}

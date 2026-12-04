@@ -104,7 +104,7 @@ function latest(n) {
 
 function counts() {
   if (!catalog) return "Games rebuilt as Android apps";
-  return [catalog.list.length + " ports", mine.length ? mine.length + (mine.length === 1 ? " for a game you have" : " for games you have") : ""]
+  return [PORTS.count(catalog) + " ports", mine.length ? mine.length + (mine.length === 1 ? " for a game you have" : " for games you have") : ""]
     .filter(Boolean).join(" · ");
 }
 
@@ -114,7 +114,7 @@ function render() {
   let html;
   if (size === "small") {
     html = mark() + '<div class="name">Ports</div><div class="line one">' +
-      (mine.length ? mine.length + " for you" : catalog ? catalog.list.length + " ports" : "Browse") + "</div>";
+      (mine.length ? mine.length + " for you" : catalog ? PORTS.count(catalog) + " ports" : "Browse") + "</div>";
   } else if (size === "wide") {
     const slides = latest(6), at = slides.length ? slides[turn % slides.length] : null;
     html = mark() + '<div class="col"><div class="label">' + (at && at.game ? "Native port of your game" : "Native ports") + "</div>" +

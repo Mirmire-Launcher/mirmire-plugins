@@ -1,8 +1,8 @@
 {
   "id": "ports",
   "name": "Native ports",
-  "author": "Mirmire · catalog from DroidRecomp",
-  "version": 3,
+  "author": "Mirmire · catalog from DroidRecomp and Recompa",
+  "version": 4,
   "category": "Emulators",
   "description": "Games rebuilt as Android apps of their own (recompilations, decompilations, source ports), with the ones for games in your library first and a note when one of your games gets a port. A port of your game opens its page, where Mirmire installs and sets it up; others open on their developer's page. You need your own copy of each game.",
   "entry": "index.html",

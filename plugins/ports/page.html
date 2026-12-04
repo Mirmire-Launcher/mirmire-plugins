@@ -66,6 +66,7 @@ function draw(catalog) {
     html += "<h2>" + esc(PORTS.consoleName(s)) + " (" + groups[s].length + ")</h2>" +
       groups[s].sort((a, b) => a.t.localeCompare(b.t)).map((p) => button({ port: p }, PORTS.detail(p))).join("");
   });
+  if (catalog.partial) html += '<p class="muted">' + PORTS.count(catalog) + " ports in all: connect to the internet to see every one.</p>";
   document.getElementById("list").innerHTML = html;
   const again = keep != null && document.querySelector('button[data-i="' + keep + '"]');
   const first = again || document.querySelector("button");
@@ -88,7 +89,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 draw(PORTS.cached());
-PORTS.load().then(draw);
+PORTS.load(false, true).then(draw);
 </script>
 </body>
 </html>

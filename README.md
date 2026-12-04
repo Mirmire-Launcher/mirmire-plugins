@@ -620,5 +620,5 @@ Plugins run in a locked-down web view: they see only their own files and what th
 
 This repository also publishes `dist/ports.json`: Mirmire's list of **ports**, games rebuilt as Android apps of their
 own. It isn't a plugin. Mirmire reads it to fill the Ports console and to know which ROM each port takes.
-`tools/build_ports.py` builds it from DroidRecomp's catalog, each port's repository and No-Intro's lists. The publish
+`tools/build_ports.py` builds it from DroidRecomp's and Recompa's catalogs, each port's repository and No-Intro's lists. The publish
 workflow also runs it once a week. Fixes and additions go in `ports/overrides/`: see [ports/README.md](ports/README.md).

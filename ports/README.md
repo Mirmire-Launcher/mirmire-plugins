@@ -4,8 +4,11 @@ Mirmire's list of **ports**: games rebuilt as Android apps of their own (recompi
 ports). Mirmire uses it to put an installed port in the Ports console and, for a game from a console it has, to
 offer the port as a way to play that game.
 
-`tools/build_ports.py` builds it into `dist/ports.json` from [DroidRecomp's catalog](https://github.com/MooPuu/droid-recomp)
-(MIT) and each port's own repository. The publish workflow runs it on every push and once a week, and Mirmire
+`tools/build_ports.py` builds it into `dist/ports.json` from two catalogs, [DroidRecomp's](https://github.com/MooPuu/droid-recomp)
+(MIT) and [Recompa's](https://recompa.app/) ([kalasyan/recompa](https://github.com/kalasyan/recompa), GPL-3.0), and
+each port's own repository. Recompa lists many more ports, each with its package, its latest release, the APK's
+SHA-256 and the app's signing certificate, which Mirmire checks before installing a port. A port both list takes its
+release from Recompa and its ROM hashes, box art and details from DroidRecomp. The publish workflow runs it on every push and once a week, and Mirmire
 downloads it from the `dist` branch. Nothing here is hosted: no APKs and no game files, only where to find them.
 
 ## Overrides
@@ -16,7 +19,7 @@ package name. Use one to:
 - fix the ROM a port was matched to, or add a release it also takes (many take US and Japanese ROMs);
 - give hashes where the build found none;
 - set how the port takes its files, or where it keeps saves;
-- add a port DroidRecomp doesn't list (then `title` is needed, and `system` if the game is from a console).
+- add a port neither catalog lists (then `title` is needed, and `system` if the game is from a console).
 
 ```json
 {
@@ -33,7 +36,7 @@ package name. Use one to:
 | `system` | The Mirmire console the game came from (`n64`, `snes`, `gba`, `xbox360`…). |
 | `repo` | `owner/name` on GitHub. |
 | `apk` | An https address of the APK itself. |
-| `cover` | An https address of the game's box art (DroidRecomp's, by default). |
+| `cover` | An https address of the game's box art (DroidRecomp's, else IGDB's or SteamGridDB's through Recompa). |
 | `version` | The release tag the APK comes from. |
 | `needs` | The game files the port needs, as players read it. |
 | `roms` | The releases the port takes: `md5` as Mirmire hashes ROMs (No-Intro's; N64 in .z64 byte order) and the release's No-Intro `name`. `[]` turns the automatic hashes off. |
@@ -41,6 +44,7 @@ package name. Use one to:
 | `saves` | The folder the port keeps saves in. |
 | `fps`, `controller`, `minSdk`, `abi` | Frame-rate target, whether it plays with a controller, lowest Android API level, CPU types. |
 | `updated` | When the port last changed, as `YYYY-MM-DD`. |
+| `sha256`, `signer` | The APK's SHA-256 and its signing certificate's, in lowercase hex: Mirmire refuses a download that doesn't match. |
 | `packs` | How the port takes texture packs, for Mirmire to download them for it (below). |
 
 ## Texture packs

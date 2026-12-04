@@ -2,17 +2,20 @@
 """Builds dist/ports.json: the Android ports Mirmire recognises, and what it needs to know to offer each one.
 
 Ports are games rebuilt as Android apps of their own (recompilations, decompilations, source ports). The list comes
-from DroidRecomp's catalog (github.com/MooPuu/droid-recomp, MIT): each port's game, the console the game came from,
-its repository and its APK. The catalog has no package names, so this reads each repository's Gradle build for its
-applicationId. It also finds the ROM each port wants, as Mirmire hashes it, from the No-Intro lists that
+from two catalogs: DroidRecomp's (github.com/MooPuu/droid-recomp, MIT): each port's game, the console the game came
+from, its repository and its APK; it has no package names, so this reads each repository's Gradle build for its
+applicationId. And Recompa's (recompa.app, github.com/kalasyan/recompa, GPL-3.0), which lists many more ports, each
+with its package, its latest release, the APK's SHA-256 and the app's signing certificate: a port both list takes its
+release from Recompa, which follows each repository's latest release, and the rest from DroidRecomp. It also finds the ROM each port wants, as Mirmire hashes it, from the No-Intro lists that
 libretro-database carries (see ROM hashes below). ports/overrides/<package>.json then replaces any field by hand.
 
     python3 tools/build_ports.py                      fetch everything, write dist/ports.json
     python3 tools/build_ports.py --out FILE           write somewhere else (the app's bundled copy)
     python3 tools/build_ports.py --catalog FILE       use a DroidRecomp catalog already downloaded
+    python3 tools/build_ports.py --recompa FILE       use a Recompa index.json already downloaded
     python3 tools/build_ports.py --check              check ports/overrides only, offline (what a pull request runs)
 
-When the catalog can't be fetched or built, the ports.json already published is kept, so a bad day at DroidRecomp
+When either catalog can't be fetched or built, the ports.json already published is kept, so a bad day at DroidRecomp
 or GitHub never empties Mirmire's list. No dependencies beyond Python 3.8.
 
 ROM hashes: each port gets the md5s of the releases it takes, as Mirmire's RomHasher computes them (N64 in .z64 byte
@@ -46,6 +49,7 @@ MAX_DROPPED = 0.1  # a build that would drop more than this share of the publish
 THUNDERSTORE = "https://thunderstore.io/c/{}/"
 
 CATALOG = "https://raw.githubusercontent.com/MooPuu/droid-recomp/main/catalog.json"
+RECOMPA = "https://recompa.app/index.json"
 PUBLISHED = "https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-plugins/dist/ports.json"
 # The same libretro-database commit Mirmire's NoIntroVerifier reads, so the build and the app agree on every md5.
 NO_INTRO = "https://raw.githubusercontent.com/libretro/libretro-database/5e01cef0d4d264e05f8021d89e6b4a193fd50aa7/metadat/no-intro/"
@@ -56,6 +60,11 @@ ORIGINS = {"n64": "n64", "x360": "xbox360", "xbox": "xbox", "gc": "gc", "wii": "
            "3ds": "n3ds", "nds": "nds", "ps1": "psx", "ps2": "ps2", "ps3": "ps3", "psp": "psp", "vita": "psvita",
            "snes": "snes", "nes": "nes", "gba": "gba", "gbc": "gbc", "gb": "gb", "genesis": "megadrive",
            "saturn": "saturn", "dreamcast": "dreamcast"}
+# Recompa's console ids to Mirmire's, as ORIGINS.
+RECOMPA_ORIGINS = {"n64": "n64", "xbox360": "xbox360", "xbox": "xbox", "gamecube": "gc", "wii": "wii", "wiiu": "wiiu",
+                   "switch": "switch", "3ds": "n3ds", "ds": "nds", "ps1": "psx", "ps2": "ps2", "ps3": "ps3", "psp": "psp",
+                   "psvita": "psvita", "snes": "snes", "nes": "nes", "gba": "gba", "gbc": "gbc", "gb": "gb",
+                   "genesis": "megadrive", "32x": "sega32x", "saturn": "saturn", "dreamcast": "dreamcast", "dos": "dos"}
 # Mirmire's cartridge consoles that have a No-Intro list, by the list's name (Systems.kt's libretroName).
 DATS = {"n64": "Nintendo - Nintendo 64", "snes": "Nintendo - Super Nintendo Entertainment System",
         "nes": "Nintendo - Nintendo Entertainment System", "gb": "Nintendo - Game Boy", "gbc": "Nintendo - Game Boy Color",
@@ -87,7 +96,10 @@ MAX_PACKS = 12
 # Fields an override may set, and what each must be.
 FIELDS = {"package": str, "title": str, "system": str, "repo": str, "apk": str, "cover": str, "version": str, "needs": str,
           "roms": list, "files": dict, "saves": str, "fps": int, "controller": bool, "minSdk": int, "abi": list, "updated": str,
-          "packs": dict}
+          "packs": dict, "sha256": str, "signer": str}
+# What Recompa knows better than DroidRecomp, for a port both list from the same repository: its latest release.
+RELEASE_FIELDS = ("apk", "version", "sha256", "signer", "abi", "minSdk", "updated")
+HEX64 = re.compile(r"^[0-9a-f]{64}$")
 # Android versions as DroidRecomp writes them ("Android 9.0+ (ARM64)") to API levels.
 SDKS = {"5": 21, "5.1": 22, "6": 23, "7": 24, "7.1": 25, "8": 26, "8.1": 27, "9": 28, "10": 29, "11": 30, "12": 31,
         "13": 33, "14": 34, "15": 35, "16": 36}
@@ -308,6 +320,72 @@ def port_of(pkg, entry, readme, dats):
     return {k: v for k, v in port.items() if v is not None}
 
 
+# --- Recompa -------------------------------------------------------------------------------------------------------
+
+def recompa_ports(index, dats):
+    """The ports in Recompa's index.json, by package: one per app, so a game with several forks gives one port per
+    fork that's an app of its own (forks of one app share its package; the first listed, its main one, is kept)."""
+    ports = {}
+    for game in index.get("ports") or []:
+        if game.get("type") == "emulator":
+            continue  # it plays game files: an emulator to Mirmire, not a port
+        system = RECOMPA_ORIGINS.get(game.get("original_platform"))
+        req = game.get("requirements") or {}
+        art = game.get("art") or {}
+        forks = sorted(game.get("forks") or [], key=lambda f: f.get("channel") == "beta")  # stable releases first
+        for fork in forks:
+            pkg = fork.get("package")
+            if not pkg or not PACKAGE.match(pkg) or GENERIC.match(pkg) or pkg in NOT_A_PORT or pkg in ports:
+                continue
+            title = html.unescape(game.get("game") or game.get("name") or "").strip()
+            if not title:
+                continue
+            release = fork.get("release") or {}
+            asset = release.get("asset") or {}
+            url = asset.get("url") or ""
+            port = {"package": pkg, "title": title, "system": system, "repo": fork.get("repo")}
+            if url.startswith("https://") and url.split("?")[0].lower().endswith(".apk"):
+                port["apk"] = url  # a ZIP holding the APK isn't something Mirmire installs
+                port["version"] = release.get("tag")
+                sha = (asset.get("sha256") or "").lower()
+                port["sha256"] = sha if HEX64.match(sha) else None
+            signer = (fork.get("signer_sha256") or "").lower()
+            port["signer"] = signer if HEX64.match(signer) else None
+            for cover in (art.get("igdb_cover"), art.get("cover")):
+                if isinstance(cover, str) and cover.startswith("https://"):
+                    port["cover"] = cover  # IGDB's box art, else SteamGridDB's
+                    break
+            abi = asset.get("abis") or req.get("abi")
+            port["abi"] = [a for a in abi if isinstance(a, str)] or None if isinstance(abi, list) else None
+            port["minSdk"] = req.get("min_sdk") if isinstance(req.get("min_sdk"), int) else None
+            published = release.get("published_at") or ""
+            port["updated"] = published[:10] if re.match(r"^\d{4}-\d{2}-\d{2}", published) else None
+            roms = roms_for(dats.get(system) or [], {"game": title, "description": game.get("description")}, "")
+            port["roms"] = roms or None
+            ports[pkg] = {k: v for k, v in port.items() if v is not None}
+    return ports
+
+
+def merge(ports, recompa):
+    """DroidRecomp's [ports] with Recompa's added: a port only Recompa lists comes in as it is; one both list keeps
+    DroidRecomp's game, hashes and box art, and takes the release from Recompa when both follow the same repository."""
+    out = dict(ports)
+    for pkg, theirs in recompa.items():
+        ours = out.get(pkg)
+        if not ours:
+            out[pkg] = theirs
+            continue
+        merged = dict(ours)
+        if (ours.get("repo") or "").lower() == (theirs.get("repo") or "").lower():
+            for k in RELEASE_FIELDS:
+                if theirs.get(k) is not None:
+                    merged[k] = theirs[k]
+        for k, v in theirs.items():
+            merged.setdefault(k, v)  # what DroidRecomp didn't have: a cover, a signer, hashes
+        out[pkg] = merged
+    return out
+
+
 # --- Texture packs -------------------------------------------------------------------------------------------------
 
 def store_packs(community, listing, match=None):
@@ -347,7 +425,7 @@ def packs_of(spec, stores):
     return out
 
 
-def build(catalog, packages, readmes, dats, overrides, guessed=frozenset(), stores=None):
+def build(catalog, packages, readmes, dats, overrides, guessed=frozenset(), stores=None, recompa=None):
     """The ports list. [packages] is each repository's app id; [guessed] the repositories whose id was picked by
     namespace rather than stated (see package_of)."""
     apps = [a for a in catalog["apps"] if "github.com/" in a.get("repo_url", "") and a.get("repo")]
@@ -366,6 +444,7 @@ def build(catalog, packages, readmes, dats, overrides, guessed=frozenset(), stor
         # One repository listed for several games (a collection, or an engine): the package doesn't say which game.
         if len(entries) == 1:
             ports[pkg] = port_of(pkg, entries[0], readmes.get(entries[0]["repo"], ""), dats)
+    ports = merge(ports, recompa or {})
     for pkg, override in overrides.items():
         merged = {**ports.get(pkg, {}), **override, "package": pkg}
         # "roms": [] turns the automatic hashes off; any other field set to null removes it.
@@ -488,6 +567,7 @@ def main():
     args = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     args.add_argument("--check", action="store_true", help="check ports/overrides only, offline")
     args.add_argument("--catalog", type=Path, help="a DroidRecomp catalog.json already downloaded")
+    args.add_argument("--recompa", type=Path, help="a Recompa index.json already downloaded")
     args.add_argument("--out", type=Path, default=OUT, help="where to write ports.json (default dist/ports.json)")
     opts = args.parse_args()
 
@@ -513,10 +593,14 @@ def main():
             lists = dict(zip(DATS, pool.map(lambda s: fetch(NO_INTRO + urllib.parse.quote(DATS[s] + ".dat"), timeout=60), DATS)))
         dats = {s: parse_dat(t) for s, t in lists.items() if t}
         stores = thunderstore_lists(overrides)
+        index = json.loads((opts.recompa.read_text(encoding="utf-8") if opts.recompa else fetch(RECOMPA, timeout=120)) or "")
+        recompa = recompa_ports(index, dats)
+        if not recompa:
+            raise ValueError("Recompa's catalog has no ports")
         missing = sorted(set(DATS) - set(dats))
         if missing:
             print("No-Intro lists that didn't load (those consoles get no hashes this time): " + ", ".join(missing), file=sys.stderr)
-        ports = build(catalog, packages, readmes, dats, overrides, guessed, stores)
+        ports = build(catalog, packages, readmes, dats, overrides, guessed, stores, recompa)
     except Exception as e:  # anything at all: the published list stays
         return keep_published(opts.out, e)
     if not ports:
@@ -538,11 +622,12 @@ def main():
             print(f"  {p['package']:<44} {rom['from']:<9} {rom['md5'][:8]}  {rom['name']}")
     cartridge = [p for p in ports if p.get("system") in DATS]
     hashed = [p for p in cartridge if p.get("roms")]
-    write(opts.out, ports, "DroidRecomp catalog " + str(catalog.get("catalogVersion", "")) + ", " + str(catalog.get("updatedAt", "")))
+    write(opts.out, ports, "DroidRecomp catalog " + str(catalog.get("catalogVersion", "")) + ", " + str(catalog.get("updatedAt", ""))
+          + "; Recompa catalog " + str(index.get("generated_at", "")))
     for p in ports:
         for pack in (p.get("packs") or {}).get("list", []):
             print(f"  {p['package']:<44} pack      {pack['name']} ({round((pack.get('size') or 0) / 1e6)} MB)")
-    print(f"{len(ports)} ports ({len(overrides)} override(s)); {len(hashed)} of {len(cartridge)} cartridge ports have ROM hashes -> {opts.out}")
+    print(f"{len(ports)} ports ({len(recompa)} from Recompa, {len(overrides)} override(s)); {len(hashed)} of {len(cartridge)} cartridge ports have ROM hashes -> {opts.out}")
     return 0
 
 

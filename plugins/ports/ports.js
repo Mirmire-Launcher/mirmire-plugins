@@ -5,37 +5,66 @@
 const PORTS = (function () {
   const URL = "https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-plugins/dist/ports.json";
   const FRESH = 12 * 60 * 60 * 1000;   // ask again after twelve hours; the catalog changes about once a week
-  const KEPT = 2;                         // what a kept copy holds; an older one (without covers) is fetched again
-  const COVERS = "https://moopuu.github.io/droid-recomp/covers/";   // most covers are here, so kept without it
+  const KEPT = 3;                         // what a kept copy holds; an older one is fetched again
+  const BUDGET = 56000;                   // what the kept copy may take of the plugin's 64,000 characters
+  const NEWEST = 40;                      // the newest ports kept for offline, besides the ones for your games
+  // Where the covers are, kept as a short prefix: "" for DroidRecomp's, "i:" for IGDB's, "g:" for SteamGridDB's.
+  const COVERS = "https://moopuu.github.io/droid-recomp/covers/";
+  const HOSTS = { "i:": "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/", "g:": "https://cdn2.steamgriddb.com/grid/" };
+  let full = null;                        // the whole catalog, once fetched this session
 
   function cached() { try { return JSON.parse(mirmire.storage.get("catalog") || "null"); } catch (e) { return null; } }
 
   /** What the plugin keeps of one port: the whole catalog is more than a plugin may store. */
   function trim(p) {
     const c = p.cover || "";
-    return { p: p.package, t: p.title, s: p.system || "", r: p.repo || "", u: p.updated || "", f: p.fps || 0,
-             c: c.startsWith(COVERS) ? c.slice(COVERS.length) : c };
+    let short = c.startsWith(COVERS) ? c.slice(COVERS.length) : c;
+    Object.keys(HOSTS).forEach((k) => { if (c.startsWith(HOSTS[k])) short = k + c.slice(HOSTS[k].length); });
+    return { p: p.package, t: p.title, s: p.system || "", r: p.repo || "", u: p.updated || "", f: p.fps || 0, c: short };
   }
 
   /** The address of a port's box art, or "" when it has none. */
-  function cover(p) { return !p.c ? "" : p.c.startsWith("https://") ? p.c : COVERS + p.c; }
+  function cover(p) {
+    const c = p.c || "", host = HOSTS[c.slice(0, 2)];
+    return !c ? "" : c.startsWith("https://") ? c : host ? host + c.slice(2) : COVERS + c;
+  }
 
-  /** The catalog, from the web when the kept copy is old (or [force]), else the kept copy. Null when there's neither. */
-  async function load(force) {
+  /** What's kept for offline: the catalog holds more ports than a plugin may store, so the ones for your games and the
+      newest, as many as fit. [count] is how many the whole catalog has. */
+  function keep(catalog) {
+    const mine = forYou(catalog.list).map((m) => m.port);
+    for (let n = NEWEST; n >= 0; n = n > 10 ? n - 10 : n - 1) {
+      const ids = {}, list = mine.concat(newest(catalog.list, n)).filter((p) => !ids[p.p] && (ids[p.p] = true));
+      const text = JSON.stringify({ v: KEPT, at: catalog.at, count: catalog.list.length, partial: true, list: list });
+      if (text.length <= BUDGET) { mirmire.storage.set("catalog", text); return; }
+    }
+  }
+
+  /**
+   * The catalog, from the web when the kept copy is old (or [force]), else the kept copy. [whole]: every port is
+   * wanted (the full page), so a kept copy, which holds only some, is fetched again. Null when there's neither.
+   */
+  async function load(force, whole) {
+    if (full && !force && Date.now() - full.at < FRESH) return full;
     const kept = cached();
-    if (!force && kept && kept.v === KEPT && Date.now() - kept.at < FRESH) return kept;
+    const usable = kept && kept.v === KEPT;
+    if (!force && usable && Date.now() - kept.at < FRESH && !(whole && kept.partial)) return kept;
     try {
       const r = await fetch(URL, { cache: "no-store" });
       if (!r.ok) return kept;
       const d = await r.json();
       const next = { v: KEPT, at: Date.now(), list: (d.ports || []).filter((p) => p.package && p.title).map(trim) };
       if (!next.list.length) return kept;
-      mirmire.storage.set("catalog", JSON.stringify(next));
+      full = next;
+      keep(next);
       return next;
     } catch (e) {
-      return kept;
+      return kept;  // an older kept copy still shows, offline
     }
   }
+
+  /** How many ports the catalog has, even when only some are kept. */
+  function count(catalog) { return catalog ? catalog.count || catalog.list.length : 0; }
 
   /** A name reduced to what identifies the game: Mirmire's own rule, so "Legend of Zelda, The - Majora's Mask (USA).z64"
       and "The Legend of Zelda: Majora's Mask" are the same game. */
@@ -109,7 +138,7 @@ const PORTS = (function () {
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  return { URL, cached, load, cover, key, forYou, newest, consoleName, age, detail, esc };
+  return { URL, cached, load, count, cover, key, forYou, newest, consoleName, age, detail, esc };
 })();
 
 /** An <img> whose picture didn't load: the console's icon next, then the plugin's own. */

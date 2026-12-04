@@ -197,5 +197,50 @@ class Build(unittest.TestCase):
             self.assertEqual(len(bp.check_override(bad)), 4)
 
 
+class Recompa(unittest.TestCase):
+    SHA = "a" * 64
+
+    def index(self):
+        fork = lambda repo, pkg, url, **kw: {"repo": repo, "package": pkg, "signer_sha256": "B" * 64, "release": {
+            "tag": "v2", "published_at": "2026-12-01T22:49:16Z", "asset": {"url": url, "size": 1, "sha256": self.SHA, "abis": ["arm64-v8a"]}}, **kw}
+        return {"ports": [
+            {"id": "bk", "game": "Banjo-Kazooie", "original_platform": "n64", "type": "recomp", "requirements": {"abi": ["arm64-v8a"], "min_sdk": 26},
+             "art": {"igdb_cover": "https://images.igdb.com/bk.jpg", "cover": "https://cdn2.steamgriddb.com/bk.png"},
+             "forks": [fork("AurelioB/BanjoRecomp-Android", "com.aure.banjorecomp", "https://github.com/x/releases/download/v2/bk.apk")]},
+            {"id": "albw", "game": "The Legend of Zelda: A Link Between Worlds", "original_platform": "3ds", "type": "recomp",
+             "requirements": {"abi": ["armeabi-v7a"], "min_sdk": 24}, "art": {},
+             "forks": [fork("a/beta", "io.x.albw", "https://github.com/a/beta/releases/download/v2/b.apk", channel="beta"),
+                       fork("spacestate1/albw-native", "io.x.albw", "https://github.com/s/releases/download/v2/albw.apk"),
+                       fork("z/zipped", "io.x.zip", "https://github.com/z/releases/download/v2/game.zip")]},
+            {"id": "p4g", "game": "Persona 4 Golden", "original_platform": "pc", "type": "emulator", "requirements": {}, "art": {},
+             "forks": [fork("q/p4g", "io.x.p4g", "https://github.com/q/releases/download/v2/p.apk")]}]}
+
+    def test_reads_ports_by_package(self):
+        ports = bp.recompa_ports(self.index(), {"n64": N64})
+        self.assertEqual(sorted(ports), ["com.aure.banjorecomp", "io.x.albw", "io.x.zip"])  # the emulator isn't a port
+        bk = ports["com.aure.banjorecomp"]
+        self.assertEqual((bk["system"], bk["version"], bk["sha256"], bk["signer"], bk["minSdk"], bk["updated"]),
+                         ("n64", "v2", self.SHA, "b" * 64, 26, "2026-12-01"))
+        self.assertEqual(bk["cover"], "https://images.igdb.com/bk.jpg")  # IGDB's box art before SteamGridDB's
+        self.assertEqual(bk["roms"][0]["name"], "Banjo-Kazooie (USA)")
+        self.assertEqual(ports["io.x.albw"]["repo"], "spacestate1/albw-native")  # the stable fork, not the beta
+        self.assertEqual(ports["io.x.albw"]["system"], "n3ds")
+        self.assertNotIn("apk", ports["io.x.zip"])  # a ZIP isn't installed
+
+    def test_merge_takes_the_release_only_from_the_same_repository(self):
+        recompa = bp.recompa_ports(self.index(), {})
+        ours = {"com.aure.banjorecomp": {"package": "com.aure.banjorecomp", "title": "Banjo-Kazooie", "repo": "aurelioB/banjorecomp-android",
+                                         "apk": "https://old/bk.apk", "version": "v1", "cover": "https://moopuu/bk.jpg",
+                                         "roms": [{"md5": md5(1), "name": "Banjo-Kazooie (USA)", "from": "readme"}]},
+                "io.x.albw": {"package": "io.x.albw", "title": "ALBW", "repo": "someone/else", "apk": "https://else/a.apk"}}
+        merged = bp.merge(ours, recompa)
+        bk = merged["com.aure.banjorecomp"]
+        self.assertEqual((bk["apk"], bk["version"], bk["sha256"]), ("https://github.com/x/releases/download/v2/bk.apk", "v2", self.SHA))
+        self.assertEqual((bk["cover"], bk["roms"][0]["from"]), ("https://moopuu/bk.jpg", "readme"))  # DroidRecomp's kept
+        albw = merged["io.x.albw"]
+        self.assertEqual((albw["apk"], albw["title"]), ("https://else/a.apk", "ALBW"))  # another repository's release isn't taken
+        self.assertIn("io.x.zip", merged)
+
+
 if __name__ == "__main__":
     unittest.main()
