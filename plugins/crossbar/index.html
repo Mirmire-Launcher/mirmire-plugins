@@ -72,6 +72,28 @@
   body.touch .hints.touch { display: flex; }
   body.touch .clock { right: calc(var(--side, 0px) + 150px); }
   @media (max-width: 640px) { .hints, body.touch .hints.touch { display: none; } }
+  /* Until the library has arrived, as Shelves does: Mirmire's mark and a little cross whose consoles light up along the
+     bar one after another, so the menu doesn't appear and redraw itself as the games come in. It fades out once
+     they're there (see Start). */
+  html { background: #0b1220; }
+  #splash { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6vh;
+            background: linear-gradient(160deg, var(--sky1, #1d3d6e), var(--sky2, #12264a) 55%, var(--sky3, #070d1c)); transition: opacity .5s ease, visibility 0s .5s; }
+  #splash.gone { opacity: 0; visibility: hidden; }
+  #splash .brand { height: 17vh; margin-bottom: 3vh; color: #fff; }
+  #splash .mini { position: relative; width: 30vh; height: 15vh; }
+  #splash .mini i { position: absolute; width: 4.4vh; height: 4.4vh; margin: -2.2vh 0 0 -2.2vh; border-radius: 1vh; background: rgba(255, 255, 255, .9);
+                    box-shadow: 0 .6vh 1.4vh rgba(0, 0, 0, .35); opacity: .22; animation: light 2.4s ease-in-out infinite; }
+  #splash .mini i:nth-of-type(1) { left: 12%; top: 32%; animation-delay: 0s; }
+  #splash .mini i:nth-of-type(2) { left: 37%; top: 32%; animation-delay: .3s; }
+  #splash .mini i:nth-of-type(3) { left: 62%; top: 32%; animation-delay: .6s; }
+  #splash .mini i:nth-of-type(4) { left: 87%; top: 32%; animation-delay: .9s; }
+  #splash .mini i:nth-of-type(5) { left: 37%; top: 74%; width: 3.4vh; height: 3.4vh; margin: -1.7vh 0 0 -1.7vh; animation-delay: 1.2s; }
+  #splash .mini b { position: absolute; left: 0; right: 0; top: 32%; height: .3vh; margin-top: -.15vh; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .45), transparent); }
+  #splash h2 { margin: 3.2vh 0 0; font-size: 4.4vh; font-weight: 800; letter-spacing: .02em; text-shadow: 0 .08em .25em rgba(0, 0, 0, .5); }
+  #splash p { margin: 0; font-size: 2.2vh; opacity: .8; }
+  @keyframes light { 0%, 100% { opacity: .22; transform: none; } 18% { opacity: 1; transform: scale(1.25); } 40% { opacity: .22; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { #splash .mini i { animation: none; opacity: .8; } }
+  .item.quiet { animation: none; }
 </style>
 </head>
 <body>
@@ -82,6 +104,13 @@
 <div class="clock"><span id="time"></span><small id="date"></small></div>
 <div class="hints pad"><span><b>A</b> Play</span><span><b>Y</b> Details</span><span><b>X</b> Favorite</span><span><b>L1 R1</b> Jump</span><span><b>Start</b> Menu</span></div>
 <div class="hints touch"><span><b>Swipe</b> Browse</span><span><b>Tap</b> Play</span><span><b>Hold</b> Details</span></div>
+<!-- Shown from the first moment, until the library has arrived. -->
+<div id="splash" role="status" aria-label="Loading Crossbar">
+  <svg class="brand" viewBox="104 30 112 112" aria-label="Mirmire"><g transform="translate(128 32)"><path fill="#FFD584" d="M30,4 H34 V10 H30 Z M10,14 L13,11 L18,16 L15,19 Z M46,16 L51,11 L54,14 L49,19 Z"/><path fill="#FFB84D" d="M12,35 A20,20 0 0,1 52,35 H45 L39,28 L31,36 L24,29 L18,35 Z"/><path fill="#FF795D" d="M10,40 H54 V44 H10 Z"/><path fill="#F25967" d="M21,49 H43 V53 H21 Z"/></g><path fill="currentColor" d="M109.74 137.0V117.68H114.55599999999998L119.98799999999999 129.272L125.41999999999999 117.68H130.236V137.0H126.204V124.792L121.66799999999999 134.48H118.30799999999999L113.77199999999999 124.792V137.0ZM134.46399999999997 119.78V116.0H138.49599999999998V119.78ZM134.54799999999997 137.0V122.216H138.41199999999998V137.0ZM142.33199999999997 137.0V124.12Q143.36799999999997 122.216 146.30799999999996 122.216H149.33199999999997L151.01199999999997 123.476V125.576H147.34399999999997Q146.50399999999996 125.576 146.19599999999997 125.996V137.0ZM153.75599999999997 137.0V122.216H170.61199999999997Q175.14799999999997 122.216 175.14799999999997 126.752V137.0H171.284V126.472Q171.284 125.576 170.38799999999998 125.576H166.384V137.0H162.51999999999998V125.576H157.61999999999998V137.0ZM178.98399999999998 119.78V116.0H183.016V119.78ZM179.06799999999998 137.0V122.216H182.932V137.0ZM186.85199999999998 137.0V124.12Q187.88799999999998 122.216 190.82799999999997 122.216H193.85199999999998L195.53199999999998 123.476V125.576H191.86399999999998Q191.02399999999997 125.576 190.71599999999998 125.996V137.0ZM198.052 132.464V126.752Q198.052 122.216 202.588 122.216H206.22799999999998Q210.76399999999998 122.216 210.76399999999998 126.752V131.036H201.916V132.744Q201.916 133.64 202.81199999999998 133.64H210.20399999999998V135.74L208.524 137.0H202.588Q198.052 137.0 198.052 132.464ZM201.916 128.068H206.89999999999998V126.472Q206.89999999999998 125.576 206.004 125.576H202.81199999999998Q201.916 125.576 201.916 126.472Z"/></svg>
+  <div class="mini"><b></b><i></i><i></i><i></i><i></i><i></i></div>
+  <h2>Crossbar</h2>
+  <p>Lining up your consoles…</p>
+</div>
 <script>
 (function () {
   var m = window.mirmire;
@@ -203,6 +232,12 @@
     draw();
   }
 
+  /** What a row shows, so a row is built again only when that changes. */
+  function signature(it) {
+    var g = it.game;
+    return g ? [it.title, g.favorite, g.onDevice, g.playTimeMinutes, g.lastPlayed, g.systemName].join("|") : it.title + "|" + (it.sub || "");
+  }
+
   function keep(els, wanted) { Object.keys(els).forEach(function (k) { if (!wanted[k]) { els[k].remove(); delete els[k]; } }); }
 
   function picture(html, src) {
@@ -247,9 +282,13 @@
     var list = column(), index = at(), id = cats[cat].id;
     wanted = {};
     for (var j = Math.max(0, index - 4); j <= Math.min(list.length - 1, index + 8); j++) {
-      var it = list[j], key = id + "|" + it.key, d = j - index, row_ = itemEls[key];
+      var it = list[j], key = id + "|" + it.key, d = j - index, row_ = itemEls[key], sig = signature(it), again = false;
+      // The library came again with this game changed (a favorite, downloaded, played): build its row anew, in place.
+      if (row_ && row_.sig !== sig) { row_.remove(); row_ = null; again = true; }
       if (!row_) {
         row_ = itemEls[key] = document.createElement("div");
+        row_.sig = sig;
+        row_.quiet = again;
         row_.appendChild(picture(it.glyph && glyph(it.glyph), it.game && m.games.art(it.game.id, "box", Math.round(4.5 * em))));
         var text = row_.appendChild(document.createElement("div"));
         text.className = "text";
@@ -260,7 +299,7 @@
         $("column").appendChild(row_);
       }
       row_.dataset.item = j;
-      row_.className = "item" + (d === 0 ? " on" : "") + (it.game && !it.game.onDevice ? " away" : "");
+      row_.className = "item" + (d === 0 ? " on" : "") + (it.game && !it.game.onDevice ? " away" : "") + (row_.quiet ? " quiet" : "");
       var name = row_.querySelector(".name"), line = row_.querySelector(".sub");
       name.firstChild.textContent = it.title;
       if (it.game && it.game.favorite) name.firstChild.insertAdjacentHTML("afterbegin", '<svg viewBox="0 0 24 24"><path d="' + GLYPHS.heart + '"/></svg> ');
@@ -430,11 +469,13 @@
   window.addEventListener("mirmire:library", function () {
     var it = selected(), id = cats[cat].id;
     load();
+    // The first time the games arrive, go back to the console you were on last time, which wasn't there before them.
+    if (!shown && saved.cat) { var back = cats.findIndex(function (c) { return c.id === saved.cat; }); if (back >= 0) cat = back; }
     // Stay on the same game if the list moved under it.
     if (it && cats[cat].id === id) { var j = column().findIndex(function (x) { return x.key === it.key; }); if (j >= 0) place[id] = j; }
-    Object.keys(itemEls).forEach(function (k) { itemEls[k].remove(); }); itemEls = {};
-    Object.keys(catEls).forEach(function (k) { catEls[k].remove(); }); catEls = {};
+    // Rows and consoles still showing the same thing stay as they are (see draw), so a sync doesn't make the menu blink.
     draw();
+    ready();
   });
 
   function tick() {
@@ -545,11 +586,18 @@
       hue = (max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
       sat = Math.max(45, Math.min(80, d / (1 - Math.abs(max + min - 1)) * 100));
     } else { hue = 215; sat = 12; }       // a grey theme gets a grey sky
+    var root = document.documentElement.style;
+    root.setProperty("--sky1", "hsl(" + hue + "," + sat + "%,36%)");
+    root.setProperty("--sky2", "hsl(" + (hue + 12) + "," + sat + "%,22%)");
+    root.setProperty("--sky3", "hsl(" + (hue + 28) + "," + (sat * .9) + "%,9%)");
   }
 
   function sizeSky() {
     // The page's own resolution, not the screen's: plenty for something this soft, and it keeps a handheld cool.
-    sky.width = Math.max(320, Math.round(W)); sky.height = Math.max(180, Math.round(H));
+    var w = Math.max(320, Math.round(W)), h = Math.max(180, Math.round(H));
+    if (sky.width === w && sky.height === h) return;
+    sky.width = w; sky.height = h;           // this clears it: paint it again now rather than up to a frame later
+    if (ctx) { last = 0; paint(performance.now(), true); }
   }
 
   /** One ribbon: a band between two wandering curves, brighter along its upper edge. */
@@ -584,9 +632,9 @@
   }
 
   var last = 0;
-  function paint(ms) {
-    requestAnimationFrame(paint);
-    if (document.hidden || ms - last < 32) return;     // about 30 pictures a second; none while Mirmire is behind a game
+  function paint(ms, once) {
+    if (!once) requestAnimationFrame(paint);
+    if (document.hidden || (!once && ms - last < 32)) return;     // about 30 pictures a second; none while Mirmire is behind a game
     last = ms;
     var t = ms / 1000, w = sky.width, h = sky.height;
     var back = ctx.createLinearGradient(0, 0, w * .35, h);
@@ -618,6 +666,17 @@
   measure();
   weather();
   requestAnimationFrame(paint);
+
+  // Mirmire tells the page when the library is there ("mirmire:library", once it has stopped changing after Big Picture
+  // opens). The splash waits for that, so a library still loading doesn't make the menu redraw itself in front of you,
+  // but never more than a few seconds.
+  var shown = false;
+  function ready() {
+    if (shown) return;
+    shown = true;
+    requestAnimationFrame(function () { $("splash").classList.add("gone"); });
+  }
+  setTimeout(ready, 4000);
 })();
 </script>
 </body>
