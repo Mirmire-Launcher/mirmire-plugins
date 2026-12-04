@@ -458,6 +458,16 @@ What's new in Android emulation, on your Home page, from [EmuHub](https://getemu
 
 Select the widget for the full list: your updates, the 24 newest releases with a line about each, and **Browse the whole catalog on EmuHub**. Every row opens that emulator's page on EmuHub inside Mirmire, with its guides and downloads; downloads open in your browser. The list is read at most every six hours and kept on the device, so it shows offline too. Nothing about you is sent: the widget only reads EmuHub's list. Unofficial.
 
+![The EmuHub widget at its large size: the latest releases and the emulator of the day](screenshots/emuhub-widget.jpg)
+
+![The EmuHub widget at its medium, wide and small sizes](screenshots/emuhub-sizes.jpg)
+
+| **The full list** | **The catalog, full screen** |
+|---|---|
+| ![Updates for your emulators and the latest releases](screenshots/emuhub-list.jpg) | ![EmuHub's catalog open inside Mirmire](screenshots/emuhub-catalog.jpg) |
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
 <a id="native-ports"></a>
 
 ### <img src="plugins/ports/icon.png" width="32" height="32" alt=""> Native ports
@@ -478,13 +488,12 @@ Select the widget for every port, by console. A port of your game opens that gam
 port from its developer's release and helps give it the game's file. Any other opens its developer's page inside
 Mirmire. The catalog is read at most every twelve hours and kept on the device; your library never leaves it.
 
-![The EmuHub widget at its large size: the latest releases and the emulator of the day](screenshots/emuhub-widget.jpg)
+For a port the catalog lists texture packs for (from [Thunderstore](https://thunderstore.io/)), the game's page has
+**More › Texture packs**, where Mirmire downloads a pack and puts it where that port takes it.
 
-![The EmuHub widget at its medium, wide and small sizes](screenshots/emuhub-sizes.jpg)
-
-| **The full list** | **The catalog, full screen** |
+| **Every port, your games first** | **A port on its game's page** |
 |---|---|
-| ![Updates for your emulators and the latest releases](screenshots/emuhub-list.jpg) | ![EmuHub's catalog open inside Mirmire](screenshots/emuhub-catalog.jpg) |
+| ![The Native ports page: ports of games in your library first, each with its box art](screenshots/ports-page.jpg) | ![Mario Kart 64's page with Get native port, and which port it is](screenshots/ports-game.jpg) |
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 
