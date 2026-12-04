@@ -22,11 +22,12 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#speedrun-clock" title="Speedrun clock"><img src="plugins/speedrun-clock/icon.png" width="64" height="64" alt="Speedrun clock"></a>
   <a href="#steam" title="Steam"><img src="plugins/steam/icon.png" width="64" height="64" alt="Steam"></a>
   <a href="#emuhub-catalog" title="EmuHub catalog"><img src="plugins/emuhub/icon.png" width="64" height="64" alt="EmuHub catalog"></a>
+  <a href="#native-ports" title="Native ports"><img src="plugins/ports/icon.png" width="64" height="64" alt="Native ports"></a>
   <a href="#vitals" title="Vitals"><img src="plugins/vitals/icon.png" width="64" height="64" alt="Vitals"></a>
   <a href="#sky-clock" title="Sky Clock"><img src="plugins/sky-clock/icon.png" width="64" height="64" alt="Sky Clock"></a>
 </p>
 
-21 plugins in 6 categories: [Big Picture](#big-picture) (5), [Home server](#home-server) (10), [Play stats](#play-stats) (3), [Emulators](#emulators) (1), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+22 plugins in 6 categories: [Big Picture](#big-picture) (5), [Home server](#home-server) (10), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
@@ -435,11 +436,12 @@ It only reads. Your key stays in the widget's storage on your device and goes on
 
 ## Emulators
 
-What's new for the emulators you use.
+What's new for the emulators you use, and for games that no longer need one.
 
 | Plugin | What it does | Can |
 |:-:|---|---|
 | <img src="plugins/emuhub/icon.png" width="36" height="36" alt=""><br>**[EmuHub catalog](#emuhub-catalog)** | The latest emulator releases from [EmuHub](https://getemuhub.app/)'s catalog, an emulator of the day, and a note when one you have has a newer version. Unofficial. | Use the internet · open getemuhub.app inside Mirmire · see your emulators |
+| <img src="plugins/ports/icon.png" width="36" height="36" alt=""><br>**[Native ports](#native-ports)** | Games rebuilt as Android apps of their own, with the ones for games in your library first, and a note when one of your games gets a port. | Read your library · use the internet · open github.com inside Mirmire |
 
 <a id="emuhub-catalog"></a>
 
@@ -455,6 +457,26 @@ What's new in Android emulation, on your Home page, from [EmuHub](https://getemu
 - **How big the catalog is,** and how many entries were updated this week.
 
 Select the widget for the full list: your updates, the 24 newest releases with a line about each, and **Browse the whole catalog on EmuHub**. Every row opens that emulator's page on EmuHub inside Mirmire, with its guides and downloads; downloads open in your browser. The list is read at most every six hours and kept on the device, so it shows offline too. Nothing about you is sent: the widget only reads EmuHub's list. Unofficial.
+
+<a id="native-ports"></a>
+
+### <img src="plugins/ports/icon.png" width="32" height="32" alt=""> Native ports
+
+`Widget · Emulators` · Can: Read your library · use the internet · open github.com inside Mirmire · [Files](plugins/ports)
+
+Ports are games rebuilt as Android apps of their own (recompilations, decompilations, source ports): they run without an
+emulator, often at higher frame rates and in widescreen, and need your own copy of the game. This widget shows them from
+Mirmire's [ports catalog](ports/README.md):
+
+- **For your games:** ports of games in your library come first, with the game's cover and a count on the icon. One
+  you have installed says so; its game's page has **Play native**.
+- **The newest ports:** with the console the game came from, its frame rate when it's above 60, and when it changed.
+  The wide size shows one at a time; the large size puts your games and the newest side by side.
+- **A note** when one of your games gets a port.
+
+Select the widget for every port, by console. A port of your game opens that game's page, where Mirmire installs the
+port from its developer's release and helps give it the game's file. Any other opens its developer's page inside
+Mirmire. The catalog is read at most every twelve hours and kept on the device; your library never leaves it.
 
 ![The EmuHub widget at its large size: the latest releases and the emulator of the day](screenshots/emuhub-widget.jpg)
 
@@ -581,6 +603,13 @@ These go with the fields in [Make plugins](https://github.com/Mirmire-Launcher/m
 
 - `plugins/` holds each plugin's files.
 - `tools/build.py` checks them and builds `dist/index.json` and one ZIP per plugin.
-- On every push to `main`, the **Publish catalog** workflow puts those on the `dist` branch. Mirmire reads `index.json` from there and downloads a plugin's ZIP when a player installs it, checking it against the checksum in the index.
+- On every push to `main` (and once a week, for the ports catalog), the **Publish catalog** workflow puts those on the `dist` branch. Mirmire reads `index.json` from there and downloads a plugin's ZIP when a player installs it, checking it against the checksum in the index.
 
 Plugins run in a locked-down web view: they see only their own files and what their permissions name, never the player's files, saves or settings.
+
+### The ports catalog
+
+This repository also publishes `dist/ports.json`: Mirmire's list of **ports**, games rebuilt as Android apps of their
+own. It isn't a plugin. Mirmire reads it to fill the Ports console and to know which ROM each port takes.
+`tools/build_ports.py` builds it from DroidRecomp's catalog, each port's repository and No-Intro's lists. The publish
+workflow also runs it once a week. Fixes and additions go in `ports/overrides/`: see [ports/README.md](ports/README.md).

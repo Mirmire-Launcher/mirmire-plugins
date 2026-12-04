@@ -1,9 +1,12 @@
 name: Publish catalog
 
-# Builds dist/index.json and the plugin ZIPs and puts them on the "dist" branch, which Mirmire reads.
+# Builds dist/index.json, the plugin ZIPs and dist/ports.json and puts them on the "dist" branch, which Mirmire reads.
+# Also weekly: the ports catalog follows DroidRecomp's, which changes without a push here.
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 6 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -19,6 +22,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/build.py
+      # Keeps the published ports.json when the catalog can't be built, so this step doesn't stop the plugins.
+      - run: python3 tools/build_ports.py
+        continue-on-error: true
       - name: Push dist
         run: |
           cd dist

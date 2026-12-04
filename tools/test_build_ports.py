@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Offline tests for build_ports.py's matching: python3 tools/test_build_ports.py"""
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("build_ports", Path(__file__).with_name("build_ports.py"))
+bp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(bp)
+
+
+def dat(*games):
+    """A No-Intro list with one ROM per (name, md5[, file extension])."""
+    out = []
+    for g in games:
+        name, md5, ext = (g + ("z64",))[:3]
+        out.append(f'game (\n\tname "{name}"\n\trom ( name "{name}.{ext}" size 1 crc 0 md5 {md5.upper()} sha1 {(md5 + md5[:8]).upper()} )\n)\n')
+    return bp.parse_dat("".join(out))
+
+
+def md5(n):
+    return f"{n:032x}"
+
+
+N64 = dat(("Banjo-Kazooie (USA)", md5(1)), ("Banjo-Kazooie (USA)", md5(2), "v64"), ("Banjo-Kazooie (USA) (Rev 1)", md5(3)),
+          ("Banjo-Kazooie (Europe) (En,Fr,De)", md5(4)), ("Perfect Dark (USA)", md5(5)), ("Perfect Dark (USA) (Rev 1)", md5(6)),
+          ("Legend of Zelda, The - Majora's Mask (USA)", md5(7)), ("Legend of Zelda, The - Majora's Mask (USA) (GameCube)", md5(8)),
+          ("Star Fox 64 (USA)", md5(9)), ("Star Fox 64 (USA) (LodgeNet)", md5(10)), ("Doraemon 3 - Nobita no Machi SOS! (Japan)", md5(11)))
+GBC = dat(("Pokemon Gold (Taiwan) (En)", md5(20)), ("Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible)", md5(21)),
+          ("Wario Land 3 (World) (En,Ja)", md5(22)), ("Foo (China)", md5(23)))
+
+
+def names(rows, needs, game=""):
+    return [n for n, _ in bp.pick(rows, needs, game)]
+
+
+class Pick(unittest.TestCase):
+    def test_n64_keeps_only_z64_rows(self):
+        self.assertEqual([a["md5"] for _, a in bp.pick(N64, "Banjo-Kazooie (USA) v1.0 ROM (.z64)", "")], [md5(1)])
+
+    def test_revision(self):
+        self.assertEqual(names(N64, "Perfect Dark (USA) v1.1 ROM (.z64)"), ["Perfect Dark (USA) (Rev 1)"])
+        self.assertEqual(names(N64, "Perfect Dark (USA) v1.0 ROM (.z64)"), ["Perfect Dark (USA)"])
+        # No revision named: the first release.
+        self.assertEqual(names(N64, "Perfect Dark (USA) ROM (.z64)"), ["Perfect Dark (USA)"])
+
+    def test_name_order_and_rereleases(self):
+        self.assertEqual(names(N64, "The Legend of Zelda: Majora's Mask (USA) ROM (.z64)"), ["Legend of Zelda, The - Majora's Mask (USA)"])
+        self.assertEqual(names(N64, "Star Fox 64 (USA) v1.0 ROM (.z64)"), ["Star Fox 64 (USA)"])
+
+    def test_retail_files_falls_back_to_the_game_and_usa(self):
+        self.assertEqual(names(N64, "Retail / PC Files Required", "Banjo-Kazooie"), ["Banjo-Kazooie (USA)"])
+        self.assertEqual(names(N64, "Original Doraemon 3: Nobita no Machi SOS! game assets / retail files"),
+                         ["Doraemon 3 - Nobita no Machi SOS! (Japan)"])
+
+    def test_never_an_unofficial_release(self):
+        self.assertEqual(names(GBC, "Original Pokémon Gold game assets / retail files"),
+                         ["Pokemon - Gold Version (USA, Europe) (SGB Enhanced) (GB Compatible)"])
+        self.assertEqual(names(GBC, "Original ROM / Game files required", "Foo"), [])
+
+    def test_world(self):
+        self.assertEqual(names(GBC, "Original Wario Land 3 game assets / retail files"), ["Wario Land 3 (World) (En,Ja)"])
+
+    def test_unknown_game(self):
+        self.assertEqual(names(N64, "Retail / PC Files Required", "Mystery Game"), [])
+
+
+class Roms(unittest.TestCase):
+    def test_hashes_in_a_readme_win_and_can_be_several(self):
+        readme = f"Supported ROMs:\n- US: {md5(5)}\n- US Rev 1: {md5(6)}\nBuilt from commit {'a' * 40}"
+        roms = bp.roms_for(N64, {"needs": "Perfect Dark (USA) ROM", "game": "Perfect Dark"}, readme)
+        self.assertEqual([(r["md5"], r["from"]) for r in roms], [(md5(5), "readme"), (md5(6), "readme")])
+
+    def test_no_list_no_hashes(self):
+        self.assertEqual(bp.roms_for([], {"needs": "Skate 3 (USA)", "game": "Skate 3"}, ""), [])
+
+
+class Packages(unittest.TestCase):
+    GRADLE = """android {
+    namespace "com.psprecomp.vcs"
+    defaultConfig {
+        applicationId "com.psprecomp.vcs"
+    }
+    productFlavors {
+        vcs {
+            dimension "game"
+            applicationId "com.psprecomp.vcs"
+        }
+        lcs {
+            dimension "game"
+            applicationId "com.psprecomp.lcs"
+        }
+    }
+}"""
+
+    def package(self, repo, text):
+        real = bp.fetch
+        bp.fetch = lambda url, **_: text if url.endswith("android/app/build.gradle") else None
+        try:
+            return bp.package_of(repo)
+        finally:
+            bp.fetch = real
+
+    def test_the_flavor_the_repository_is_named_after(self):
+        self.assertEqual(self.package("x/PSPRecomp-LCS-Android", self.GRADLE), ("com.psprecomp.lcs", True))
+        self.assertEqual(self.package("x/PSPRecomp-VCS-Android", self.GRADLE), ("com.psprecomp.vcs", True))
+        # Named after neither: the namespace's, as a guess.
+        self.assertEqual(self.package("x/PSPRecomp", self.GRADLE), ("com.psprecomp.vcs", False))
+
+    def test_an_app_without_an_application_id_is_its_namespace(self):
+        self.assertEqual(self.package("x/y", "android { namespace = 'com.x.game' }"), ("com.x.game", True))
+
+    def test_an_id_chosen_in_code(self):
+        text = "android {\n namespace = 'com.d.cosmo'\n defaultConfig {\n  applicationId = preview ? 'com.d.cosmo.test' : 'com.d.cosmo'\n }\n}"
+        self.assertEqual(self.package("x/y", text), ("com.d.cosmo", False))
+
+
+class Build(unittest.TestCase):
+    CATALOG = {"apps": [
+        {"repo": "a/banjo", "repo_url": "https://github.com/a/banjo", "game": "Banjo-Kazooie", "origin": "n64",
+         "needs": "Banjo-Kazooie (USA) v1.0 ROM (.z64)", "min_android": "Android 9.0+ (ARM64)", "architectures": ["arm64-v8a"],
+         "apk_url": "https://github.com/a/banjo/releases/download/android-v0.1.2/Banjo.apk", "version": "android-v0.1.1",
+         "graphics": {"fps_target": 120}, "input": {"controller": True}},
+        {"repo": "b/skate", "repo_url": "https://github.com/b/skate", "game": "Skate 3", "origin": "x360", "needs": "Skate 3 disc"},
+        {"repo": "c/engine", "repo_url": "https://github.com/c/engine", "game": "One", "origin": "pc"},
+        {"repo": "c/engine", "repo_url": "https://github.com/c/engine", "game": "Two", "origin": "pc"},
+    ]}
+    PACKAGES = {"a/banjo": "com.a.banjo", "b/skate": "com.b.skate", "c/engine": "com.c.engine"}
+
+    def test_fields(self):
+        ports = {p["package"]: p for p in bp.build(self.CATALOG, self.PACKAGES, {}, {"n64": N64}, {})}
+        banjo = ports["com.a.banjo"]
+        self.assertEqual(banjo["version"], "android-v0.1.2")  # the APK's tag, not DroidRecomp's older version
+        self.assertEqual((banjo["minSdk"], banjo["fps"], banjo["controller"], banjo["system"]), (28, 120, True, "n64"))
+        self.assertEqual([r["md5"] for r in banjo["roms"]], [md5(1)])
+        self.assertNotIn("roms", ports["com.b.skate"])  # a disc console
+        self.assertNotIn("com.c.engine", ports)  # one repository for several games
+
+    def test_a_fork_with_a_guessed_id_gives_way(self):
+        catalog = {"apps": [
+            {"repo": "x/vcs", "repo_url": "https://github.com/x/vcs", "game": "Vice City Stories", "origin": "psp"},
+            {"repo": "x/lcs", "repo_url": "https://github.com/x/lcs", "game": "Liberty City Stories", "origin": "psp"}]}
+        packages = {"x/vcs": "com.x.vcs", "x/lcs": "com.x.vcs"}
+        self.assertEqual([p["title"] for p in bp.build(catalog, packages, {}, {}, {}, guessed={"x/lcs"})], ["Vice City Stories"])
+        self.assertEqual(bp.build(catalog, packages, {}, {}, {}), [])  # neither stated: which game it is can't be told
+
+    def test_overrides(self):
+        overrides = {"com.a.banjo": {"roms": [], "files": {"mode": "picker"}, "fps": None},
+                     "com.someone.new": {"title": "New Port", "system": "snes"}}
+        ports = {p["package"]: p for p in bp.build(self.CATALOG, self.PACKAGES, {}, {"n64": N64}, overrides)}
+        self.assertNotIn("roms", ports["com.a.banjo"])
+        self.assertNotIn("fps", ports["com.a.banjo"])
+        self.assertEqual(ports["com.a.banjo"]["files"], {"mode": "picker"})
+        self.assertEqual(ports["com.someone.new"], {"package": "com.someone.new", "title": "New Port", "system": "snes"})
+
+    def test_override_checks(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = Path(d, "com.a.banjo.json")
+            good.write_text(json.dumps({"roms": [{"md5": md5(1)}], "files": {"mode": "folder", "path": "Banjo"}}))
+            self.assertEqual(bp.check_override(good), [])
+            bad = Path(d, "com.a.bad.json")
+            bad.write_text(json.dumps({"package": "com.other", "roms": [{"md5": "XYZ"}], "files": {"mode": "folder"}, "colour": 1}))
+            self.assertEqual(len(bp.check_override(bad)), 4)
+
+
+if __name__ == "__main__":
+    unittest.main()

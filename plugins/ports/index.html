@@ -1,0 +1,173 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; gap: 1em; padding: .9em 1.1em; font-size: min(6vh, 4.4vw); }
+  body.wide { font-size: min(13vh, 3.6vw); }
+  body.small { font-size: min(12vh, 8vw); }
+
+  .mark { position: relative; flex: none; width: 2em; height: 2em; }
+  .mark img { width: 100%; height: 100%; border-radius: 26%; object-fit: cover; display: block; }
+  .badge { position: absolute; top: -.35em; right: -.45em; min-width: 1.5em; height: 1.5em; padding: 0 .35em; box-sizing: border-box; border-radius: 1em;
+           background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: .62em; display: none; align-items: center; justify-content: center;
+           box-shadow: 0 0 0 .15em var(--surface); }
+  body.for-you .badge { display: flex; }
+
+  .label { font-size: .68em; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .muted { color: var(--on-surface-variant); }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* A port: its game's cover (or the console's icon), the game, then its console and how recent it is. */
+  .row { display: flex; align-items: center; gap: .7em; min-width: 0; }
+  .row .ic { flex: none; width: 2.3em; height: 2.3em; border-radius: 22%; object-fit: cover; background: var(--surface-variant); }
+  .row .t { min-width: 0; flex: 1; }
+  .row b { display: block; font-size: 1em; font-weight: 700; }
+  .row span { display: block; font-size: .78em; color: var(--on-surface-variant); }
+  .row.yours b::before { content: "Yours · "; color: var(--primary); }
+  .col { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+  .list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; }
+  .foot { font-size: .72em; color: var(--on-surface-variant); }
+
+  /* wide (2×1): one port at a time, changing every few seconds. */
+  body.wide { align-items: center; }
+  body.wide .mark { width: 3.6em; height: 3.6em; }
+  body.wide .col { gap: .45em; justify-content: center; }
+  body.wide .row .ic { width: 2.6em; height: 2.6em; }
+  .slide { animation: in .5s both; }
+  @keyframes in { from { opacity: 0; transform: translateY(.4em); } }
+
+  /* small (1×1): the mark and one line. */
+  body.small { flex-direction: column; align-items: center; justify-content: center; gap: .5em; text-align: center; }
+  body.small .mark { width: 3em; height: 3em; }
+  body.small .name { font-weight: 700; font-size: 1.15em; line-height: 1; }
+  body.small .line { font-size: .78em; color: var(--primary); font-weight: 600; }
+
+  /* medium (2×2) and large (4×2): a head, then ports; large has your games and the newest side by side. */
+  body.medium, body.large { flex-direction: column; gap: .6em; }
+  .head { display: flex; align-items: center; gap: .7em; flex: none; }
+  .head .name { font-weight: 800; font-size: 1.15em; }
+  .head .label { margin-left: auto; }
+  .body { flex: 1; min-height: 0; display: flex; gap: 1.4em; }
+  .body .col + .col { border-left: 1px solid var(--outline); padding-left: 1.4em; }
+  .col .label { margin-bottom: .2em; }
+</style>
+</head>
+<body>
+<script>
+// Tall and Full, the sizes that take every row of a page of widgets: drawn as Medium and Large, with the rows below
+// them to fill. Lengths written against the height (vh) stay what they are at the usual two rows. mirmire.realSize
+// keeps the size the player chose, and mirmire.rows says how many rows there are.
+(function () {
+  var real = mirmire.size, rows = mirmire.rows || 2;
+  if (real !== "tall" && real !== "full") return;
+  mirmire.realSize = real;
+  mirmire.size = real === "tall" ? "medium" : "large";
+  document.documentElement.classList.add(real);
+  if (rows > 2) document.querySelectorAll("style").forEach(function (s) {
+    s.textContent = s.textContent.replace(/(\d*\.?\d+)vh\b/g, function (m, n) { return +(n * 2 / rows).toFixed(3) + "vh"; });
+  });
+})();
+</script>
+<script src="ports.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = PORTS.esc;
+let catalog = PORTS.cached(), mine = [], turn = 0;
+
+function mark() { return '<div class="mark"><img src="icon.png" alt=""><div class="badge">' + mine.length + "</div></div>"; }
+
+/** A picture for a port: its game's cover when the game is yours, else its console's icon. */
+function picture(m) {
+  const src = m.game ? mirmire.games.art(m.game.id, "box", 160) : m.port.s ? mirmire.systems.icon(m.port.s, 160) : "icon.png";
+  return '<img class="ic" src="' + esc(src) + '" alt="" onerror="this.src=\'icon.png\'">';
+}
+
+function row(m) {
+  const status = m.game ? (m.installed ? "Installed · Play native on its page" : "Get it on its page") : PORTS.detail(m.port);
+  return '<div class="row ' + (m.game ? "yours" : "") + '">' + picture(m) + '<div class="t"><b class="one">' + esc(m.port.t) + "</b>" +
+    '<span class="one">' + esc(m.game ? PORTS.consoleName(m.port.s) + " · " + status : status) + "</span></div></div>";
+}
+
+/** Ports of your games first, then the newest, without saying one twice. */
+function latest(n) {
+  const yours = mine.slice(0, n), ids = yours.map((m) => m.port.p);
+  const others = PORTS.newest(catalog && catalog.list, n + ids.length).filter((p) => !ids.includes(p.p)).map((p) => ({ port: p }));
+  return yours.concat(others).slice(0, n);
+}
+
+function counts() {
+  if (!catalog) return "Games rebuilt as Android apps";
+  return [catalog.list.length + " ports", mine.length ? mine.length + (mine.length === 1 ? " for a game you have" : " for games you have") : ""]
+    .filter(Boolean).join(" · ");
+}
+
+function render() {
+  mine = PORTS.forYou(catalog && catalog.list);
+  document.body.className = size + (mine.length ? " for-you" : "");
+  let html;
+  if (size === "small") {
+    html = mark() + '<div class="name">Ports</div><div class="line one">' +
+      (mine.length ? mine.length + " for you" : catalog ? catalog.list.length + " ports" : "Browse") + "</div>";
+  } else if (size === "wide") {
+    const slides = latest(6), at = slides.length ? slides[turn % slides.length] : null;
+    html = mark() + '<div class="col"><div class="label">' + (at && at.game ? "Native port of your game" : "Native ports") + "</div>" +
+      (at ? '<div class="slide">' + row(at) + "</div>" : '<div class="muted one">Games rebuilt as Android apps</div>') +
+      '<div class="foot one">' + esc(counts()) + "</div></div>";
+  } else if (size === "large") {
+    const yours = mine.slice(0, 4), newest = PORTS.newest(catalog && catalog.list, 4).map((p) => ({ port: p }));
+    html = '<div class="head">' + mark() + '<div class="name">Native ports</div><div class="label">Games rebuilt as apps</div></div><div class="body">' +
+      '<div class="col"><div class="label">For your games</div><div class="list">' +
+      (yours.length ? yours.map(row).join("") : '<div class="muted">None of your games has a native port yet. New ones show up here.</div>') + "</div></div>" +
+      '<div class="col"><div class="label">Newest</div><div class="list">' +
+      (newest.length ? newest.map(row).join("") : '<div class="muted">Connect to the internet to see the ports catalog.</div>') + "</div></div>" +
+      '</div><div class="foot one">' + esc(counts()) + "</div>";
+  } else {
+    const list = latest(4);
+    html = '<div class="head">' + mark() + '<div class="name">Native ports</div><div class="label">' + (mine.length ? "For your games" : "Newest") + '</div></div>' +
+      '<div class="body"><div class="col"><div class="list">' +
+      (list.length ? list.map(row).join("") : '<div class="muted">Connect to the internet to see the ports catalog.</div>') + "</div></div></div>" +
+      '<div class="foot one">' + esc(counts()) + "</div>";
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+  announce();
+}
+
+/** A bubble the first time a port for one of your games shows up; after that the badge is enough. */
+function announce() {
+  if (!catalog) return;   // nothing is known yet, so nothing is new
+  let known = null;
+  try { known = JSON.parse(mirmire.storage.get("seen") || "null"); } catch (e) {}
+  const now = mine.map((m) => m.port.p);
+  mirmire.storage.set("seen", JSON.stringify(now));
+  // The first time the widget runs, everything is "new": no bubble for that.
+  if (!known) return;
+  const fresh = mine.filter((m) => !known.includes(m.port.p));
+  if (!fresh.length) return;
+  mirmire.bubble(fresh.length === 1 ? fresh[0].port.t + " has a native port now" : fresh.length + " of your games have native ports now", { ms: 5000 });
+}
+
+async function refresh() {
+  const next = await PORTS.load();
+  if (next) catalog = next;
+  render();
+}
+
+// A press opens the full list: ports for your games, the newest, and every port by console.
+function select() { mirmire.openPage("page.html"); }
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+window.addEventListener("mirmire:library", render);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+
+render();
+refresh();
+setInterval(refresh, 60 * 60000);
+if (size === "wide") setInterval(() => { if (!document.hidden) { turn++; render(); } }, 7000);
+</script>
+</body>
+</html>

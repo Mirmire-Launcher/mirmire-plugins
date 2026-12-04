@@ -12,3 +12,5 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: python3 tools/build.py --check
+      - run: python3 tools/build_ports.py --check
+      - run: python3 tools/test_build_ports.py

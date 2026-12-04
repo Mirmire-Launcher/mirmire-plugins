@@ -1,0 +1,53 @@
+# Ports catalog
+
+Mirmire's list of **ports**: games rebuilt as Android apps of their own (recompilations, decompilations, source
+ports). Mirmire uses it to put an installed port in the Ports console and, for a game from a console it has, to
+offer the port as a way to play that game.
+
+`tools/build_ports.py` builds it into `dist/ports.json` from [DroidRecomp's catalog](https://github.com/MooPuu/droid-recomp)
+(MIT) and each port's own repository. The publish workflow runs it on every push and once a week, and Mirmire
+downloads it from the `dist` branch. Nothing here is hosted: no APKs and no game files, only where to find them.
+
+## Overrides
+
+`overrides/<package>.json` changes what the build found for one port, field by field. The file name is the app's
+package name. Use one to:
+
+- fix the ROM a port was matched to, or add a release it also takes (many take US and Japanese ROMs);
+- give hashes where the build found none;
+- set how the port takes its files, or where it keeps saves;
+- add a port DroidRecomp doesn't list (then `title` is needed, and `system` if the game is from a console).
+
+```json
+{
+  "roms": [
+    { "md5": "b29599651a13f681c9923d69354bf4a3", "name": "Banjo-Kazooie (USA)" }
+  ],
+  "files": { "mode": "picker" }
+}
+```
+
+| Field | What it is |
+|---|---|
+| `title` | The game's name. |
+| `system` | The Mirmire console the game came from (`n64`, `snes`, `gba`, `xbox360`…). |
+| `repo` | `owner/name` on GitHub. |
+| `apk` | An https address of the APK itself. |
+| `version` | The release tag the APK comes from. |
+| `needs` | The game files the port needs, as players read it. |
+| `roms` | The releases the port takes: `md5` as Mirmire hashes ROMs (No-Intro's; N64 in .z64 byte order) and the release's No-Intro `name`. `[]` turns the automatic hashes off. |
+| `files` | How the port gets its files: `{"mode": "picker"}` (it asks on first run), `{"mode": "folder", "path": "..."}` (it reads a fixed folder) or `{"mode": "none"}`. |
+| `saves` | The folder the port keeps saves in. |
+| `fps`, `controller`, `minSdk`, `abi` | Frame-rate target, whether it plays with a controller, lowest Android API level, CPU types. |
+| `updated` | When the port last changed, as `YYYY-MM-DD`. |
+
+A field set to `null` removes what the build found. `python3 tools/build_ports.py --check` checks the overrides,
+and pull requests run it.
+
+## ROM hashes
+
+The build finds each port's ROM by itself where it can: first from hashes the port lists in its README, then from
+the release DroidRecomp names, then from the game's name. It runs these against the No-Intro lists Mirmire itself
+checks ROMs against, and keeps a match only when exactly one release is left. The build log lists every match, with
+where it came from (`readme`, `nointro` or `override`). Disc consoles get no hashes, since players' disc images
+(ISO, CHD, RVZ) hash differently anyway. Mirmire still matches those games by name.

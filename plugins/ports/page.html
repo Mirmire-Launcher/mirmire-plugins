@@ -1,0 +1,91 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 760px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #7fe0c4); margin: 20px 0 10px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; }
+  button { font: inherit; width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer;
+           color: var(--on-surface, #fff); background: var(--surface-variant, #333); border: 2px solid transparent;
+           border-radius: 14px; padding: 12px 14px; margin-bottom: 8px; outline: none; }
+  button:focus { border-color: var(--primary, #7fe0c4); }
+  .ic { width: 44px; height: 44px; border-radius: 10px; object-fit: cover; flex: none; background: var(--surface, #222); }
+  .t { flex: 1; min-width: 0; }
+  .t b { display: block; font-size: 16px; }
+  .t span { display: block; font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  .go { color: var(--primary, #7fe0c4); font-weight: 700; font-size: 14px; flex: none; }
+</style>
+</head>
+<body>
+  <p>Games rebuilt as Android apps of their own: recompilations, decompilations and source ports. They run without an
+     emulator, and need your own copy of the game. A port of a game in your library shows on that game's page, where
+     Mirmire installs it and sets it up. Others open on their developer's page.</p>
+  <div id="list"><p>Looking at the ports catalog…</p></div>
+<script src="ports.js"></script>
+<script>
+"use strict";
+const esc = PORTS.esc;
+let actions = [];
+
+function picture(m) {
+  const src = m.game ? mirmire.games.art(m.game.id, "box", 120) : m.port.s ? mirmire.systems.icon(m.port.s, 120) : "icon.png";
+  return '<img class="ic" src="' + esc(src) + '" alt="" onerror="this.src=\'icon.png\'">';
+}
+
+/** A row that opens its game's page (a port of your game) or the port's own page on GitHub. */
+function button(m, line) {
+  actions.push(m.game ? { game: m.game.id } : m.port.r ? { site: "https://github.com/" + m.port.r } : null);
+  const go = m.game ? "Game page" : m.port.r ? "Open" : "";
+  return '<button data-i="' + (actions.length - 1) + '">' + picture(m) + '<span class="t"><b>' + esc(m.port.t) + "</b><span>" + esc(line) + "</span></span>" +
+    '<span class="go">' + go + "</span></button>";
+}
+
+function draw(catalog) {
+  if (!catalog) return;
+  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : null;
+  actions = [];
+  const mine = PORTS.forYou(catalog.list), mineIds = mine.map((m) => m.port.p);
+  let html = "";
+  if (mine.length) {
+    html += "<h2>For your games</h2>" + mine.map((m) => button(m, PORTS.consoleName(m.port.s) + " · " +
+      (m.installed ? "installed: Play native on its page" : "get it from its page"))).join("");
+  }
+  html += "<h2>Newest</h2>" + PORTS.newest(catalog.list, 8).filter((p) => !mineIds.includes(p.p))
+    .map((p) => button({ port: p }, PORTS.detail(p))).join("");
+  // Every port, by the console its game came from.
+  const groups = {};
+  catalog.list.forEach((p) => { (groups[p.s] = groups[p.s] || []).push(p); });
+  Object.keys(groups).sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || PORTS.consoleName(a).localeCompare(PORTS.consoleName(b))).forEach((s) => {
+    html += "<h2>" + esc(PORTS.consoleName(s)) + " (" + groups[s].length + ")</h2>" +
+      groups[s].sort((a, b) => a.t.localeCompare(b.t)).map((p) => button({ port: p }, PORTS.detail(p))).join("");
+  });
+  document.getElementById("list").innerHTML = html;
+  const again = keep != null && document.querySelector('button[data-i="' + keep + '"]');
+  const first = again || document.querySelector("button");
+  if (first) first.focus();
+}
+
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  const a = b && actions[Number(b.dataset.i)];
+  if (!a) return;
+  if (a.game) mirmire.games.open(a.game); else mirmire.openSite(a.site);
+});
+// A controller's arrows move between the rows.
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+  const all = [...document.querySelectorAll("button")];
+  const i = all.indexOf(document.activeElement);
+  const next = all[Math.max(0, Math.min(all.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+  if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: "nearest" }); }
+});
+
+draw(PORTS.cached());
+PORTS.load().then(draw);
+</script>
+</body>
+</html>
