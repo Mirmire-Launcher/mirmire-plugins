@@ -20,12 +20,17 @@
   .go { color: var(--primary, #7fe0c4); font-weight: 700; font-size: 14px; flex: none; }
   button.more { justify-content: center; background: transparent; border-color: var(--surface-variant, #333); color: var(--primary, #7fe0c4); font-weight: 700; }
   button.more:focus { border-color: var(--primary, #7fe0c4); }
+  #q { font: inherit; font-size: 16px; width: 100%; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+       border: 2px solid transparent; border-radius: 14px; padding: 12px 14px; outline: none; margin: 4px 0 2px; }
+  #q:focus { border-color: var(--primary, #7fe0c4); }
+  #q::placeholder { color: var(--on-surface-variant, #bbb); }
 </style>
 </head>
 <body>
   <p>Games rebuilt as Android apps of their own: recompilations, decompilations and source ports. They run without an
      emulator, and need your own copy of the game. A port of a game in your library shows on that game's page, where
      Mirmire installs it and sets it up. Others open on their developer's page.</p>
+  <input id="q" type="search" placeholder="Search for a game or console" autocomplete="off" spellcheck="false" enterkeyhint="search">
   <div id="list"><p>Looking at the ports catalog…</p></div>
 <script src="ports.js"></script>
 <script>
@@ -35,7 +40,24 @@ let actions = [];
 const PAGE = 10;           // ports shown per console at first, and how many more each Show more adds
 const shown = {};          // console -> how many of its ports are shown
 let current = null;        // the catalog drawn, to draw again when more are shown
-let groups = {};           // console -> its ports, by name
+let groups = {};           // console -> its ports, by name ("?" for what a search found)
+const box = document.getElementById("q");
+
+/** The ports [query] finds: every word in the game's name, its console's or the console's short id ("n64"), accents,
+    case and punctuation aside. */
+function search(list, query) {
+  const words = query.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/\s+/).map((w) => w.replace(/[^a-z0-9]/g, "")).filter(Boolean);
+  if (!words.length) return [];
+  const plain = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]/g, "");
+  const mine = {};
+  PORTS.forYou(list).forEach((m) => { mine[m.port.p] = true; });
+  // Your games first, then names that start with what was typed, then by name.
+  const rank = (p) => (mine[p.p] ? 0 : 2) + (plain(p.t).replace(/^the/, "").startsWith(words[0]) ? 0 : 1);
+  return list.filter((p) => {
+    const text = plain(p.t + " " + PORTS.consoleName(p.s) + " " + (p.s || ""));
+    return words.every((w) => text.includes(w));
+  }).sort((a, b) => rank(a) - rank(b) || a.t.localeCompare(b.t));
+}
 
 function picture(m) {
   const src = (m.game && mirmire.games.art(m.game.id, "box", 120)) || PORTS.cover(m.port) ||
@@ -52,6 +74,10 @@ function button(m, line, k) {
   return '<button data-i="' + (actions.length - 1) + '" data-k="' + esc(k + m.port.p) + '">' + picture(m) + '<span class="t"><b>' + esc(m.port.t) + "</b><span>" + esc(line) + "</span></span>" +
     '<span class="go">' + go + "</span></button>";
 }
+
+let twins = {};            // game name -> how many ports have it
+/** A port's line: its console and when it changed, and whose fork it is when the game has more than one port. */
+function line(p) { return PORTS.detail(p) + (twins[p.t] > 1 && p.r ? " · by " + p.r.split("/")[0] : ""); }
 
 /** Shows more of console [s]'s ports. */
 function more(s) {
@@ -75,23 +101,45 @@ const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
 function draw(catalog, quiet, focus) {
   if (!catalog) return;
   current = catalog;
+  twins = {};
+  catalog.list.forEach((p) => { twins[p.t] = (twins[p.t] || 0) + 1; });
   const keep = focus || (document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null);
   actions = [];
   const mine = PORTS.forYou(catalog.list), mineIds = mine.map((m) => m.port.p);
   let html = "";
+  const query = box.value.trim();
+  if (query) {
+    // A search: what it found, ten at a time like a console's list, your games' pages first.
+    const found = search(catalog.list, query), byPort = {};
+    mine.forEach((m) => { byPort[m.port.p] = m; });
+    groups = { "?": found };
+    const n = shown["?"] || PAGE;
+    html = "<h2>" + (found.length ? found.length + (found.length === 1 ? " port" : " ports") + " found" : "No port found") + "</h2>" +
+      found.slice(0, n).map((p) => byPort[p.p] ? button(byPort[p.p], PORTS.consoleName(p.s) + " · your game: " +
+        (byPort[p.p].installed ? "installed" : "get it from its page"), "q:") : button({ port: p }, line(p), "q:")).join("");
+    if (found.length > n) {
+      actions.push({ more: "?" });
+      html += '<button class="more" data-i="' + (actions.length - 1) + '" data-k="more:?">Show ' + Math.min(PAGE, found.length - n) + " more · " +
+        n + " of " + found.length + " shown</button>";
+    }
+    if (!found.length) html += "<p>Try fewer words, or part of the name.</p>";
+    if (catalog.partial) html += "<p>" + PORTS.count(catalog) + " ports in all: connect to the internet to search every one.</p>";
+    finish(html, keep, quiet);
+    return;
+  }
   if (mine.length) {
     html += "<h2>For your games</h2>" + mine.map((m) => button(m, PORTS.consoleName(m.port.s) + " · " +
       (m.installed ? "installed: Play native on its page" : "get it from its page"), "mine:")).join("");
   }
   html += "<h2>Newest</h2>" + PORTS.newest(catalog.list, 8).filter((p) => !mineIds.includes(p.p))
-    .map((p) => button({ port: p }, PORTS.detail(p), "new:")).join("");
+    .map((p) => button({ port: p }, line(p), "new:")).join("");
   // Every port, by the console its game came from.
   groups = {};
   catalog.list.forEach((p) => { (groups[p.s] = groups[p.s] || []).push(p); });
   Object.keys(groups).sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || PORTS.consoleName(a).localeCompare(PORTS.consoleName(b))).forEach((s) => {
     const all = groups[s].sort((a, b) => a.t.localeCompare(b.t)), n = shown[s] || PAGE;
     html += "<h2>" + esc(PORTS.consoleName(s)) + " (" + all.length + ")</h2>" +
-      all.slice(0, n).map((p) => button({ port: p }, PORTS.detail(p), "c:" + s + ":")).join("");
+      all.slice(0, n).map((p) => button({ port: p }, line(p), "c:" + s + ":")).join("");
     if (all.length > n) {
       actions.push({ more: s });
       html += '<button class="more" data-i="' + (actions.length - 1) + '" data-k="more:' + esc(s) + '">Show ' + Math.min(PAGE, all.length - n) + " more · " +
@@ -99,13 +147,35 @@ function draw(catalog, quiet, focus) {
     }
   });
   if (catalog.partial) html += '<p class="muted">' + PORTS.count(catalog) + " ports in all: connect to the internet to see every one.</p>";
+  finish(html, keep, quiet);
+}
+
+/** Puts the rows on the page and focus back where it was: on the search box while it's typed in, else on row [keep]. */
+function finish(html, keep, quiet) {
   document.getElementById("list").innerHTML = html;
+  seen.disconnect();
+  document.querySelectorAll("button.more").forEach((b) => seen.observe(b));
+  if (document.activeElement === box) return;
   const again = keep != null && [...document.querySelectorAll("button")].find((b) => b.dataset.k === keep);
   const first = again || (quiet ? null : document.querySelector("button"));
   if (first) first.focus(quiet ? { preventScroll: true } : undefined);
-  seen.disconnect();
-  document.querySelectorAll("button.more").forEach((b) => seen.observe(b));
 }
+
+// Searching as it's typed; Enter (or the keyboard's search key) goes on to the first port found.
+let typing = null;
+box.addEventListener("input", () => {
+  clearTimeout(typing);
+  typing = setTimeout(() => { shown["?"] = PAGE; draw(current); }, 150);
+});
+box.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter") return;
+  e.preventDefault();
+  clearTimeout(typing);
+  shown["?"] = PAGE;
+  draw(current);
+  const first = document.querySelector("#list button");
+  if (first) first.focus(); else box.blur();
+});
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
@@ -117,7 +187,7 @@ document.addEventListener("click", (e) => {
 // A controller's arrows move between the rows.
 document.addEventListener("keydown", (e) => {
   if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
-  const all = [...document.querySelectorAll("button")];
+  const all = [box, ...document.querySelectorAll("#list button")];
   const i = all.indexOf(document.activeElement);
   const next = all[Math.max(0, Math.min(all.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
   if (next) { e.preventDefault(); next.focus(); next.scrollIntoView({ block: "nearest" }); }

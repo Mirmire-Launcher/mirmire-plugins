@@ -484,7 +484,7 @@ Mirmire's [ports catalog](ports/README.md):
   The wide size shows one at a time; the large size puts your games and the newest side by side.
 - **A note** when one of your games gets a port.
 
-Select the widget for every port, by console: each console shows ten at first, and more load as you scroll down, or press **Show more**. A port of your game opens that game's page, where Mirmire installs the
+Select the widget for every port, by console: each console shows ten at first, and more load as you scroll down, or press **Show more**. **Search** at the top finds a game by its name or its console ("zelda", "n64 mario"), with your games first. A port of your game opens that game's page, where Mirmire installs the
 port from its developer's release and helps give it the game's file. Any other opens its developer's page inside
 Mirmire. The catalog is read at most every twelve hours and kept on the device; your library never leaves it.
 
