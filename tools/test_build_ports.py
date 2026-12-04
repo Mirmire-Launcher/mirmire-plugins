@@ -213,11 +213,14 @@ class Recompa(unittest.TestCase):
                        fork("spacestate1/albw-native", "io.x.albw", "https://github.com/s/releases/download/v2/albw.apk"),
                        fork("z/zipped", "io.x.zip", "https://github.com/z/releases/download/v2/game.zip")]},
             {"id": "p4g", "game": "Persona 4 Golden", "original_platform": "pc", "type": "emulator", "requirements": {}, "art": {},
-             "forks": [fork("q/p4g", "io.x.p4g", "https://github.com/q/releases/download/v2/p.apk")]}]}
+             "forks": [fork("q/p4g", "io.x.p4g", "https://github.com/q/releases/download/v2/p.apk")]},
+            {"id": "emu", "name": "Some Emulator", "original_platform": "3ds", "type": "emulator", "requirements": {}, "art": {},
+             "forks": [fork("q/emu", "io.x.emu", "https://github.com/q/releases/download/v1/e.apk")]}]}
 
     def test_reads_ports_by_package(self):
         ports = bp.recompa_ports(self.index(), {"n64": N64})
-        self.assertEqual(sorted(ports), ["com.aure.banjorecomp", "io.x.albw", "io.x.zip"])  # the emulator isn't a port
+        # A game's own app with an emulator inside is that game's port; an emulator for any game isn't.
+        self.assertEqual(sorted(ports), ["com.aure.banjorecomp", "io.x.albw", "io.x.p4g", "io.x.zip"])
         bk = ports["com.aure.banjorecomp"]
         self.assertEqual((bk["system"], bk["version"], bk["sha256"], bk["signer"], bk["minSdk"], bk["updated"]),
                          ("n64", "v2", self.SHA, "b" * 64, 26, "2026-12-01"))

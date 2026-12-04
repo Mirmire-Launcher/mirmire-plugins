@@ -1,0 +1,5 @@
+{
+  "title": "The Legend of Zelda: Majora's Mask 3D",
+  "needs": "A decrypted cartridge dump (.3ds or .cci) of the USA Rev 1 (v1.1) release; v1.0 isn't accepted, and the European Rev 1 is experimental. It checks the dump against its own fingerprint, so a copy rebuilt from a .cia may not pass. It asks for All files access first, for its saves and mods",
+  "files": {"mode": "picker"}
+}

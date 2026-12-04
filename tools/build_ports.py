@@ -96,7 +96,7 @@ MAX_PACKS = 12
 # Fields an override may set, and what each must be.
 FIELDS = {"package": str, "title": str, "system": str, "repo": str, "apk": str, "cover": str, "version": str, "needs": str,
           "roms": list, "files": dict, "saves": str, "fps": int, "controller": bool, "minSdk": int, "abi": list, "updated": str,
-          "packs": dict, "sha256": str, "signer": str}
+          "packs": dict, "sha256": str, "signer": str, "emulator": bool}
 # What Recompa knows better than DroidRecomp, for a port both list from the same repository: its latest release.
 RELEASE_FIELDS = ("apk", "version", "sha256", "signer", "abi", "minSdk", "updated")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -327,8 +327,10 @@ def recompa_ports(index, dats):
     fork that's an app of its own (forks of one app share its package; the first listed, its main one, is kept)."""
     ports = {}
     for game in index.get("ports") or []:
-        if game.get("type") == "emulator":
-            continue  # it plays game files: an emulator to Mirmire, not a port
+        # Recompa's "emulator" entries are one game each, packaged with an emulator of its own (Majora ReMasked, the
+        # Persona apps): to Mirmire they're that game's app like any port. An entry without a game would be an emulator.
+        if game.get("type") == "emulator" and not game.get("game"):
+            continue
         system = RECOMPA_ORIGINS.get(game.get("original_platform"))
         req = game.get("requirements") or {}
         art = game.get("art") or {}
@@ -344,6 +346,8 @@ def recompa_ports(index, dats):
             asset = release.get("asset") or {}
             url = asset.get("url") or ""
             port = {"package": pkg, "title": title, "system": system, "repo": fork.get("repo")}
+            if game.get("type") == "emulator":
+                port["emulator"] = True  # the original game, run by an emulator built into the app
             if url.startswith("https://") and url.split("?")[0].lower().endswith(".apk"):
                 port["apk"] = url  # a ZIP holding the APK isn't something Mirmire installs
                 port["version"] = release.get("tag")
