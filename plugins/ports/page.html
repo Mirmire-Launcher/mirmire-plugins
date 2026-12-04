@@ -18,6 +18,8 @@
   .t b { display: block; font-size: 16px; }
   .t span { display: block; font-size: 13px; color: var(--on-surface-variant, #bbb); }
   .go { color: var(--primary, #7fe0c4); font-weight: 700; font-size: 14px; flex: none; }
+  button.more { justify-content: center; background: transparent; border-color: var(--surface-variant, #333); color: var(--primary, #7fe0c4); font-weight: 700; }
+  button.more:focus { border-color: var(--primary, #7fe0c4); }
 </style>
 </head>
 <body>
@@ -30,54 +32,87 @@
 "use strict";
 const esc = PORTS.esc;
 let actions = [];
+const PAGE = 10;           // ports shown per console at first, and how many more each Show more adds
+const shown = {};          // console -> how many of its ports are shown
+let current = null;        // the catalog drawn, to draw again when more are shown
+let groups = {};           // console -> its ports, by name
 
 function picture(m) {
   const src = (m.game && mirmire.games.art(m.game.id, "box", 120)) || PORTS.cover(m.port) ||
     (m.port.s ? mirmire.systems.icon(m.port.s, 120) : "icon.png");
   // A picture that doesn't load (offline, say) gives way to the console's icon, then the plugin's.
   const alt = m.port.s ? mirmire.systems.icon(m.port.s, 120) : "";
-  return '<img class="ic" src="' + esc(src) + '" data-alt="' + esc(alt === src ? "" : alt) + '" alt="" onerror="ports_fallback(this)">';
+  return '<img class="ic" src="' + esc(src) + '" data-alt="' + esc(alt === src ? "" : alt) + '" alt="" loading="lazy" onerror="ports_fallback(this)">';
 }
 
 /** A row that opens its game's page (a port of your game) or the port's own page on GitHub. */
-function button(m, line) {
+function button(m, line, k) {
   actions.push(m.game ? { game: m.game.id } : m.port.r ? { site: "https://github.com/" + m.port.r } : null);
   const go = m.game ? "Game page" : m.port.r ? "Open" : "";
-  return '<button data-i="' + (actions.length - 1) + '">' + picture(m) + '<span class="t"><b>' + esc(m.port.t) + "</b><span>" + esc(line) + "</span></span>" +
+  return '<button data-i="' + (actions.length - 1) + '" data-k="' + esc(k + m.port.p) + '">' + picture(m) + '<span class="t"><b>' + esc(m.port.t) + "</b><span>" + esc(line) + "</span></span>" +
     '<span class="go">' + go + "</span></button>";
 }
 
-function draw(catalog) {
+/** Shows more of console [s]'s ports. */
+function more(s) {
+  const n = shown[s] || PAGE, all = groups[s] || [];
+  // From the Show more row, focus goes on to the first port it showed.
+  const here = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null;
+  shown[s] = n + PAGE;
+  draw(current, true, here === "more:" + s && all[n] ? "c:" + s + ":" + all[n].p : null);
+}
+
+// Lazy loading: a console's Show more row loads its next ports by itself as it scrolls into view.
+const seen = new IntersectionObserver((entries) => entries.forEach((e) => {
+  const a = e.isIntersecting && actions[Number(e.target.dataset.i)];
+  if (a && a.more != null) { seen.unobserve(e.target); more(a.more); }
+}), { rootMargin: "200px" });
+
+/**
+ * Draws [catalog]; [quiet]: more were shown, so the page stays where it is. Focus stays on the row it was on (rows go
+ * by a key that doesn't change as more show), or goes to [focus].
+ */
+function draw(catalog, quiet, focus) {
   if (!catalog) return;
-  const keep = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.i : null;
+  current = catalog;
+  const keep = focus || (document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.k : null);
   actions = [];
   const mine = PORTS.forYou(catalog.list), mineIds = mine.map((m) => m.port.p);
   let html = "";
   if (mine.length) {
     html += "<h2>For your games</h2>" + mine.map((m) => button(m, PORTS.consoleName(m.port.s) + " · " +
-      (m.installed ? "installed: Play native on its page" : "get it from its page"))).join("");
+      (m.installed ? "installed: Play native on its page" : "get it from its page"), "mine:")).join("");
   }
   html += "<h2>Newest</h2>" + PORTS.newest(catalog.list, 8).filter((p) => !mineIds.includes(p.p))
-    .map((p) => button({ port: p }, PORTS.detail(p))).join("");
+    .map((p) => button({ port: p }, PORTS.detail(p), "new:")).join("");
   // Every port, by the console its game came from.
-  const groups = {};
+  groups = {};
   catalog.list.forEach((p) => { (groups[p.s] = groups[p.s] || []).push(p); });
   Object.keys(groups).sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || PORTS.consoleName(a).localeCompare(PORTS.consoleName(b))).forEach((s) => {
-    html += "<h2>" + esc(PORTS.consoleName(s)) + " (" + groups[s].length + ")</h2>" +
-      groups[s].sort((a, b) => a.t.localeCompare(b.t)).map((p) => button({ port: p }, PORTS.detail(p))).join("");
+    const all = groups[s].sort((a, b) => a.t.localeCompare(b.t)), n = shown[s] || PAGE;
+    html += "<h2>" + esc(PORTS.consoleName(s)) + " (" + all.length + ")</h2>" +
+      all.slice(0, n).map((p) => button({ port: p }, PORTS.detail(p), "c:" + s + ":")).join("");
+    if (all.length > n) {
+      actions.push({ more: s });
+      html += '<button class="more" data-i="' + (actions.length - 1) + '" data-k="more:' + esc(s) + '">Show ' + Math.min(PAGE, all.length - n) + " more · " +
+        n + " of " + all.length + " shown</button>";
+    }
   });
   if (catalog.partial) html += '<p class="muted">' + PORTS.count(catalog) + " ports in all: connect to the internet to see every one.</p>";
   document.getElementById("list").innerHTML = html;
-  const again = keep != null && document.querySelector('button[data-i="' + keep + '"]');
-  const first = again || document.querySelector("button");
-  if (first) first.focus();
+  const again = keep != null && [...document.querySelectorAll("button")].find((b) => b.dataset.k === keep);
+  const first = again || (quiet ? null : document.querySelector("button"));
+  if (first) first.focus(quiet ? { preventScroll: true } : undefined);
+  seen.disconnect();
+  document.querySelectorAll("button.more").forEach((b) => seen.observe(b));
 }
 
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   const a = b && actions[Number(b.dataset.i)];
   if (!a) return;
-  if (a.game) mirmire.games.open(a.game); else mirmire.openSite(a.site);
+  if (a.more != null) more(a.more);
+  else if (a.game) mirmire.games.open(a.game); else mirmire.openSite(a.site);
 });
 // A controller's arrows move between the rows.
 document.addEventListener("keydown", (e) => {
