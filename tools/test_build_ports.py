@@ -122,8 +122,10 @@ class Build(unittest.TestCase):
         {"repo": "a/banjo", "repo_url": "https://github.com/a/banjo", "game": "Banjo-Kazooie", "origin": "n64",
          "needs": "Banjo-Kazooie (USA) v1.0 ROM (.z64)", "min_android": "Android 9.0+ (ARM64)", "architectures": ["arm64-v8a"],
          "apk_url": "https://github.com/a/banjo/releases/download/android-v0.1.2/Banjo.apk", "version": "android-v0.1.1",
-         "graphics": {"fps_target": 120}, "input": {"controller": True}},
-        {"repo": "b/skate", "repo_url": "https://github.com/b/skate", "game": "Skate 3", "origin": "x360", "needs": "Skate 3 disc"},
+         "graphics": {"fps_target": 120}, "input": {"controller": True},
+         "cover_cdn": "https://moopuu.github.io/droid-recomp/covers/banjo.jpg?v=5.3"},
+        {"repo": "b/skate", "repo_url": "https://github.com/b/skate", "game": "Skate 3", "origin": "x360", "needs": "Skate 3 disc",
+         "cover_cdn": "covers/skate.jpg"},
         {"repo": "c/engine", "repo_url": "https://github.com/c/engine", "game": "One", "origin": "pc"},
         {"repo": "c/engine", "repo_url": "https://github.com/c/engine", "game": "Two", "origin": "pc"},
     ]}
@@ -136,6 +138,8 @@ class Build(unittest.TestCase):
         self.assertEqual((banjo["minSdk"], banjo["fps"], banjo["controller"], banjo["system"]), (28, 120, True, "n64"))
         self.assertEqual([r["md5"] for r in banjo["roms"]], [md5(1)])
         self.assertNotIn("roms", ports["com.b.skate"])  # a disc console
+        self.assertEqual(banjo["cover"], "https://moopuu.github.io/droid-recomp/covers/banjo.jpg?v=5.3")
+        self.assertNotIn("cover", ports["com.b.skate"])  # not an https address
         self.assertNotIn("com.c.engine", ports)  # one repository for several games
 
     def test_a_fork_with_a_guessed_id_gives_way(self):

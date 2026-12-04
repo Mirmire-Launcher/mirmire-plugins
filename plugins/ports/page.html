@@ -32,8 +32,11 @@ const esc = PORTS.esc;
 let actions = [];
 
 function picture(m) {
-  const src = m.game ? mirmire.games.art(m.game.id, "box", 120) : m.port.s ? mirmire.systems.icon(m.port.s, 120) : "icon.png";
-  return '<img class="ic" src="' + esc(src) + '" alt="" onerror="this.src=\'icon.png\'">';
+  const src = (m.game && mirmire.games.art(m.game.id, "box", 120)) || PORTS.cover(m.port) ||
+    (m.port.s ? mirmire.systems.icon(m.port.s, 120) : "icon.png");
+  // A picture that doesn't load (offline, say) gives way to the console's icon, then the plugin's.
+  const alt = m.port.s ? mirmire.systems.icon(m.port.s, 120) : "";
+  return '<img class="ic" src="' + esc(src) + '" data-alt="' + esc(alt === src ? "" : alt) + '" alt="" onerror="ports_fallback(this)">';
 }
 
 /** A row that opens its game's page (a port of your game) or the port's own page on GitHub. */

@@ -33,6 +33,7 @@ package name. Use one to:
 | `system` | The Mirmire console the game came from (`n64`, `snes`, `gba`, `xbox360`…). |
 | `repo` | `owner/name` on GitHub. |
 | `apk` | An https address of the APK itself. |
+| `cover` | An https address of the game's box art (DroidRecomp's, by default). |
 | `version` | The release tag the APK comes from. |
 | `needs` | The game files the port needs, as players read it. |
 | `roms` | The releases the port takes: `md5` as Mirmire hashes ROMs (No-Intro's; N64 in .z64 byte order) and the release's No-Intro `name`. `[]` turns the automatic hashes off. |

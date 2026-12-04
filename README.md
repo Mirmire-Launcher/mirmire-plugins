@@ -470,7 +470,7 @@ Mirmire's [ports catalog](ports/README.md):
 
 - **For your games:** ports of games in your library come first, with the game's cover and a count on the icon. One
   you have installed says so; its game's page has **Play native**.
-- **The newest ports:** with the console the game came from, its frame rate when it's above 60, and when it changed.
+- **The newest ports:** with their game's box art, the console the game came from, its frame rate when it's above 60, and when it changed.
   The wide size shows one at a time; the large size puts your games and the newest side by side.
 - **A note** when one of your games gets a port.
 

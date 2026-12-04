@@ -5,23 +5,30 @@
 const PORTS = (function () {
   const URL = "https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-plugins/dist/ports.json";
   const FRESH = 12 * 60 * 60 * 1000;   // ask again after twelve hours; the catalog changes about once a week
+  const KEPT = 2;                         // what a kept copy holds; an older one (without covers) is fetched again
+  const COVERS = "https://moopuu.github.io/droid-recomp/covers/";   // most covers are here, so kept without it
 
   function cached() { try { return JSON.parse(mirmire.storage.get("catalog") || "null"); } catch (e) { return null; } }
 
   /** What the plugin keeps of one port: the whole catalog is more than a plugin may store. */
   function trim(p) {
-    return { p: p.package, t: p.title, s: p.system || "", r: p.repo || "", u: p.updated || "", f: p.fps || 0 };
+    const c = p.cover || "";
+    return { p: p.package, t: p.title, s: p.system || "", r: p.repo || "", u: p.updated || "", f: p.fps || 0,
+             c: c.startsWith(COVERS) ? c.slice(COVERS.length) : c };
   }
+
+  /** The address of a port's box art, or "" when it has none. */
+  function cover(p) { return !p.c ? "" : p.c.startsWith("https://") ? p.c : COVERS + p.c; }
 
   /** The catalog, from the web when the kept copy is old (or [force]), else the kept copy. Null when there's neither. */
   async function load(force) {
     const kept = cached();
-    if (!force && kept && Date.now() - kept.at < FRESH) return kept;
+    if (!force && kept && kept.v === KEPT && Date.now() - kept.at < FRESH) return kept;
     try {
       const r = await fetch(URL, { cache: "no-store" });
       if (!r.ok) return kept;
       const d = await r.json();
-      const next = { at: Date.now(), list: (d.ports || []).filter((p) => p.package && p.title).map(trim) };
+      const next = { v: KEPT, at: Date.now(), list: (d.ports || []).filter((p) => p.package && p.title).map(trim) };
       if (!next.list.length) return kept;
       mirmire.storage.set("catalog", JSON.stringify(next));
       return next;
@@ -102,5 +109,14 @@ const PORTS = (function () {
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  return { URL, cached, load, key, forYou, newest, consoleName, age, detail, esc };
+  return { URL, cached, load, cover, key, forYou, newest, consoleName, age, detail, esc };
 })();
+
+/** An <img> whose picture didn't load: the console's icon next, then the plugin's own. */
+function ports_fallback(img) {
+  const alt = img.dataset.alt;
+  img.dataset.alt = "";
+  if (alt) { img.src = alt; return; }
+  img.onerror = null;
+  img.src = "icon.png";
+}

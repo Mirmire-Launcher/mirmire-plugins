@@ -77,7 +77,7 @@ SYSTEM = re.compile(r"^[a-z0-9]{2,20}$")
 MD5 = re.compile(r"^[0-9a-f]{32}$")
 FILE_MODES = {"picker", "folder", "none"}
 # Fields an override may set, and what each must be.
-FIELDS = {"package": str, "title": str, "system": str, "repo": str, "apk": str, "version": str, "needs": str,
+FIELDS = {"package": str, "title": str, "system": str, "repo": str, "apk": str, "cover": str, "version": str, "needs": str,
           "roms": list, "files": dict, "saves": str, "fps": int, "controller": bool, "minSdk": int, "abi": list, "updated": str}
 # Android versions as DroidRecomp writes them ("Android 9.0+ (ARM64)") to API levels.
 SDKS = {"5": 21, "5.1": 22, "6": 23, "7": 24, "7.1": 25, "8": 26, "8.1": 27, "9": 28, "10": 29, "11": 30, "12": 31,
@@ -278,6 +278,9 @@ def port_of(pkg, entry, readme, dats):
     port["repo"] = entry.get("repo")
     if apk:
         port["apk"] = apk
+    cover = entry.get("cover_cdn")
+    if isinstance(cover, str) and cover.startswith("https://"):
+        port["cover"] = cover  # the game's box art, from DroidRecomp's site
     port["version"] = version_of(apk, entry)
     port["needs"] = (entry.get("needs") or "").strip() or None
     roms = roms_for(dats.get(system) or [], entry, readme)
@@ -354,9 +357,10 @@ def check_override(path):
             problems.append(f"{path.name}: \"files.mode\" must be one of {sorted(FILE_MODES)}")
         if files.get("mode") == "folder" and not isinstance(files.get("path"), str):
             problems.append(f"{path.name}: \"files.mode\" folder needs a \"files.path\"")
-    for url in (data.get("apk"),):
+    for field in ("apk", "cover"):
+        url = data.get(field)
         if isinstance(url, str) and not url.startswith("https://"):
-            problems.append(f"{path.name}: \"apk\" must be an https address")
+            problems.append(f"{path.name}: \"{field}\" must be an https address")
     return problems
 
 
