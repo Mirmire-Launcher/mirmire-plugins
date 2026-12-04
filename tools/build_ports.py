@@ -43,6 +43,7 @@ OVERRIDES = ROOT / "ports" / "overrides"
 OUT = ROOT / "dist" / "ports.json"
 VERSION = 2
 MAX_DROPPED = 0.1  # a build that would drop more than this share of the published ports keeps the published list
+THUNDERSTORE = "https://thunderstore.io/c/{}/"
 
 CATALOG = "https://raw.githubusercontent.com/MooPuu/droid-recomp/main/catalog.json"
 PUBLISHED = "https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-plugins/dist/ports.json"
@@ -76,9 +77,17 @@ PACKAGE = re.compile(r"^[A-Za-z][\w]*(\.[A-Za-z_][\w]*)+$")
 SYSTEM = re.compile(r"^[a-z0-9]{2,20}$")
 MD5 = re.compile(r"^[0-9a-f]{32}$")
 FILE_MODES = {"picker", "folder", "none"}
+# How a port takes texture packs: through its own import (Mirmire leaves the pack in Downloads) or from a folder.
+PACK_HOWS = {"import", "folder"}
+PACK_FIELDS = {"how", "path", "formats", "thunderstore", "match", "list", "note"}
+PACK_ENTRY = {"name", "by", "version", "size", "url", "page", "about"}
+# A Thunderstore package that's a texture pack, by its name or description (Thunderstore has no category for them).
+TEXTURES = re.compile(r"texture|\bhd\b|reloaded|\.rtz|retexture|upscal", re.I)
+MAX_PACKS = 12
 # Fields an override may set, and what each must be.
 FIELDS = {"package": str, "title": str, "system": str, "repo": str, "apk": str, "cover": str, "version": str, "needs": str,
-          "roms": list, "files": dict, "saves": str, "fps": int, "controller": bool, "minSdk": int, "abi": list, "updated": str}
+          "roms": list, "files": dict, "saves": str, "fps": int, "controller": bool, "minSdk": int, "abi": list, "updated": str,
+          "packs": dict}
 # Android versions as DroidRecomp writes them ("Android 9.0+ (ARM64)") to API levels.
 SDKS = {"5": 21, "5.1": 22, "6": 23, "7": 24, "7.1": 25, "8": 26, "8.1": 27, "9": 28, "10": 29, "11": 30, "12": 31,
         "13": 33, "14": 34, "15": 35, "16": 36}
@@ -299,7 +308,46 @@ def port_of(pkg, entry, readme, dats):
     return {k: v for k, v in port.items() if v is not None}
 
 
-def build(catalog, packages, readmes, dats, overrides, guessed=frozenset()):
+# --- Texture packs -------------------------------------------------------------------------------------------------
+
+def store_packs(community, listing, match=None):
+    """The texture packs in one Thunderstore community's package list, best rated first."""
+    wanted = re.compile(match, re.I) if match else TEXTURES
+    found = []
+    for p in listing or []:
+        versions = p.get("versions") or []
+        if not versions or p.get("is_deprecated") or p.get("has_nsfw_content"):
+            continue
+        v = versions[0]
+        if not wanted.search(p.get("name", "") + " " + v.get("description", "")):
+            continue
+        url = v.get("download_url") or ""
+        if not url.startswith("https://"):
+            continue
+        found.append((p.get("rating_score", 0), {
+            "name": p["name"].replace("_", " "), "by": p.get("owner"), "version": v.get("version_number"),
+            "size": v.get("file_size"), "url": url,
+            "page": p.get("package_url") or THUNDERSTORE.format(community) + "p/" + str(p.get("owner")) + "/" + p["name"] + "/",
+            "about": (v.get("description") or "").strip() or None}))
+    found.sort(key=lambda f: -f[0])
+    return [{k: v for k, v in e.items() if v is not None} for _, e in found[:MAX_PACKS]]
+
+
+def packs_of(spec, stores):
+    """What the catalog says about a port's texture packs: how it takes them, and the packs, from its Thunderstore
+    community ([stores]: community -> package list, None when it didn't load) and any listed by hand."""
+    community = spec.get("thunderstore")
+    out = {k: spec[k] for k in ("how", "path", "formats", "note") if spec.get(k) is not None}
+    out.setdefault("formats", ["rtz"])
+    listed = list(spec.get("list") or [])
+    if community:
+        out["more"] = THUNDERSTORE.format(community)
+        listed += store_packs(community, stores.get(community), spec.get("match"))
+    out["list"] = listed
+    return out
+
+
+def build(catalog, packages, readmes, dats, overrides, guessed=frozenset(), stores=None):
     """The ports list. [packages] is each repository's app id; [guessed] the repositories whose id was picked by
     namespace rather than stated (see package_of)."""
     apps = [a for a in catalog["apps"] if "github.com/" in a.get("repo_url", "") and a.get("repo")]
@@ -322,6 +370,8 @@ def build(catalog, packages, readmes, dats, overrides, guessed=frozenset()):
         merged = {**ports.get(pkg, {}), **override, "package": pkg}
         # "roms": [] turns the automatic hashes off; any other field set to null removes it.
         ports[pkg] = {k: v for k, v in merged.items() if v is not None and v != []}
+        if isinstance(ports[pkg].get("packs"), dict):
+            ports[pkg]["packs"] = packs_of(ports[pkg]["packs"], stores or {})
     return [ports[p] for p in sorted(ports) if ports[p].get("title")]
 
 
@@ -357,11 +407,45 @@ def check_override(path):
             problems.append(f"{path.name}: \"files.mode\" must be one of {sorted(FILE_MODES)}")
         if files.get("mode") == "folder" and not isinstance(files.get("path"), str):
             problems.append(f"{path.name}: \"files.mode\" folder needs a \"files.path\"")
+    packs = data.get("packs")
+    if isinstance(packs, dict):
+        problems += [f"{path.name}: unknown field \"packs.{k}\"" for k in packs if k not in PACK_FIELDS]
+        if packs.get("how") not in PACK_HOWS:
+            problems.append(f"{path.name}: \"packs.how\" must be one of {sorted(PACK_HOWS)}")
+        if packs.get("how") == "folder" and not isinstance(packs.get("path"), str):
+            problems.append(f"{path.name}: \"packs.how\" folder needs a \"packs.path\" (from the top of shared storage)")
+        if not isinstance(packs.get("formats", []), list) or not all(isinstance(f, str) and re.match(r"^[a-z0-9]{1,8}$", f) for f in packs.get("formats", [])):
+            problems.append(f"{path.name}: \"packs.formats\" must be file extensions such as [\"rtz\"]")
+        if packs.get("thunderstore") is not None and not re.match(r"^[a-z0-9-]+$", str(packs["thunderstore"])):
+            problems.append(f"{path.name}: \"packs.thunderstore\" must be a community id such as banjo-recompiled")
+        if packs.get("match") is not None:
+            try:
+                re.compile(packs["match"])
+            except (re.error, TypeError):
+                problems.append(f"{path.name}: \"packs.match\" must be a regular expression")
+        for e in packs.get("list") or []:
+            if not isinstance(e, dict) or not e.get("name") or not str(e.get("url", "")).startswith("https://") or set(e) - PACK_ENTRY:
+                problems.append(f"{path.name}: each of \"packs.list\" needs a \"name\" and an https \"url\" (and only {sorted(PACK_ENTRY)})")
     for field in ("apk", "cover"):
         url = data.get(field)
         if isinstance(url, str) and not url.startswith("https://"):
             problems.append(f"{path.name}: \"{field}\" must be an https address")
     return problems
+
+
+def thunderstore_lists(overrides):
+    """Each Thunderstore community an override names, with its package list (None when it didn't load)."""
+    names = sorted({o["packs"]["thunderstore"] for o in overrides.values() if isinstance(o.get("packs"), dict) and o["packs"].get("thunderstore")})
+    stores = {}
+    for name in names:
+        text = fetch(THUNDERSTORE.format(name) + "api/v1/package/", timeout=90)
+        try:
+            stores[name] = json.loads(text) if text else None
+        except ValueError:
+            stores[name] = None
+        if stores[name] is None:
+            print(f"Thunderstore's {name} list didn't load: its ports list no packs this time", file=sys.stderr)
+    return stores
 
 
 def load_overrides():
@@ -428,10 +512,11 @@ def main():
             readmes = dict(zip(kept, pool.map(readme_of, kept)))
             lists = dict(zip(DATS, pool.map(lambda s: fetch(NO_INTRO + urllib.parse.quote(DATS[s] + ".dat"), timeout=60), DATS)))
         dats = {s: parse_dat(t) for s, t in lists.items() if t}
+        stores = thunderstore_lists(overrides)
         missing = sorted(set(DATS) - set(dats))
         if missing:
             print("No-Intro lists that didn't load (those consoles get no hashes this time): " + ", ".join(missing), file=sys.stderr)
-        ports = build(catalog, packages, readmes, dats, overrides, guessed)
+        ports = build(catalog, packages, readmes, dats, overrides, guessed, stores)
     except Exception as e:  # anything at all: the published list stays
         return keep_published(opts.out, e)
     if not ports:
@@ -454,6 +539,9 @@ def main():
     cartridge = [p for p in ports if p.get("system") in DATS]
     hashed = [p for p in cartridge if p.get("roms")]
     write(opts.out, ports, "DroidRecomp catalog " + str(catalog.get("catalogVersion", "")) + ", " + str(catalog.get("updatedAt", "")))
+    for p in ports:
+        for pack in (p.get("packs") or {}).get("list", []):
+            print(f"  {p['package']:<44} pack      {pack['name']} ({round((pack.get('size') or 0) / 1e6)} MB)")
     print(f"{len(ports)} ports ({len(overrides)} override(s)); {len(hashed)} of {len(cartridge)} cartridge ports have ROM hashes -> {opts.out}")
     return 0
 

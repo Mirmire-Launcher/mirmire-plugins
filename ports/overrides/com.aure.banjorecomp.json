@@ -1,0 +1,8 @@
+{
+  "packs": {
+    "how": "import",
+    "formats": ["rtz"],
+    "thunderstore": "banjo-recompiled",
+    "note": "Import it in Banjo-Kazooie's mod menu, where the port imports texture packs."
+  }
+}

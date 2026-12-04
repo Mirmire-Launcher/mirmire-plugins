@@ -1,0 +1,9 @@
+{
+  "packs": {
+    "how": "folder",
+    "path": "Snap64/texture_packs",
+    "formats": ["rtz"],
+    "thunderstore": "pokemon-snap-recompiled",
+    "note": "Snap64 reads this folder when it has All files access; its Options › Mods page lists the packs it found."
+  }
+}

@@ -159,6 +159,34 @@ class Build(unittest.TestCase):
         self.assertEqual(ports["com.a.banjo"]["files"], {"mode": "picker"})
         self.assertEqual(ports["com.someone.new"], {"package": "com.someone.new", "title": "New Port", "system": "snes"})
 
+    def test_texture_packs(self):
+        def pkg(name, desc, score=0, **kw):
+            return {"name": name, "owner": "Someone", "rating_score": score, "package_url": "https://thunderstore.io/c/banjo-recompiled/p/Someone/" + name + "/",
+                    "versions": [{"version_number": "1.0.0", "description": desc, "file_size": 1000,
+                                  "download_url": "https://thunderstore.io/package/download/Someone/" + name + "/1.0.0/"}], **kw}
+        listing = [pkg("BK_Reloaded", "Banjo-Kazooie HD texture pack", 17), pkg("Furnace_Fun_Skip", "Skips the quiz"),
+                   pkg("Old_HD", "HD textures", 50, is_deprecated=True), pkg("Toon_Font", "Toon font textures", 5)]
+        overrides = {"com.a.banjo": {"packs": {"how": "import", "thunderstore": "banjo-recompiled",
+                                                "list": [{"name": "By hand", "url": "https://example.org/p.rtz"}]}}}
+        ports = {p["package"]: p for p in bp.build(self.CATALOG, self.PACKAGES, {}, {}, overrides, stores={"banjo-recompiled": listing})}
+        packs = ports["com.a.banjo"]["packs"]
+        self.assertEqual([p["name"] for p in packs["list"]], ["By hand", "BK Reloaded", "Toon Font"])  # best rated first, after the hand-listed
+        self.assertEqual((packs["how"], packs["formats"], packs["more"]), ("import", ["rtz"], "https://thunderstore.io/c/banjo-recompiled/"))
+        self.assertEqual(packs["list"][1]["url"], "https://thunderstore.io/package/download/Someone/BK_Reloaded/1.0.0/")
+        # Thunderstore not loading leaves the hand-listed packs and the link.
+        ports = {p["package"]: p for p in bp.build(self.CATALOG, self.PACKAGES, {}, {}, overrides, stores={"banjo-recompiled": None})}
+        self.assertEqual([p["name"] for p in ports["com.a.banjo"]["packs"]["list"]], ["By hand"])
+        self.assertNotIn("packs", ports["com.b.skate"])
+
+    def test_pack_override_checks(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = Path(d, "com.a.snap.json")
+            good.write_text(json.dumps({"packs": {"how": "folder", "path": "Snap64/texture_packs", "formats": ["rtz"], "thunderstore": "pokemon-snap-recompiled"}}))
+            self.assertEqual(bp.check_override(good), [])
+            bad = Path(d, "com.a.bad.json")
+            bad.write_text(json.dumps({"packs": {"how": "folder", "formats": [".RTZ"], "thunderstore": "Not A Community", "match": "(", "list": [{"name": "x", "url": "http://x"}], "colour": 1}}))
+            self.assertEqual(len(bp.check_override(bad)), 6)
+
     def test_override_checks(self):
         with tempfile.TemporaryDirectory() as d:
             good = Path(d, "com.a.banjo.json")

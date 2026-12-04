@@ -41,6 +41,32 @@ package name. Use one to:
 | `saves` | The folder the port keeps saves in. |
 | `fps`, `controller`, `minSdk`, `abi` | Frame-rate target, whether it plays with a controller, lowest Android API level, CPU types. |
 | `updated` | When the port last changed, as `YYYY-MM-DD`. |
+| `packs` | How the port takes texture packs, for Mirmire to download them for it (below). |
+
+## Texture packs
+
+`packs` says how a port takes texture packs. Mirmire then offers them on the game's page (under **More**), downloads
+the one the player picks and puts the pack files where the port takes them. Set it only for a port whose support
+you've checked: a pack shared for the PC release works only when the port uses the same renderer.
+
+```json
+{
+  "packs": {
+    "how": "import",
+    "formats": ["rtz"],
+    "thunderstore": "banjo-recompiled",
+    "note": "Import it in Banjo-Kazooie's mod menu, where the port imports texture packs."
+  }
+}
+```
+
+| Field | What it is |
+|---|---|
+| `how` | `import`: the port imports packs itself, so Mirmire leaves them in `Download/Mirmire/Packs/<game>`. `folder`: the port reads packs from `path`, a folder in shared storage (Mirmire needs All files access for it). |
+| `formats` | The pack files the port reads (default `["rtz"]`, RT64's). Mirmire takes them out of a download that's a ZIP. |
+| `thunderstore` | A Thunderstore community (`banjo-recompiled`): the build lists its texture packs, best rated first, and links it as where to find more. A package counts as a texture pack by its name or description; `match` (a regular expression) changes that. |
+| `list` | Packs listed by hand, before the ones found: each a `name` and an https `url` to download, and optionally `by`, `version`, `size` (bytes), `page` and `about`. |
+| `note` | What the player does in the port once the pack is there. |
 
 A field set to `null` removes what the build found. `python3 tools/build_ports.py --check` checks the overrides,
 and pull requests run it.
