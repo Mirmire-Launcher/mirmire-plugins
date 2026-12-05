@@ -27,6 +27,11 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#sky-clock" title="Sky Clock"><img src="plugins/sky-clock/icon.png" width="64" height="64" alt="Sky Clock"></a>
 </p>
 
+| | |
+|---|---|
+| ![Crossbar, a Big Picture in the style of 2000s console menus](screenshots/crossbar-all-games.jpg) | ![Shelves, a Big Picture of games in their boxes on wooden shelves](screenshots/shelves-shelf.jpg) |
+| ![The Home Assistant widget: lights, sensors and climate](screenshots/home-assistant-large.jpg) | ![The Proxmox widget: CPU, memory, storage and guests](screenshots/proxmox-large.jpg) |
+
 22 plugins in 6 categories: [Big Picture](#big-picture) (5), [Home server](#home-server) (10), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
@@ -55,7 +60,7 @@ A Big Picture made of one thing: a wall of your covers. **L1** and **R1** step t
 
 | **All games** | **One console** |
 |---|---|
-| ![Game Wall: a wall of covers with Bubble Bobble selected](screenshots/game-wall-all-games.jpg) | ![Game Wall on the Mega Drive / Genesis tab](screenshots/game-wall-console.jpg) |
+| ![Game Wall on the Recent tab: a wall of covers with Chrono Trigger selected](screenshots/game-wall-all-games.jpg) | ![Game Wall further down the wall, on Shadow of the Colossus](screenshots/game-wall-console.jpg) |
 
 It's also the example to start from when you make a Big Picture of your own: one file, [plugins/game-wall/index.html](plugins/game-wall/index.html), with comments.
 
@@ -71,7 +76,7 @@ A Big Picture in the style of the console menus of the 2000s. Your categories ru
 
 | **All games** | **One console** |
 |---|---|
-| ![Crossbar on All games: the bar of categories, a column of games, the weather and the clock](screenshots/crossbar-all-games.jpg) | ![Crossbar on the Mega Drive / Genesis column, with the selected game's rating, year, genre, players and achievements](screenshots/crossbar-console.jpg) |
+| ![Crossbar on the PlayStation 2 column: the bar of categories, a column of games, the weather and the clock](screenshots/crossbar-all-games.jpg) | ![Crossbar on Final Fantasy X, with its rating, year, genre, players and achievements](screenshots/crossbar-console.jpg) |
 
 - **The selected game** shows what Mirmire knows about it as small pictures: a cloud with a tick when it's on the device (an arrow when it's still to download), the time you've played, its rating, year, genre, players and achievements. A name or line too long for the screen slides along once you've stayed on the game for five seconds.
 - **Weather** sits in the top left corner once you choose a city: **Mirmire › Weather** on the bar, or tap the corner. It's from [Open-Meteo](https://open-meteo.com/), and only that city is sent to it. The clock is in the top right.
@@ -91,7 +96,7 @@ A Big Picture with almost no pictures. Every list is large plain rows: a name, a
 
 | **The first list** | **A console's games** |
 |---|---|
-| ![Ledger's first list: Continue, Recent, Favorites, All games and consoles, each with a dotted leader to its count](screenshots/ledger-home.jpg) | ![Ledger on Mega Drive / Genesis, with the selected game's cover and facts beside the list](screenshots/ledger-console.jpg) |
+| ![Ledger's first list: Continue, Recent, Favorites, All games and consoles, each with a dotted leader to its count](screenshots/ledger-home.jpg) | ![Ledger on Game Gear, with the selected game's cover and facts beside the list](screenshots/ledger-console.jpg) |
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 
@@ -105,7 +110,7 @@ Your library as a walk through time. Every game stands on one line in the order 
 
 | **1992** | **1994** |
 |---|---|
-| ![Timeline on 1992: covers along the line, the year behind them, and the map of years along the bottom](screenshots/timeline-1992.jpg) | ![Timeline on 1994](screenshots/timeline-1994.jpg) |
+| ![Timeline on 1992: covers along the line, the year behind them, and the map of years along the bottom](screenshots/timeline-1992.jpg) | ![Timeline on 1997](screenshots/timeline-1997.jpg) |
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 
@@ -119,7 +124,7 @@ A room of shelves, drawn in 3D. Each console has a wooden shelf of its own, with
 
 | **A shelf for each console** | **A box taken down and opened** |
 |---|---|
-| ![Shelves: the NES on its shelf with its games standing in their boxes, Cabal facing out in the middle, its console, year, genre and rating underneath](screenshots/shelves-shelf.jpg) | ![Cabal's box opened: the rating, players, genre, year, publisher, developer and achievements on one side, the cover with Play, Favorite and Details on the other](screenshots/shelves-box.jpg) |
+| ![Shelves: the PC Engine on its shelf with its games standing in their boxes, Bonk's Revenge facing out in the middle, its console, year, genre and rating underneath](screenshots/shelves-shelf.jpg) | ![Bonk's Revenge's box opened: the rating, players, genre, year, publisher, developer, achievements and description on one side, its HuCard with Play, Favorite and Details on the other](screenshots/shelves-box.jpg) |
 
 **A** (or a tap on any box) takes the box down and opens it. Inside the lid are the game's details: the console's logo, the rating in stars, players, genre and year, then publisher, developer, release date, play time, achievements and a description that scrolls by itself, with its video, screenshot and title screen below. In the other half is the disc or cartridge: a scan of the real one when your library has it, or one drawn for that console with the cover as its label. The D-pad moves between the pictures' names and the three buttons, and **A** presses the one it's on; **X** marks a favorite, **Y** opens the game's page (coming back from it, the box is open where you left it), **L1** and **R1** turn to the next game, **B** puts the box back on its shelf.
 
@@ -622,3 +627,13 @@ This repository also publishes `dist/ports.json`: Mirmire's list of **ports**, g
 own. It isn't a plugin. Mirmire reads it to fill the Ports console and to know which ROM each port takes.
 `tools/build_ports.py` builds it from DroidRecomp's and Recompa's catalogs, each port's repository and No-Intro's lists. The publish
 workflow also runs it once a week. Fixes and additions go in `ports/overrides/`: see [ports/README.md](ports/README.md).
+
+## The Mirmire family
+
+| | |
+|---|---|
+| **[mirmire](https://github.com/Mirmire-Launcher/mirmire)** | The launcher: releases, the user guide and the website |
+| **[mirmire-plugins](https://github.com/Mirmire-Launcher/mirmire-plugins)** | This catalog |
+| **[mirmire-themes](https://github.com/Mirmire-Launcher/mirmire-themes)** | The catalog of themes and console icon packs |
+| **[mirmire-dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)** | The Home page and its plugins as a light dashboard app, without the games |
+| **[mirmire-cartouche](https://github.com/Mirmire-Launcher/mirmire-cartouche)** | The 3D Big Picture, an open-source fork of Cartouche |
