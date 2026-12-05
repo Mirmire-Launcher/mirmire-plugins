@@ -88,15 +88,21 @@ MD5 = re.compile(r"^[0-9a-f]{32}$")
 FILE_MODES = {"picker", "folder", "none"}
 # How a port takes texture packs: through its own import (Mirmire leaves the pack in Downloads) or from a folder.
 PACK_HOWS = {"import", "folder"}
-PACK_FIELDS = {"how", "path", "formats", "thunderstore", "match", "list", "note"}
-PACK_ENTRY = {"name", "by", "version", "size", "url", "page", "about"}
+PACK_FIELDS = {"how", "path", "formats", "kind", "root", "skip", "thunderstore", "match", "list", "note", "then"}
+PACK_ENTRY = {"name", "by", "version", "size", "url", "page", "about", "manual"}
+# A pack that's a folder of files (a Citra/Azahar texture pack) rather than single pack files.
+PACK_KINDS = {"files", "tree"}
+# The copies of a game a port accepts, by fingerprint: of the file's first "size" bytes, or of a 3DS dump's main partition.
+DUMP_PARTS = {"file", "main"}
+DUMP_ENTRY = {"name", "size", "sha1", "sha256", "part", "note"}
+HEX40 = re.compile(r"^[0-9a-f]{40}$")
 # A Thunderstore package that's a texture pack, by its name or description (Thunderstore has no category for them).
 TEXTURES = re.compile(r"texture|\bhd\b|reloaded|\.rtz|retexture|upscal", re.I)
 MAX_PACKS = 12
 # Fields an override may set, and what each must be.
 FIELDS = {"package": str, "title": str, "system": str, "repo": str, "apk": str, "cover": str, "version": str, "needs": str,
           "roms": list, "files": dict, "saves": str, "fps": int, "controller": bool, "minSdk": int, "abi": list, "updated": str,
-          "packs": dict, "sha256": str, "signer": str, "emulator": bool}
+          "packs": dict, "sha256": str, "signer": str, "emulator": bool, "dumps": list}
 # What Recompa knows better than DroidRecomp, for a port both list from the same repository: its latest release.
 RELEASE_FIELDS = ("apk", "version", "sha256", "signer", "abi", "minSdk", "updated")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -419,7 +425,7 @@ def packs_of(spec, stores):
     """What the catalog says about a port's texture packs: how it takes them, and the packs, from its Thunderstore
     community ([stores]: community -> package list, None when it didn't load) and any listed by hand."""
     community = spec.get("thunderstore")
-    out = {k: spec[k] for k in ("how", "path", "formats", "note") if spec.get(k) is not None}
+    out = {k: spec[k] for k in ("how", "path", "formats", "kind", "root", "skip", "note", "then") if spec.get(k) is not None}
     out.setdefault("formats", ["rtz"])
     listed = list(spec.get("list") or [])
     if community:
@@ -490,8 +496,18 @@ def check_override(path):
             problems.append(f"{path.name}: \"files.mode\" must be one of {sorted(FILE_MODES)}")
         if files.get("mode") == "folder" and not isinstance(files.get("path"), str):
             problems.append(f"{path.name}: \"files.mode\" folder needs a \"files.path\"")
+    for d in data.get("dumps") or []:
+        if not isinstance(d, dict) or set(d) - DUMP_ENTRY or not isinstance(d.get("name"), str) \
+                or not isinstance(d.get("size"), int) or d["size"] <= 0 or d.get("part", "file") not in DUMP_PARTS \
+                or not (HEX40.match(str(d.get("sha1", ""))) or HEX64.match(str(d.get("sha256", "")))):
+            problems.append(f"{path.name}: each of \"dumps\" needs a \"name\", a \"size\" in bytes and a lowercase \"sha1\" or "
+                            f"\"sha256\"; \"part\" is one of {sorted(DUMP_PARTS)} (and only {sorted(DUMP_ENTRY)})")
     packs = data.get("packs")
     if isinstance(packs, dict):
+        if packs.get("kind", "files") not in PACK_KINDS:
+            problems.append(f"{path.name}: \"packs.kind\" must be one of {sorted(PACK_KINDS)}")
+        if not isinstance(packs.get("skip", []), list) or not all(isinstance(x, str) for x in packs.get("skip", [])):
+            problems.append(f"{path.name}: \"packs.skip\" must be a list of folders inside the pack")
         problems += [f"{path.name}: unknown field \"packs.{k}\"" for k in packs if k not in PACK_FIELDS]
         if packs.get("how") not in PACK_HOWS:
             problems.append(f"{path.name}: \"packs.how\" must be one of {sorted(PACK_HOWS)}")

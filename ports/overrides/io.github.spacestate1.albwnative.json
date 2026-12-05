@@ -1,4 +1,13 @@
 {
   "needs": "A decrypted dump of the European release (.3ds); the USA and Japanese releases don't work. Experimental, and a 32-bit app.",
-  "files": { "mode": "picker" }
+  "files": {
+    "mode": "picker"
+  },
+  "dumps": [
+    {
+      "name": "European",
+      "size": 748580864,
+      "sha1": "4d2da91fa0edef9eef07e471527461396cc3faf2"
+    }
+  ]
 }

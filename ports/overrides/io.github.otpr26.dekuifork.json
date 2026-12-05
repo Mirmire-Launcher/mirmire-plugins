@@ -1,5 +1,23 @@
 {
   "title": "The Legend of Zelda: Majora's Mask 3D",
   "needs": "A decrypted cartridge dump (.3ds or .cci) of the USA Rev 1 (v1.1) release; v1.0 isn't accepted, and the European Rev 1 is experimental. It checks the dump against its own fingerprint, so a copy rebuilt from a .cia may not pass. It asks for All files access first, for its saves and mods",
-  "files": {"mode": "picker"}
+  "files": {"mode": "picker"},
+  "dumps": [
+    {"name": "USA Rev 1", "part": "main", "size": 654643200, "sha256": "9c756279e3ec00bb9009f92ca2e7b9ec8b1fcdfcd9de057658b209caa24323da"},
+    {"name": "European Rev 1", "part": "main", "size": 668647424, "sha256": "a26108ef34b49df421cca20eda1b4f38f596ebef9ac6b9c70a64245be055a722", "note": "experimental in ReMasked"}
+  ],
+  "packs": {
+    "how": "folder",
+    "path": "mm3dport/load/textures/0004000000125500",
+    "kind": "tree",
+    "root": "load/textures/0004000000125500",
+    "skip": ["UI/PAL/GER", "UI/PAL/SPA"],
+    "note": "Citra-format packs, as a folder of PNGs. Mirmire leaves out the German and Spanish menu text, which would show over the English.",
+    "then": "in Majora ReMasked, open Settings › Graphics › Choose texture folder, pick mm3dport › load › textures, and turn on Use custom textures. The pack shows from the next game start.",
+    "list": [
+      {"name": "MM3D 4K", "by": "Henriko Magnifico", "version": "3.0b", "size": 3687464465, "manual": true,
+       "url": "https://download.henrikomagnifico.dev/MM3D_4K/MM%203D%204K%203.0b%20(4K).zip",
+       "about": "Henriko Magnifico's 4K textures for the whole game. Big: give it a strong GPU and a higher internal resolution."}
+    ]
+  }
 }

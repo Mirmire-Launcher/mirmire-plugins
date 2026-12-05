@@ -187,6 +187,28 @@ class Build(unittest.TestCase):
             bad.write_text(json.dumps({"packs": {"how": "folder", "formats": [".RTZ"], "thunderstore": "Not A Community", "match": "(", "list": [{"name": "x", "url": "http://x"}], "colour": 1}}))
             self.assertEqual(len(bp.check_override(bad)), 6)
 
+    def test_folder_packs_and_dumps(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = Path(d, "com.a.mm.json")
+            good.write_text(json.dumps({
+                "dumps": [{"name": "USA Rev 1", "part": "main", "size": 654643200, "sha256": "9c" * 32},
+                          {"name": "Europe", "size": 748580864, "sha1": "4d" * 20, "note": "experimental"}],
+                "packs": {"how": "folder", "path": "mm3dport/load/textures/0004000000125500", "kind": "tree",
+                          "root": "load/textures/0004000000125500", "skip": ["UI/PAL/GER"], "then": "pick the folder in the port.",
+                          "list": [{"name": "4K", "url": "https://example.org/4k.zip", "manual": True}]}}))
+            self.assertEqual(bp.check_override(good), [])
+            bad = Path(d, "com.a.bad.json")
+            bad.write_text(json.dumps({
+                "dumps": [{"name": "x", "size": 1, "md5": "00"}, {"name": "y", "size": 0, "sha1": "4d" * 20},
+                          {"name": "z", "size": 1, "sha256": "9C" * 32}, {"name": "w", "size": 1, "sha1": "4d" * 20, "part": "rom"}],
+                "packs": {"how": "folder", "path": "x", "kind": "zip", "skip": "UI"}}))
+            self.assertEqual(len(bp.check_override(bad)), 6)
+        overrides = {"com.a.banjo": {"packs": {"how": "folder", "path": "p", "kind": "tree", "root": "r", "skip": ["s"], "then": "t"},
+                                     "dumps": [{"name": "USA", "size": 1, "sha1": "4d" * 20}]}}
+        port = {p["package"]: p for p in bp.build(self.CATALOG, self.PACKAGES, {}, {}, overrides, stores={})}["com.a.banjo"]
+        self.assertEqual({k: port["packs"][k] for k in ("kind", "root", "skip", "then")}, {"kind": "tree", "root": "r", "skip": ["s"], "then": "t"})
+        self.assertEqual(port["dumps"][0]["name"], "USA")
+
     def test_override_checks(self):
         with tempfile.TemporaryDirectory() as d:
             good = Path(d, "com.a.banjo.json")
