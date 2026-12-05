@@ -1,0 +1,412 @@
+{
+  "plugins": [
+    {
+      "id": "ad-blocker",
+      "name": "Ad blocker",
+      "author": "Mirmire · for Pi-hole and AdGuard Home",
+      "version": 2,
+      "description": "Your Pi-hole or AdGuard Home on the Home page: queries and blocked queries today, the share blocked, the last 24 hours and what it blocked most, with each one's own logo. Select it to pause blocking for a while, or turn it back on. Talks only to the server you type in. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 6,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/ad-blocker.png",
+      "zip": "ad-blocker.zip",
+      "bytes": 54873,
+      "sha256": "50b31242496339a30a36bc0205b8c5265be6f3bfdc6a3bac0aa17705fc885d95"
+    },
+    {
+      "id": "crossbar",
+      "name": "Crossbar",
+      "author": "Mirmire",
+      "version": 3,
+      "description": "A Big Picture in the style of 2000s console menus: your consoles along a bar, the selected one's games down a column, over a slow moving wave in your theme's color, with its own menu sounds and music, and the time and the weather in the corners. Weather is from Open-Meteo, and only the city you choose is sent to it; nothing about your library leaves your device.",
+      "permissions": [
+        "library",
+        "internet"
+      ],
+      "sites": [],
+      "api": 4,
+      "kind": "bigpicture",
+      "category": null,
+      "icon": "icons/crossbar.png",
+      "zip": "crossbar.zip",
+      "bytes": 818179,
+      "sha256": "e7daf57fff143989e3c58ac5c476677437e58bff5e597b5bd1813aae88e69b78"
+    },
+    {
+      "id": "emuhub",
+      "name": "EmuHub catalog",
+      "author": "Mirmire · catalog by getemuhub.app",
+      "version": 5,
+      "description": "The latest emulator releases from EmuHub's catalog on your Home page, with an emulator of the day, and a note when a newer version of an emulator you have is out. Select it for the full list, and to browse the catalog inside Mirmire. Unofficial: the list and the catalog are EmuHub's own. Downloads open in your browser.",
+      "permissions": [
+        "internet",
+        "emulators"
+      ],
+      "sites": [
+        "getemuhub.app"
+      ],
+      "api": 2,
+      "kind": "widget",
+      "category": "Emulators",
+      "icon": "icons/emuhub.png",
+      "zip": "emuhub.zip",
+      "bytes": 25692,
+      "sha256": "efd7825623be898b785958553ff7a8598780c9ee961754e328cd73a73d52cd38"
+    },
+    {
+      "id": "game-wall",
+      "name": "Game Wall",
+      "author": "Mirmire",
+      "version": 1,
+      "description": "A Big Picture that is one wall of covers: every game, your favorites, what you played last, or one console at a time. Reads only your library, and nothing leaves your device.",
+      "permissions": [
+        "library"
+      ],
+      "sites": [],
+      "api": 4,
+      "kind": "bigpicture",
+      "category": null,
+      "icon": "icons/game-wall.png",
+      "zip": "game-wall.zip",
+      "bytes": 6945,
+      "sha256": "2bb25c560f47d1e5044aec345aedf5eaca9e7189ac4b6ca28527522a17d28fd3"
+    },
+    {
+      "id": "home-assistant",
+      "name": "Home Assistant",
+      "author": "Mirmire · for Home Assistant",
+      "version": 2,
+      "description": "Your Home Assistant on the Home page: the lights, sensors, locks, doors, climate and media you pick, each with what it's doing now. Select it to switch lights and switches, lock and open, or play and pause. Uses the Home Assistant connection in Settings › Home Assistant, with no sign-in of its own. Unofficial.",
+      "permissions": [
+        "homeassistant"
+      ],
+      "sites": [],
+      "api": 6,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/home-assistant.png",
+      "zip": "home-assistant.zip",
+      "bytes": 19777,
+      "sha256": "6727bcb575dfebfd8295a517649c99fdd86b70fb5655eadd9e30ae7b251afce7"
+    },
+    {
+      "id": "jellyfin",
+      "name": "Jellyfin",
+      "author": "Mirmire · for Jellyfin servers",
+      "version": 2,
+      "description": "Your Jellyfin server on the Home page, with its logo: who's watching what and on which device, how far along, and whether it's playing directly or transcoding; what was added last; and how many movies, shows and episodes it has. Sign in with Quick Connect, a code you approve in Jellyfin. Talks only to your server. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 6,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/jellyfin.png",
+      "zip": "jellyfin.zip",
+      "bytes": 71036,
+      "sha256": "bab25f5af85edf3fbdb0ce9d02f3395411418db5be91d43e8855af4681df1f1a"
+    },
+    {
+      "id": "ledger",
+      "name": "Ledger",
+      "author": "Mirmire",
+      "version": 1,
+      "description": "A Big Picture made of text: your consoles and games as large plain rows, with dotted leaders running to a count or your play time, and one cover with the facts for the game you're on. Almost no pictures, so it stays quick on any device. Reads only your library, and nothing leaves your device.",
+      "permissions": [
+        "library"
+      ],
+      "sites": [],
+      "api": 4,
+      "kind": "bigpicture",
+      "category": null,
+      "icon": "icons/ledger.png",
+      "zip": "ledger.zip",
+      "bytes": 7239,
+      "sha256": "e5b3706b5b594f2bebcafee206f4466b0ebd50c9a6263f4922931878b170e28c"
+    },
+    {
+      "id": "nas",
+      "name": "NAS",
+      "author": "Mirmire · for Synology and TrueNAS",
+      "version": 1,
+      "description": "Your Synology or TrueNAS on the Home page: dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. Select it for the full page. It only reads, and talks only to the server you type in. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 6,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/nas.png",
+      "zip": "nas.zip",
+      "bytes": 31173,
+      "sha256": "0d53d59169228706d6cbc74d034e5d640bf21a12f1644fcb03174f0c1a07543a"
+    },
+    {
+      "id": "openwrt",
+      "name": "OpenWrt",
+      "author": "Mirmire · for OpenWrt routers",
+      "version": 2,
+      "description": "Your OpenWrt router on the Home page, with OpenWrt's logo: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads, and talks only to your router. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 6,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/openwrt.png",
+      "zip": "openwrt.zip",
+      "bytes": 26228,
+      "sha256": "789b3e4ee36e4bff5a9474edf3014e6d91ecf9f6c9c9594f49db71f2f3a034a0"
+    },
+    {
+      "id": "play-calendar",
+      "name": "Play Calendar",
+      "author": "Mirmire",
+      "version": 3,
+      "description": "A heatmap of the days you played, with your current and longest streak. It fills in from the day you install it, from what Mirmire knows about your recent games, and everything stays on your device.",
+      "permissions": [
+        "library"
+      ],
+      "sites": [],
+      "api": 1,
+      "kind": "widget",
+      "category": "Play stats",
+      "icon": "icons/play-calendar.png",
+      "zip": "play-calendar.zip",
+      "bytes": 8574,
+      "sha256": "c50075006a78badf9684652ca2d31d6d094469962a11752756b503b351020532"
+    },
+    {
+      "id": "plex",
+      "name": "Plex",
+      "author": "Mirmire · for Plex Media Server",
+      "version": 2,
+      "description": "Your Plex Media Server on the Home page, with Plex's logo: who's watching what and on which device, how far along, and whether it's playing directly or transcoding; what was added last; and how many movies, shows and episodes it has. Sign in with a code at plex.tv/link. Talks only to your server, and to plex.tv to sign in. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 6,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/plex.png",
+      "zip": "plex.zip",
+      "bytes": 22376,
+      "sha256": "4a59623ff1c46c7438cd4dd6cd27ffda1419fa3fa22c4510056a80a23a320aba"
+    },
+    {
+      "id": "ports",
+      "name": "Native ports",
+      "author": "Mirmire · catalog from DroidRecomp and Recompa",
+      "version": 6,
+      "description": "Games rebuilt as Android apps of their own (recompilations, decompilations, source ports), with the ones for games in your library first and a note when one of your games gets a port. A port of your game opens its page, where Mirmire installs and sets it up; others open on their developer's page. You need your own copy of each game.",
+      "permissions": [
+        "internet",
+        "library"
+      ],
+      "sites": [
+        "github.com"
+      ],
+      "api": 4,
+      "kind": "widget",
+      "category": "Emulators",
+      "icon": "icons/ports.png",
+      "zip": "ports.zip",
+      "bytes": 16667,
+      "sha256": "adbae14abf548b9fc2d379d281f8958eeb73c3185033131d6d0cc7b1c5c6580f"
+    },
+    {
+      "id": "proxmox",
+      "name": "Proxmox",
+      "author": "Mirmire · for Proxmox VE",
+      "version": 1,
+      "description": "Your Proxmox VE on the Home page, with Proxmox's logo: the host's CPU and memory with a graph of the last hour, storage, and every virtual machine and container, each drawn as what it is, with whether it's running, its CPU, memory, uptime and tags. Works with one node or a cluster. It only reads, with an API token, and talks only to your Proxmox. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 7,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/proxmox.png",
+      "zip": "proxmox.zip",
+      "bytes": 31975,
+      "sha256": "a441662268ac38c17dd69ff9560e1f603d71b294fb3298c3bebf61ad030ba14b"
+    },
+    {
+      "id": "romm",
+      "name": "RomM",
+      "author": "Mirmire · for RomM servers",
+      "version": 2,
+      "description": "Your RomM server on the Home page: how many games, platforms, saves and states it holds and how much space they take, with what you played last or what was added. Select it for every platform and the latest games. Uses the RomM library Mirmire is already connected to, with no sign-in of its own; or connect another server by approving a code in RomM. Unofficial.",
+      "permissions": [
+        "internet",
+        "romm"
+      ],
+      "sites": [],
+      "api": 6,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/romm.png",
+      "zip": "romm.zip",
+      "bytes": 34757,
+      "sha256": "018320e0f1af4ff8eb36a15e6d2cf377cd9bd36d51649d8765632a9745b3cdbb"
+    },
+    {
+      "id": "shelves",
+      "name": "Shelves",
+      "author": "Mirmire",
+      "version": 5,
+      "description": "A Big Picture that is a room of shelves: one shelf for each console, with the console at its end and your games standing on it in their boxes. Take a box down to open it: the disc or cartridge on one side, the game's details, pictures and video on the other. Reads only your library, and nothing leaves your device. Console models from Cartouche; see CREDITS.md.",
+      "permissions": [
+        "library"
+      ],
+      "sites": [],
+      "api": 4,
+      "kind": "bigpicture",
+      "category": null,
+      "icon": "icons/shelves.png",
+      "zip": "shelves.zip",
+      "bytes": 4692792,
+      "sha256": "f55e146be415de54d568d95a1bcb77d0e6f2ddecef9eab3e0e4de0e7e2c1014b"
+    },
+    {
+      "id": "sky-clock",
+      "name": "Sky Clock",
+      "author": "Mirmire · weather from Open-Meteo",
+      "version": 3,
+      "description": "A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain and snow follow the weather. Shows the next hours and days, for up to three cities, each with its own time; press A to switch between them. Sends only the cities you choose to Open-Meteo, for their forecast.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 1,
+      "kind": "widget",
+      "category": "Clock and weather",
+      "icon": "icons/sky-clock.png",
+      "zip": "sky-clock.zip",
+      "bytes": 26401,
+      "sha256": "6005bc3a2efdde08a478a236d62608e5e73e3e2898d81deef5d8d757ac609a96"
+    },
+    {
+      "id": "speedrun-clock",
+      "name": "Speedrun clock",
+      "author": "Mirmire · records from speedrun.com",
+      "version": 3,
+      "description": "The world record for the game you're playing or played last, with the runners behind it, from speedrun.com. Press A to step through categories. Sends only that game's title to speedrun.com, to look up its records. Unofficial.",
+      "permissions": [
+        "library",
+        "internet"
+      ],
+      "sites": [],
+      "api": 1,
+      "kind": "widget",
+      "category": "Play stats",
+      "icon": "icons/speedrun-clock.png",
+      "zip": "speedrun-clock.zip",
+      "bytes": 8023,
+      "sha256": "916e9ccbdb764e98d27abe737f23a77819c5eec8be4fe84c4add397fcd521c5a"
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "author": "Mirmire · for Steam",
+      "version": 2,
+      "description": "Your Steam profile on the Home page: your level, what you're playing, how many games you own and the hours in them, what you played lately and your most played. Select it to search and sort your whole Steam library, with your profile and each game's store page a press away. Uses a Steam Web API key you make on steamcommunity.com. It only reads. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [
+        "steamcommunity.com",
+        "store.steampowered.com"
+      ],
+      "api": 2,
+      "kind": "widget",
+      "category": "Play stats",
+      "icon": "icons/steam.png",
+      "zip": "steam.zip",
+      "bytes": 35430,
+      "sha256": "aa7bb8bb73a1df50bb6cb71b2e90f29124b6ef5978eec48f220518430f59361e"
+    },
+    {
+      "id": "tailscale",
+      "name": "Tailscale",
+      "author": "Mirmire · for Tailscale and Headscale",
+      "version": 2,
+      "description": "Your tailnet on the Home page, with Tailscale's logo: which devices are online, when the others were last seen, their 100.x addresses, keys about to expire, updates waiting and subnet routers. Works with Tailscale (a read-only OAuth client) or your own Headscale server (an API key). It only reads. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 6,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/tailscale.png",
+      "zip": "tailscale.zip",
+      "bytes": 24044,
+      "sha256": "985d7718dabb5c5d3709d4777973ed2413938ad8fd5c0bd7da4f5f70c1cdec99"
+    },
+    {
+      "id": "timeline",
+      "name": "Timeline",
+      "author": "Mirmire",
+      "version": 1,
+      "description": "A Big Picture that lays your library along a line in the order the games came out, year by year, with a map of the whole span along the bottom. Walk through it a game at a time, or jump a year or a decade. Reads only your library, and nothing leaves your device.",
+      "permissions": [
+        "library"
+      ],
+      "sites": [],
+      "api": 4,
+      "kind": "bigpicture",
+      "category": null,
+      "icon": "icons/timeline.png",
+      "zip": "timeline.zip",
+      "bytes": 7800,
+      "sha256": "df859f80039b7ae41fd61234cb33c71e360ffd47eb8fbb7007c061b0ea1948d0"
+    },
+    {
+      "id": "uptime-kuma",
+      "name": "Uptime Kuma",
+      "author": "Mirmire · for Uptime Kuma",
+      "version": 1,
+      "description": "Your Uptime Kuma on the Home page, with Uptime Kuma's logo: what's up and what's down, each monitor's last checks as bars, its uptime today and this month, its response time and how long its certificate has left. It updates live as each check happens. It only reads, and talks only to your Uptime Kuma. Unofficial.",
+      "permissions": [
+        "internet"
+      ],
+      "sites": [],
+      "api": 7,
+      "kind": "widget",
+      "category": "Home server",
+      "icon": "icons/uptime-kuma.png",
+      "zip": "uptime-kuma.zip",
+      "bytes": 26873,
+      "sha256": "f29497db3d46cab43aa7da5a9a0fd23b75f24fec05a563fc5908ebe37586360b"
+    },
+    {
+      "id": "vitals",
+      "name": "Vitals",
+      "author": "Mirmire",
+      "version": 4,
+      "description": "A live performance monitor in four styles: rings in your theme's colors, a neon halo, a segmented gauge and a retro LCD. Shows the processor, graphics, memory, storage and temperatures. Press A to open Settings › Tools, where you can close background apps and clear caches.",
+      "permissions": [
+        "system"
+      ],
+      "sites": [],
+      "api": 5,
+      "kind": "widget",
+      "category": "Device",
+      "icon": "icons/vitals.png",
+      "zip": "vitals.zip",
+      "bytes": 17634,
+      "sha256": "b2c8712779fa25b5d55a5fbcac611e431b81480deee10a26abc67989cd3a72aa"
+    }
+  ]
+}
