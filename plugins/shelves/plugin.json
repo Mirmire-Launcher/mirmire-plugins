@@ -3,7 +3,7 @@
   "name": "Shelves",
   "author": "Mirmire",
   "version": 6,
-  "description": "A Big Picture that is a room of shelves: one shelf for each console, with the console at its end and your games standing on it in their boxes. Take a box down to open it: the disc or cartridge on one side, the game's details, pictures and video on the other, and its manual to read when it has one. Reads only your library, and nothing leaves your device. Console models from Cartouche; see CREDITS.md.",
+  "description": "A Big Picture that is a room of shelves: one shelf for each console, with the console at its end and your games standing on it in their boxes. Take a box down to open it: the disc or cartridge on one side, its details, pictures, video and manual on the other. Reads only your library, and nothing leaves your device. Console models from Cartouche; see CREDITS.md.",
   "kind": "bigpicture",
   "entry": "index.html",
   "icon": "icon.png",
