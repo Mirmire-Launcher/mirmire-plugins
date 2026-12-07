@@ -1,0 +1,264 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 8px 20px 40px; }
+  header { display: flex; align-items: center; gap: 14px; margin: 4px 0 10px; flex-wrap: wrap; }
+  header img { width: 52px; height: 52px; border-radius: 12px; }
+  header h1 { margin: 0; font-size: 22px; }
+  header .state { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  header .sp { flex: 1; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 20px 0 10px; display: flex; align-items: center; gap: 8px; }
+  h2 em { font-style: normal; color: var(--on-surface-variant, #bbb); text-transform: none; letter-spacing: 0; font-weight: 600; }
+  button { font: inherit; font-size: 14px; font-weight: 600; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+           border: 2px solid transparent; border-radius: 12px; padding: 9px 14px; outline: none; cursor: pointer; }
+  button:focus { border-color: var(--primary, #9cf); }
+  button.on:focus { border-color: var(--on-surface, #fff); box-shadow: 0 0 0 2px var(--primary, #9cf); }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; }
+  .card { background: var(--surface, #222); border-radius: 16px; padding: 12px 14px; min-width: 0; }
+
+  .tabs { display: flex; gap: 8px; flex-wrap: wrap; position: sticky; top: 0; z-index: 2; padding: 8px 0; background: var(--background, #111); }
+  .tabs button.on { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .tabs b { font-variant-numeric: tabular-nums; opacity: .75; margin-left: 4px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+  .item { display: flex; gap: 12px; align-items: flex-start; }
+  .item .n { min-width: 0; flex: 1; }
+  .item h3 { margin: 0; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .item .sub { font-size: 12.5px; color: var(--on-surface-variant, #bbb); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item .meta { font-size: 12px; color: var(--on-surface-variant, #bbb); margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; font-variant-numeric: tabular-nums; }
+  .po { flex: none; width: 54px; height: 80px; border-radius: 6px; object-fit: cover; display: block; background: var(--surface-variant, #333); box-shadow: 0 2px 4px rgba(0,0,0,.35); }
+  .po.sq { height: 54px; }
+  .po.logo { object-fit: contain; padding: 9px; }
+  .glyph.logo { object-fit: contain; }
+  .glyph { width: 18px; height: 18px; flex: none; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 2px 8px 2px 4px; border-radius: 10px; background: color-mix(in srgb, var(--surface-variant, #333) 80%, transparent); color: var(--on-surface, #fff); }
+  .chip .glyph { width: 15px; height: 15px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--primary, #9cf) 18%, transparent); color: var(--primary, #9cf); }
+  .tag.on { background: color-mix(in srgb, var(--error, #f88) 20%, transparent); color: var(--error, #f88); }
+  .tag.have, .tag.importing { background: color-mix(in srgb, var(--success, #4fd18b) 18%, transparent); color: var(--success, #4fd18b); }
+  .tag.warning, .tag.aired { background: color-mix(in srgb, var(--gold, #fc3) 18%, transparent); color: var(--gold, #fc3); }
+  .tag.error { background: color-mix(in srgb, var(--error, #f88) 20%, transparent); color: var(--error, #f88); }
+  .tag.paused, .tag.queued { background: var(--surface-variant, #333); color: var(--on-surface-variant, #bbb); }
+  .when { flex: none; text-align: right; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .when span { display: block; font-size: 12px; font-weight: 500; color: var(--on-surface-variant, #bbb); }
+
+  .bar { height: 7px; border-radius: 4px; background: var(--surface-variant, #333); overflow: hidden; margin-top: 8px; }
+  .bar i { display: block; height: 100%; background: var(--primary, #9cf); border-radius: 4px; }
+  .bar.paused i, .bar.queued i { background: var(--on-surface-variant, #bbb); }
+  .bar.warning i { background: var(--gold, #fc3); }
+  .bar.error i { background: var(--error, #f88); }
+  .bar.importing i, .bar.d i { background: var(--success, #4fd18b); }
+  .warnline { font-size: 12px; color: var(--gold, #fc3); margin-top: 6px; overflow-wrap: anywhere; }
+
+  .total { display: flex; gap: 24px; flex-wrap: wrap; align-items: center; }
+  .total .k { font-size: 13px; color: var(--on-surface-variant, #bbb); }
+  .total .k b { display: block; font-size: 24px; color: var(--on-surface, #fff); font-variant-numeric: tabular-nums; }
+  .total .bar { flex: 1 1 200px; margin: 0; height: 10px; }
+
+  .health { display: flex; flex-direction: column; gap: 8px; }
+  .h { display: flex; gap: 12px; align-items: flex-start; }
+  .h .glyph { width: 34px; height: 34px; }
+  .h .n { flex: 1; min-width: 0; font-size: 14px; line-height: 1.4; }
+  .h .n .from { display: block; font-size: 12px; color: var(--on-surface-variant, #bbb); margin-top: 2px; }
+  .h .n .tag { margin-right: 6px; }
+  .apps { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+  .app { display: flex; gap: 12px; align-items: center; }
+  .app .glyph { width: 40px; height: 40px; }
+  .app b { font-size: 15px; display: flex; align-items: center; gap: 7px; }
+  .app span { display: block; font-size: 12px; color: var(--on-surface-variant, #bbb); margin-top: 2px; overflow-wrap: anywhere; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--success, #4fd18b); flex: none; }
+  .dot.off { background: var(--error, #f88); }
+  .meter { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; font-size: 13px; }
+  .meter b { font-variant-numeric: tabular-nums; }
+  .meter .bar { grid-column: 1 / -1; margin: 0; }
+</style>
+</head>
+<body>
+  <header>
+    <img src="logo.svg" alt="">
+    <div><h1 id="name">Sonarr &amp; Radarr</h1><div class="state" id="state"></div></div>
+    <div class="sp"></div>
+    <button id="options">Options</button><button id="close">Close</button>
+  </header>
+  <div class="tabs" id="tabs"></div>
+  <div id="content"></div>
+<script src="arr.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = ARR.esc;
+let data = ARR.cached(), offline = "", tab = "upcoming";
+// The tab to open on: what's downloading when something is, else what's coming up.
+if (data && data.queue && data.queue.some((q) => q.state === "downloading")) tab = "queue";
+
+let pending = false;
+function later() { if (!pending) { pending = true; setTimeout(() => { pending = false; render(); }, 150); } }
+function po(x, square) {
+  const src = ARR.poster(x.app, x.poster, later);
+  return src ? '<img class="po' + (square ? " sq" : "") + '" src="' + src + '" alt="">' : ARR.glyph(x.app, "po" + (square ? " sq" : ""));
+}
+function chip(app) { return '<span class="chip">' + ARR.glyph(app) + esc(ARR.name(app)) + "</span>"; }
+function grid(items, fn, empty) { return items.length ? '<div class="grid">' + items.map(fn).join("") + "</div>" : '<p class="msg">' + esc(empty) + "</p>"; }
+
+// ------------------------------------------------------------------ Coming up: by day.
+function upcoming() {
+  const list = data.upcoming || [];
+  if (!list.length) return '<p class="msg">Nothing in the next two weeks' + (data.missing && data.missing.radarr ? ", or films in the next two months" : "") + ".</p>";
+  const days = [];
+  list.forEach((u) => { const d = ARR.day(u.at); if (!days.length || days[days.length - 1].d !== d) days.push({ d, items: [] }); days[days.length - 1].items.push(u); });
+  return days.map((g) => "<h2>" + esc(g.d) + (g.d !== new Date(g.items[0].at).toLocaleDateString([], { month: "short", day: "numeric" }) ? " <em>" + esc(new Date(g.items[0].at).toLocaleDateString([], { month: "short", day: "numeric" })) + "</em>" : "") + "</h2>" +
+    grid(g.items, (u) => {
+      const a = ARR.airing(u);
+      const tag = a === "on" ? '<span class="tag on">On now</span>' : a === "have" ? '<span class="tag have">Downloaded</span>' : a === "aired" ? '<span class="tag aired">' + (u.app === "sonarr" ? "Aired" : "Out") + ", not in yet</span>" : "";
+      return '<div class="card item">' + po(u, u.app === "lidarr") + '<div class="n"><h3>' + esc(u.title) + '</h3><div class="sub">' + esc(u.sub) + '</div><div class="meta">' + chip(u.app) +
+        (u.app === "sonarr" && u.what ? "<span>" + esc(u.what) + "</span>" : "") + tag + '</div></div><div class="when">' + (u.timed ? esc(ARR.clock(u.at)) : "") + "</div></div>";
+    }, "")).join("");
+}
+
+// ------------------------------------------------------------------ Downloading.
+function queue() {
+  const q = data.queue || [], t = ARR.queueTotals(data);
+  let html = '<div class="card total"><div class="k"><b>' + t.count + "</b>" + (t.count === 1 ? "download" : "downloads") + "</div>" +
+    '<div class="k"><b>' + (data.rate ? ARR.speed(data.rate) : "–") + "</b>Speed</div>" +
+    '<div class="k"><b>' + ARR.bytes(t.left) + "</b>Left of " + ARR.bytes(t.size) + "</div>" +
+    '<div class="bar"><i style="width:' + Math.round(t.done * 100) + '%"></i></div></div>';
+  if (data.qbit) html += '<p class="msg">qBittorrent: ' + esc(data.qbit.connected ? (data.qbit.speed ? ARR.speed(data.qbit.speed) + " down" : "idle") + (data.qbit.up ? ", " + ARR.speed(data.qbit.up) + " up" : "") : "not connected") + " · " +
+    data.qbit.torrents + (data.qbit.torrents === 1 ? " torrent" : " torrents") + ", " + data.qbit.seeding + " seeding</p>";
+  if (data.sab) html += '<p class="msg">SABnzbd: ' + esc(data.sab.paused ? "paused" : data.sab.speed ? ARR.speed(data.sab.speed) : "idle") + " · " + data.sab.jobs + (data.sab.jobs === 1 ? " job" : " jobs") +
+    (data.sab.total ? " · " + ARR.bytes(data.sab.free) + " free for downloads" : "") + "</p>";
+  html += "<h2>Queue</h2>" + grid(q, (x) => {
+    const p = ARR.pct(x.size - x.left, x.size);
+    const word = { downloading: "Downloading", importing: "Importing", paused: "Paused", queued: "Queued", warning: "Needs a look", error: "Failed" }[x.state];
+    return '<div class="card item">' + po(x, x.app === "lidarr") + '<div class="n"><h3>' + esc(x.title) + '</h3><div class="sub">' + esc(x.sub) + '</div>' +
+      '<div class="bar ' + x.state + '"><i style="width:' + Math.max(1, p) + '%"></i></div>' +
+      '<div class="meta">' + chip(x.app) + '<span class="tag ' + x.state + '">' + word + "</span><span>" + p + "% · " + ARR.bytes(x.size - x.left) + " of " + ARR.bytes(x.size) +
+      (x.state === "downloading" && x.eta != null ? " · " + ARR.eta(x.eta) + " left" : "") + "</span>" + (x.client ? "<span>" + esc(x.client) + "</span>" : "") + "</div>" +
+      (x.message ? '<div class="warnline">' + esc(x.message) + "</div>" : "") + "</div></div>";
+  }, "Nothing downloading.");
+  return html;
+}
+
+// ------------------------------------------------------------------ Requests, from Jellyseerr.
+function requests() {
+  const r = data.requests;
+  if (!r) return '<p class="msg">' + (ARR.configured().indexOf("seerr") >= 0 ? esc(ARR.name("seerr")) + " didn't answer." : "Connect Jellyseerr, Overseerr or Seerr in Options to see requests here.") + "</p>";
+  const word = { pending: "Waiting for approval", approved: "Approved", available: "Available", partly: "Partly available", declined: "Declined", failed: "Failed" };
+  const cls = { pending: "warning", approved: "", available: "have", partly: "have", declined: "paused", failed: "error" };
+  return '<div class="card total"><div class="k"><b>' + r.pending + "</b>Waiting</div>" + '<div class="k"><b>' + r.processing + "</b>On their way</div>" +
+    '<div class="k"><b>' + r.available + "</b>Available</div>" + '<div class="k"><b>' + r.total + "</b>Requests in all</div></div>" +
+    "<h2>Latest requests</h2>" + grid(r.items, (x) => '<div class="card item">' + po(x) + '<div class="n"><h3>' + esc(x.title) + '</h3><div class="sub">' +
+      esc([x.year, x.type === "tv" ? (x.seasons.length ? (x.seasons.length === 1 ? "Season " + x.seasons[0] : x.seasons.length + " seasons") : "TV") : "Film", x.is4k ? "4K" : ""].filter(Boolean).join(" · ")) + "</div>" +
+      '<div class="meta"><span class="tag ' + cls[x.state] + '">' + word[x.state] + "</span>" + (x.who ? "<span>by " + esc(x.who) + "</span>" : "") + '</div></div><div class="when">' + esc(ARR.ago(x.at)) + "</div></div>",
+    "No requests yet.");
+}
+
+// ------------------------------------------------------------------ Recently added.
+function recent() {
+  return "<h2>Recently added</h2>" + grid(data.recent || [], (r) => '<div class="card item">' + po(r, r.app === "lidarr") + '<div class="n"><h3>' + esc(r.title) + '</h3><div class="sub">' + esc(r.sub) + "</div>" +
+    '<div class="meta">' + chip(r.app) + (r.quality ? '<span class="tag">' + esc(r.quality) + "</span>" : "") + (r.size ? "<span>" + ARR.bytes(r.size) + "</span>" : "") + '</div></div><div class="when">' + esc(ARR.ago(r.at)) + "</div></div>",
+  "Nothing imported lately.");
+}
+
+// ------------------------------------------------------------------ Missing.
+function missing() {
+  const m = data.missing || {}, ids = ARR.ORDER.filter((id) => m[id]);
+  if (!ids.length) return '<p class="msg">Nothing missing.</p>';
+  const what = { sonarr: ["episode", "episodes"], radarr: ["film", "films"], lidarr: ["album", "albums"] };
+  return ids.map((id) => "<h2>" + ARR.glyph(id) + esc(ARR.name(id)) + " <em>" + m[id].total.toLocaleString() + " missing " + what[id][m[id].total === 1 ? 0 : 1] +
+    (m[id].total > m[id].items.length && m[id].items.length ? " · the latest " + m[id].items.length : "") + "</em></h2>" +
+    grid(m[id].items, (x) => '<div class="card item">' + po({ app: id, poster: x.poster }, id === "lidarr") + '<div class="n"><h3>' + esc(x.title) + '</h3><div class="sub">' + esc(x.sub) + "</div>" +
+      (x.at ? '<div class="meta"><span>' + (x.at > Date.now() ? "Out " : "Since ") + esc(new Date(x.at).toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" })) + "</span></div>" : "") + "</div></div>",
+    "Nothing missing.")).join("");
+}
+
+// ------------------------------------------------------------------ Health, disks and the apps.
+function health() {
+  const S = ARR.settings(), h = data.health || [];
+  let html = "<h2>Health <em>" + (h.length ? h.length + (h.length === 1 ? " thing to look at" : " things to look at") : "all good") + "</em></h2>";
+  html += h.length ? '<div class="health">' + h.map((x) => '<div class="card h">' + ARR.glyph(x.app) + '<div class="n"><span class="tag ' + (x.type === "error" ? "error" : "warning") + '">' +
+    (x.type === "error" ? "Error" : "Warning") + "</span>" + esc(x.message) + '<span class="from">' + esc(ARR.name(x.app)) + (x.source ? " · " + esc(x.source.replace(/Check$/, "")) : "") + "</span></div></div>").join("") + "</div>"
+    : '<p class="msg">No warnings from any of them.</p>';
+  if ((data.disks || []).length) html += '<h2>Disk space</h2><div class="apps">' + data.disks.map((d) => '<div class="card"><div class="meter"><b>' + esc(d.label || d.path) + "</b><span>" + ARR.bytes(d.free) + " free</span>" +
+    '<div class="bar d"><i style="width:' + ARR.pct(d.total - d.free, d.total) + '%"></i></div><span class="msg" style="font-size:12px">' + ARR.pct(d.total - d.free, d.total) + "% of " + ARR.bytes(d.total) + " used · " +
+    esc(d.apps.map((a) => ARR.name(a)).join(", ")) + "</span></div></div>").join("") + "</div>";
+  html += '<h2>Connected</h2><div class="apps">' + ARR.configured(S).map((id) => {
+    const st = (data.apps || {})[id] || {}, a = ARR.APPS[id];
+    let line = a.what + " · " + ARR.host(S[id].url);
+    if (id === "prowlarr" && data.prowlarr) line = data.prowlarr.enabled + " of " + data.prowlarr.indexers + " indexers on" + (data.prowlarr.failing.length ? " · failing: " + data.prowlarr.failing.join(", ") : "") + " · " + ARR.host(S[id].url);
+    if (id === "qbittorrent" && data.qbit) line = (data.qbit.connected ? ARR.speed(data.qbit.speed) + " down" : "Not connected") + " · " + data.qbit.torrents + " torrents, " + data.qbit.seeding + " seeding · " + ARR.host(S[id].url);
+    if (id === "seerr" && data.requests) line = data.requests.pending + " waiting · " + data.requests.total + " requests · " + ARR.host(S[id].url);
+    if (id === "sabnzbd" && data.sab) line = (data.sab.paused ? "Paused" : data.sab.speed ? ARR.speed(data.sab.speed) : "Idle") + " · " + ARR.bytes(data.sab.left) + " left · " + ARR.host(S[id].url);
+    return '<div class="card app">' + ARR.glyph(id) + '<div><b><i class="dot' + (st.ok === false ? " off" : "") + '"></i>' + esc(ARR.name(id)) + "</b><span>" + esc(st.ok === false ? st.error : line) + "</span></div></div>";
+  }).join("") + "</div>";
+  return html;
+}
+
+const TABS = [["upcoming", "Coming up"], ["queue", "Downloading"], ["requests", "Requests"], ["recent", "Recently added"], ["missing", "Missing"], ["health", "Health"]];
+function count(k) {
+  if (!data) return "";
+  if (k === "upcoming") return (data.upcoming || []).filter((u) => u.at < Date.now() + 7 * 86400000).length;
+  if (k === "queue") return (data.queue || []).length;
+  if (k === "requests") return ARR.requestsPending(data) || "";
+  if (k === "missing") return ARR.missingTotal(data).toLocaleString();
+  if (k === "health") { const p = ARR.problems(data); return p.errors + p.warnings || ""; }
+  return "";
+}
+
+function render() {
+  const S = ARR.settings(), ids = ARR.configured(S);
+  $("name").textContent = ids.filter((id) => id !== "prowlarr" && id !== "sabnzbd" && id !== "qbittorrent" && id !== "seerr").map((id) => ARR.name(id)).join(" · ") || "Sonarr & Radarr";
+  const t = ARR.queueTotals(data);
+  $("state").textContent = offline ? offline + (data ? " · updated " + ARR.ago(data.at) : "")
+    : data ? [t.count ? t.count + " downloading" + (data.rate ? " at " + ARR.speed(data.rate) : "") : "Nothing downloading", ARR.missingTotal(data).toLocaleString() + " missing"].join(" · ") : "";
+  const focused = document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.t : null;
+  $("tabs").innerHTML = TABS.map(([k, l]) => { const c = count(k); return '<button data-t="' + k + '" class="' + (tab === k ? "on" : "") + '">' + l + (c !== "" && c !== 0 ? "<b>" + c + "</b>" : "") + "</button>"; }).join("");
+  if (focused) { const b = document.querySelector('[data-t="' + focused + '"]'); if (b) b.focus(); }
+  if (!data) { $("content").innerHTML = '<p class="msg">' + (offline ? "Can't reach them." : "Loading…") + "</p>"; return; }
+  $("content").innerHTML = { upcoming, queue, requests, recent, missing, health }[tab]();
+}
+
+let busy = false;
+async function refresh(full) {
+  if (busy) return;
+  busy = true;
+  try { data = await ARR.load(full); offline = ""; }
+  catch (e) { offline = e.status === 401 ? "Check the API key in Options" : e.status && e.status > 1 ? "Error " + e.status : "Offline"; }
+  busy = false;
+  render();
+}
+
+function show(k) { if (k === tab) return; tab = k; render(); window.scrollTo(0, 0); }
+$("tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { show(b.dataset.t); b.focus(); } });
+$("tabs").addEventListener("focusin", (e) => { const b = e.target.closest("[data-t]"); if (b) show(b.dataset.t); });
+$("options").addEventListener("click", () => mirmire.openSettings());
+$("close").addEventListener("click", () => mirmire.close());
+document.addEventListener("keydown", (e) => {
+  const cur = document.activeElement, tabs = [...document.querySelectorAll("[data-t]")], i = tabs.indexOf(cur);
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    e.preventDefault();
+    const d = e.key === "ArrowRight" ? 1 : -1;
+    if (i >= 0) { const n = tabs[i + d]; if (n) n.focus(); return; }
+    (d > 0 ? $("close") : $("options")).focus();
+    return;
+  }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    e.preventDefault();
+    // Down from the header goes to the tabs; Up from the tabs at the top goes back to the header. Otherwise the page scrolls.
+    if (e.key === "ArrowDown" && i < 0) { const t = document.querySelector("[data-t].on") || tabs[0]; t.focus(); return; }
+    if (e.key === "ArrowUp" && i >= 0 && window.scrollY < 10) { $("options").focus(); return; }
+    window.scrollBy({ top: (e.key === "ArrowDown" ? 1 : -1) * innerHeight * 0.6, behavior: "smooth" });
+  }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(true); });
+
+render();
+refresh(true);
+setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+(document.querySelector("[data-t].on") || $("close")).focus();
+</script>
+</body>
+</html>

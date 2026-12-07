@@ -1,0 +1,143 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 760px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; line-height: 1.45; }
+  p b { color: var(--on-surface, #fff); }
+  button, input { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus, input:focus { border-color: var(--primary, #9cf); }
+  button { cursor: pointer; font-weight: 600; }
+  .primary { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .app { background: var(--surface, #222); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; }
+  .top { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .top .glyph { width: 40px; height: 40px; flex: none; object-fit: contain; }
+  .top .n { flex: 1; min-width: 0; }
+  .top b { display: block; font-size: 16px; }
+  .top span { display: block; font-size: 12px; color: var(--on-surface-variant, #bbb); }
+  .st { font-size: 12.5px; font-weight: 600; color: var(--on-surface-variant, #bbb); text-align: right; }
+  .st.ok { color: var(--success, #4fd18b); }
+  .st.bad { color: var(--error, #f88); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .row input { flex: 1 1 220px; min-width: 0; }
+  .where { font-size: 12px; color: var(--on-surface-variant, #bbb); margin: 8px 2px 0; }
+  .where b { color: var(--on-surface, #fff); }
+  .actions { display: flex; gap: 8px; margin-top: 18px; flex-wrap: wrap; }
+  .actions button { flex: 1 1 160px; }
+  .msg { font-size: 13px; color: var(--on-surface-variant, #bbb); min-height: 1.4em; }
+  .msg.bad { color: var(--error, #f88); }
+</style>
+</head>
+<body>
+  <img src="logo.svg" alt="" style="width:44px;height:44px;border-radius:10px;margin-top:8px">
+  <h2>Your apps</h2>
+  <p>Type the address you open each one at, like <b>192.168.1.20</b> (its usual port is added for you) or <b>https://media.example.com/sonarr</b>, and its <b>API key</b>.
+     Fill in only the ones you have.</p>
+  <div id="apps"></div>
+  <p class="msg" id="msg"></p>
+  <div class="actions"><button id="save" class="primary">Save and check</button><button id="done">Done</button></div>
+  <p>The widget only reads: it never searches, grabs, requests, approves, pauses or removes anything. Each API key stays in this widget's storage on this device and goes only to its own app.
+     Posters come from your apps too, never from the web.</p>
+<script src="arr.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const WHERE = {
+  sonarr: "In Sonarr: <b>Settings › General › Security › API Key</b>",
+  radarr: "In Radarr: <b>Settings › General › Security › API Key</b>",
+  lidarr: "In Lidarr: <b>Settings › General › Security › API Key</b>",
+  prowlarr: "In Prowlarr: <b>Settings › General › Security › API Key</b>",
+  seerr: "In Jellyseerr, Overseerr or Seerr: <b>Settings › General › API Key</b>. Turn on <b>Cache images</b> there too, for posters",
+  qbittorrent: "In qBittorrent: <b>Options › WebUI › Authentication › API Key</b>, then <b>Generate</b> (a recent qBittorrent has it)",
+  sabnzbd: "In SABnzbd: <b>Config › General › Security › API Key</b> (not the NZB key)",
+};
+let S = ARR.settings();
+const state = {};
+
+function draw() {
+  $("apps").innerHTML = ARR.ORDER.map((id) => {
+    const a = ARR.APPS[id], c = S[id] || {};
+    // Shown as it would be typed: http:// and the usual port are added again on saving.
+    const shown = c.url ? c.url.replace(new RegExp("^(http://[^/]+):" + a.port + "$"), "$1").replace(/^http:\/\//, "") : "";
+    return '<div class="app"><div class="top">' + ARR.glyph(id) + '<div class="n"><b>' + ARR.name(id) + "</b><span>" + a.what + "</span></div>" +
+      '<div class="st" id="st-' + id + '"></div></div><div class="row">' +
+      '<input id="url-' + id + '" placeholder="Address, like 192.168.1.20" value="' + ARR.esc(shown) + '" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">' +
+      '<input id="key-' + id + '" type="password" placeholder="API key" value="' + ARR.esc(c.key || "") + '" autocomplete="off" autocapitalize="off" spellcheck="false"></div>' +
+      '<div class="where">' + WHERE[id] + " · usual port " + a.port + "</div></div>";
+  }).join("");
+  ARR.ORDER.forEach(status);
+}
+function status(id) {
+  const el = $("st-" + id), s = state[id];
+  el.className = "st" + (s && s.ok ? " ok" : s && s.bad ? " bad" : "");
+  el.textContent = s ? s.text : S[id] && S[id].url ? "Connected" : "";
+}
+function message(text, bad) { $("msg").textContent = text || ""; $("msg").classList.toggle("bad", !!bad); }
+
+async function save() {
+  const next = {}, checks = [];
+  for (const id of ARR.ORDER) {
+    const raw = $("url-" + id).value.trim(), key = $("key-" + id).value.trim();
+    if (!raw && !key) { delete state[id]; continue; }
+    const url = ARR.normalize(raw, id);
+    if (!url) { state[id] = { bad: true, text: "Type its address" }; status(id); $("url-" + id).focus(); message("Type the address you open " + ARR.name(id) + " at.", true); return; }
+    if (!key) { state[id] = { bad: true, text: "Type its API key" }; status(id); $("key-" + id).focus(); message("Type " + ARR.name(id) + "'s API key.", true); return; }
+    next[id] = { url, key };
+  }
+  if (!Object.keys(next).length) { message("Fill in at least one app.", true); return; }
+  message("Checking…");
+  Object.keys(next).forEach((id) => { state[id] = { text: "Checking…" }; status(id); });
+  await Promise.all(Object.keys(next).map(async (id) => {
+    if (mirmire.certificates && /^https:/.test(next[id].url)) mirmire.certificates.forget(next[id].url);
+    try { const v = await ARR.check(id, next[id]); if (v.kind) next[id].kind = v.kind; state[id] = { ok: true, text: "Connected" + (v.version ? " · " + v.version.split(".").slice(0, 2).join(".") : "") }; }
+    catch (e) { state[id] = { bad: true, text: e.status === 401 ? "Wrong API key" : e.message.length < 60 ? e.message : "Can't reach it" }; }
+    status(id);
+  }));
+  const bad = Object.keys(next).filter((id) => !state[id].ok);
+  // What answered is kept; what didn't is kept too, so a server that's off now isn't forgotten, but it's said.
+  S = next;
+  ARR.saveSettings(S);
+  mirmire.storage.set("cache", null);
+  if (bad.length) { message(bad.map((id) => ARR.name(id)).join(" and ") + (bad.length === 1 ? " didn't answer as it should. Check its address and key." : " didn't answer as they should."), true); return; }
+  try { await ARR.load(true); } catch (e) { /* the widget tries again */ }
+  message("Saved. " + Object.keys(next).map((id) => ARR.name(id)).join(", ") + (Object.keys(next).length === 1 ? " is" : " are") + " connected.");
+  $("done").focus();
+}
+
+$("save").addEventListener("click", save);
+$("done").addEventListener("click", () => mirmire.close());
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && document.activeElement && document.activeElement.tagName === "INPUT") { e.preventDefault(); save(); return; }
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) return;
+  const rowTop = down ? Math.min(...rows.map((x) => x.getBoundingClientRect().top)) : Math.max(...rows.map((x) => x.getBoundingClientRect().top));
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+
+draw();
+(ARR.configured(S).length ? $("done") : $("save")).focus();
+</script>
+</body>
+</html>

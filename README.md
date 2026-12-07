@@ -18,6 +18,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#openwrt" title="OpenWrt"><img src="plugins/openwrt/icon.png" width="64" height="64" alt="OpenWrt"></a>
   <a href="#uptime-kuma" title="Uptime Kuma"><img src="plugins/uptime-kuma/icon.png" width="64" height="64" alt="Uptime Kuma"></a>
   <a href="#proxmox" title="Proxmox"><img src="plugins/proxmox/icon.png" width="64" height="64" alt="Proxmox"></a>
+  <a href="#sonarr--radarr" title="Sonarr &amp; Radarr"><img src="plugins/arr/icon.png" width="64" height="64" alt="Sonarr &amp; Radarr"></a>
   <a href="#play-calendar" title="Play Calendar"><img src="plugins/play-calendar/icon.png" width="64" height="64" alt="Play Calendar"></a>
   <a href="#speedrun-clock" title="Speedrun clock"><img src="plugins/speedrun-clock/icon.png" width="64" height="64" alt="Speedrun clock"></a>
   <a href="#steam" title="Steam"><img src="plugins/steam/icon.png" width="64" height="64" alt="Steam"></a>
@@ -32,7 +33,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | ![Crossbar, a Big Picture in the style of 2000s console menus](screenshots/crossbar-all-games.jpg) | ![Shelves, a Big Picture of games in their boxes on wooden shelves](screenshots/shelves-shelf.jpg) |
 | ![The Home Assistant widget: lights, sensors and climate](screenshots/home-assistant-large.jpg) | ![The Proxmox widget: CPU, memory, storage and guests](screenshots/proxmox-large.jpg) |
 
-22 plugins in 6 categories: [Big Picture](#big-picture) (5), [Home server](#home-server) (10), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+23 plugins in 6 categories: [Big Picture](#big-picture) (5), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
@@ -150,6 +151,7 @@ Your own servers on the Home page: what they're doing now, and a press to the de
 | <img src="plugins/openwrt/icon.png" width="36" height="36" alt=""><br>**[OpenWrt](#openwrt)** | Your [OpenWrt](https://openwrt.org/) router: download and upload right now with a graph of the last minutes, whether the internet is up, the router's load and memory, and every device connected, each drawn as what it is. It only reads. Needs Mirmire with plugin API 6. Unofficial. | Use the internet (only the router you type in) |
 | <img src="plugins/uptime-kuma/icon.png" width="36" height="36" alt=""><br>**[Uptime Kuma](#uptime-kuma)** | Your [Uptime Kuma](https://uptime.kuma.pet/): what's up and what's down, each monitor's last checks as bars, its uptime today and this month, its response time and how long its certificate has left, updated live as each check happens. It only reads. Needs Mirmire with plugin API 7. Unofficial. | Use the internet (only the Uptime Kuma you type in) |
 | <img src="plugins/proxmox/icon.png" width="36" height="36" alt=""><br>**[Proxmox](#proxmox)** | Your [Proxmox VE](https://www.proxmox.com/en/proxmox-virtual-environment/overview), one node or a cluster: CPU and memory with a graph of the last hour, storage, and every virtual machine and container, each drawn as what it is, with whether it's running, its CPU, memory, uptime and tags. Reads with an API token. It only reads. Needs Mirmire with plugin API 7. Unofficial. | Use the internet (only the Proxmox you type in) |
+| <img src="plugins/arr/icon.png" width="36" height="36" alt=""><br>**[Sonarr & Radarr](#sonarr--radarr)** | Your [Sonarr](https://sonarr.tv/) and [Radarr](https://radarr.video/), with [Lidarr](https://lidarr.audio/), [Jellyseerr](https://github.com/fallenbagel/jellyseerr) (or Overseerr, or Seerr), [Prowlarr](https://prowlarr.com/), [qBittorrent](https://www.qbittorrent.org/) and [SABnzbd](https://sabnzbd.org/) if you have them, each with its logo: what's downloading with its progress and time left, the episodes, films and albums coming up, requests waiting for approval, what was added lately, what's missing, health warnings and free disk space, with each show's or film's poster. Reads with each app's API key. It only reads. Needs Mirmire with plugin API 7. Unofficial. | Use the internet (only the apps you type in) |
 
 <a id="romm"></a>
 
@@ -376,6 +378,28 @@ Your Proxmox VE on the Home page, with Proxmox's logo: the host's CPU and memory
 Select the widget for the full page: each node with its Proxmox version, uptime, CPUs, memory and root disk; the last hour of CPU and memory; each storage with how full it is; and every guest with its ID, whether it's running and for how long, its CPU, memory and tags, with buttons to show only the running ones, the VMs or the containers.
 
 To connect, make an API token in Proxmox (**Datacenter › Permissions › API Tokens › Add**). Untick **Privilege Separation**, or leave it ticked and give the token the **PVEAuditor** role on `/` so it can only read. Then open the widget's options, type the address you open Proxmox at (like `192.168.1.10`; port 8006 is added for you), and the token's ID (like `root@pam!mirmire`) and secret. Proxmox's own self-signed certificate is accepted. It only reads: it can't start, stop or change anything. The token stays in the widget's storage on your device and goes only to your Proxmox. Proxmox's logo is its own, used to say what the widget shows. Unofficial.
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="sonarr--radarr"></a>
+
+### <img src="plugins/arr/icon.png" width="32" height="32" alt=""> Sonarr & Radarr
+
+`Widget · Home server` · Can: Use the internet (only the apps you type in) · Needs plugin API 7 · [Files](plugins/arr)
+
+Your Sonarr and Radarr on the Home page, and Lidarr, Jellyseerr, Prowlarr, qBittorrent and SABnzbd if you have them, each shown with its own logo. At its large size: what's downloading, each with its poster, progress and time left, and what's coming up next, with when each episode airs or a film comes out in cinemas, to buy or on disc, and an album's release day; below them, how much is coming this week, how many requests are waiting for approval, how much is missing and the free disk space. At **Full**, a third column has what was added lately. The pill in the corner says when an app has health warnings or doesn't answer. Smaller sizes show the downloads as one bar, or what's on today.
+
+![Sonarr & Radarr at Full size: five downloads with their progress and time left, the episodes coming up today and tomorrow, and what was added lately, each with its poster](screenshots/arr-full.jpg)
+
+| **Selected: what's downloading** | **What's coming up, by day** |
+|---|---|
+| ![The Sonarr & Radarr page: each download with its poster, its app's logo, progress, size, time left and download client](screenshots/arr-page.jpg) | ![The episodes coming up, grouped by day, each with its poster, Sonarr's logo, the network and the time it airs](screenshots/arr-page2.jpg) |
+| **Requests from Jellyseerr** | |
+| ![Requests: how many are waiting, on their way and available, and the latest requests with their posters, who asked and whether they're approved](screenshots/arr-requests.jpg) | |
+
+Select the widget for the full page, with a tab for each: **Coming up** (two weeks of episodes, two months of films and albums), **Downloading** (every download with its size, client and anything Sonarr or Radarr says is wrong with it, and what qBittorrent and SABnzbd are doing besides), **Requests** (from Jellyseerr: what's waiting for approval, on its way or in the library, and who asked), **Recently added**, **Missing** (the monitored episodes, films and albums you don't have yet; films that aren't out yet don't count) and **Health** (every app's warnings, the disks they use and how much is free, and Prowlarr's indexers). Left and right go from tab to tab with a controller. A download qBittorrent or SABnzbd is doing for Sonarr, Radarr or Lidarr is listed once, as theirs.
+
+To connect, open the widget's options and type, for each app you have, the address you open it at (like `192.168.1.20`; its usual port is added for you, and `https://` with a path such as `/sonarr` works for one behind a proxy) and its API key: from **Settings › General › Security** in Sonarr, Radarr, Lidarr and Prowlarr, **Settings › General** in Jellyseerr, Overseerr or Seerr, **Options › WebUI › Authentication › API Key** in qBittorrent (a recent qBittorrent has one; press **Generate**), or **Config › General › Security** in SABnzbd. Fill in only the ones you have. Jellyseerr's posters show when **Cache images** is on in its settings; otherwise its logo stands in. It was made with Sonarr 4, Radarr 7, Lidarr 3, Seerr 3, Prowlarr 3, qBittorrent 5.3 and SABnzbd 5. It only reads: it never searches, grabs, requests, approves, pauses or removes anything. Posters come from your apps, never from the web. Each key stays in the widget's storage on your device and goes only to its own app. Each app's logo is its own, used to say which app something comes from. Unofficial.
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 
