@@ -177,6 +177,16 @@
                  color: var(--on-background, #eee); background: color-mix(in srgb, var(--surface-variant, #2b2a33) 92%, #fff); box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
   .acts button.play { color: var(--on-primary, #2a1b00); background: linear-gradient(var(--sun), var(--amber)); }
   .acts button kbd { font: inherit; font-size: .8em; opacity: .65; margin-right: .5em; }
+  /* The manual, when the game has one: a booklet lying in the corner of the tray, its cover the game's own. */
+  .booklet { display: none; position: absolute; z-index: 2; top: 4.5%; right: 6%; width: 24%; aspect-ratio: .72; padding: 0; border: 0; cursor: pointer;
+             border-radius: .15em .35em .35em .15em; overflow: hidden; background: #e9e7df; transform: rotate(5deg);
+             box-shadow: 0 .35em .9em rgba(0, 0, 0, .5), .12em .12em 0 #cfccc2, .24em .24em 0 #b9b6ab; }
+  .booklet.has { display: block; }
+  .booklet img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* The stapled fold down its left edge. */
+  .booklet::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0, 0, 0, .35), rgba(255, 255, 255, .18) 5%, transparent 12%); }
+  .booklet span { position: absolute; z-index: 1; left: 0; right: 0; bottom: 0; padding: .3em 0 .35em; font-size: .78em; font-weight: 800; letter-spacing: .06em;
+                  text-transform: uppercase; text-align: center; color: #fff; background: rgba(0, 0, 0, .68); }
 
   .disc { position: relative; width: var(--m); height: var(--m); border-radius: 50%; filter: drop-shadow(0 .5em .9em rgba(0, 0, 0, .55)); }
   .disc .spin { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; animation: spin 16s linear infinite; background: #c9ccd3; }
@@ -249,7 +259,7 @@
 <div id="open">
   <div class="dim"></div>
   <div class="case" id="case">
-    <div class="half base"><div class="tray" id="tray"></div>
+    <div class="half base"><button class="booklet" id="bManual"><img alt=""><span>Manual</span></button><div class="tray" id="tray"></div>
       <div class="acts"><button class="play" id="bPlay"><kbd>A</kbd>Play</button><button id="bFav"><kbd>X</kbd><span></span></button><button id="bMore"><kbd>Y</kbd>Details</button></div>
     </div>
     <div class="walls base-walls"><i class="wall t"></i><i class="wall b"></i><i class="wall l"></i><i class="wall r"></i></div>
@@ -577,8 +587,10 @@
     requestAnimationFrame(step);
   }
 
-  /** Everything the D-pad can be on inside the box: the pictures' names, then the three buttons. */
-  function stops() { return opened.media.map(function (x, i) { return "media" + i; }).concat(["bPlay", "bFav", "bMore"]); }
+  /** Whether Mirmire can open [g]'s manual (plugin API 9, and a game that has one). */
+  function hasManual(g) { return !!(g && g.manual && m.games.manual); }
+  /** Everything the D-pad can be on inside the box: the pictures' names, the manual if there is one, then the three buttons. */
+  function stops() { return opened.media.map(function (x, i) { return "media" + i; }).concat(hasManual(opened.g) ? ["bManual"] : [], ["bPlay", "bFav", "bMore"]); }
   function focusOn(id) {
     opened.focus = id;
     Array.prototype.forEach.call($("open").querySelectorAll(".focus"), function (e) { e.classList.remove("focus"); });
@@ -638,6 +650,8 @@
     $("lidArt").src = m.games.art(g.id, "box", Math.round(G.h * 1.2));
     page(g, opened.d, r);
     medium(g, c, $("tray"));
+    $("bManual").classList.toggle("has", hasManual(g));
+    if (hasManual(g)) $("bManual").firstChild.src = m.games.art(g.id, "box", 300);
     favLabel();
   }
 
@@ -903,6 +917,7 @@
       if (t.closest("#bPlay")) m.games.play(opened.g.id);
       else if (t.closest("#bFav")) favorite();
       else if (t.closest("#bMore")) details();
+      else if (t.closest("#bManual")) m.games.manual(opened.g.id);
       else if (t.dataset.media) { opened.at = Number(t.dataset.media); opened.focus = "media" + opened.at; show(); }
       else if (t.closest(".frame") && opened.media.length > 1) { opened.at = (opened.at + 1) % opened.media.length; show(); }
       else if (!t.closest(".case")) closeBox();
