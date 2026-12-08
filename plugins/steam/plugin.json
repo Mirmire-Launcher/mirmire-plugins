@@ -2,7 +2,7 @@
   "id": "steam",
   "name": "Steam",
   "author": "Mirmire · for Steam",
-  "version": 2,
+  "version": 3,
   "category": "Play stats",
   "description": "Your Steam profile on the Home page: your level, what you're playing, how many games you own and the hours in them, what you played lately and your most played. Select it to search and sort your whole Steam library, with your profile and each game's store page a press away. Uses a Steam Web API key you make on steamcommunity.com. It only reads. Unofficial.",
   "entry": "index.html",

@@ -41,7 +41,7 @@
   body.theme .ic { color: var(--primary); }
   .clock { display: flex; flex-direction: column; justify-content: center; min-width: 0; flex: 1; }
   .time { font-weight: 800; line-height: .95; font-variant-numeric: tabular-nums; letter-spacing: -.03em; font-size: var(--big); white-space: nowrap; }
-  .time .ap { font-size: .32em; font-weight: 700; letter-spacing: 0; margin-left: .25em; color: var(--fg2); }
+  .time .ap { font-size: max(.32em, 11px); font-weight: 700; letter-spacing: 0; margin-left: .25em; color: var(--fg2); }
   .date, .place, .cond { color: var(--fg2); font-size: var(--small); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .date { margin-top: 1.5vh; }
   .now { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; text-align: right; min-width: 0; max-width: 50%; flex: 0 1 auto; }
@@ -308,7 +308,8 @@ function sizeText() {
   const small = s === "small" ? Math.min(h * 0.12, w * 0.1) : s === "wide" ? Math.min(h * 0.11, w * 0.04)
     : s === "medium" ? Math.min(h * 0.055, w * 0.045) : Math.min(h * 0.06, w * 0.024);
   document.documentElement.style.setProperty("--big", big + "px");
-  document.documentElement.style.setProperty("--small", Math.max(10, small) + "px");
+  // Never under 11 pixels, so it can still be read on a landscape phone's short cards.
+  document.documentElement.style.setProperty("--small", Math.max(11, small) + "px");
 }
 
 // A switches to the next city, or opens the options page to choose one.

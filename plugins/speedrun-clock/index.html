@@ -7,12 +7,13 @@
   html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
   body { font-family: system-ui, sans-serif; color: var(--on-surface); box-sizing: border-box; padding: 8vh 6vw;
          display: flex; flex-direction: column; justify-content: center; gap: 3vh; }
+  body > * { flex: none; }
   .one-line { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .top { display: flex; align-items: center; gap: 2.5vw; min-width: 0; }
   .watch { flex: none; width: var(--icon); height: var(--icon); color: var(--primary); }
   .game { color: var(--on-surface-variant); font-size: var(--small); min-width: 0; }
   .cat { color: var(--primary); font-weight: 700; font-size: var(--small); flex: none; max-width: 45%; }
-  .time { font-weight: 800; font-size: var(--big); line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+  .time { font-weight: 800; font-size: var(--big); line-height: 1.2; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
   .time .ms { font-size: .55em; color: var(--on-surface-variant); font-weight: 700; }
   .who { color: var(--on-surface-variant); font-size: var(--small); }
   .who b { color: var(--on-surface); font-weight: 700; }
@@ -21,19 +22,22 @@
   .row .place { color: var(--on-surface-variant); width: 1.6em; flex: none; font-weight: 700; }
   .row .name { flex: 1; min-width: 0; }
   .row .t { font-variant-numeric: tabular-nums; color: var(--on-surface-variant); flex: none; }
-  .fun { display: none; color: var(--secondary); font-size: var(--small); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .fun { display: none; color: var(--secondary); font-size: var(--small); line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   body.wide .fun, body.small .fun { display: none; }
   .dots { display: flex; gap: 1.2vw; }
   .dots i { width: calc(var(--small) * .45); height: calc(var(--small) * .45); border-radius: 50%; background: var(--surface-variant); }
   .dots i.on { background: var(--primary); }
   .msg { color: var(--on-surface-variant); font-size: var(--small); }
-  .credit { color: var(--on-surface-variant); opacity: .7; font-size: calc(var(--small) * .8); }
+  .credit { color: var(--on-surface-variant); opacity: .7; font-size: max(calc(var(--small) * .8), 11px); }
   body.medium .board, body.large .board { display: flex; }
   body.small { padding: 8vh 7vw; text-align: center; align-items: center; gap: 2vh; }
   body.small .top, body.small .who, body.small .credit { display: none; }
   body.small .smallcat { display: block; }
   .smallcat { display: none; color: var(--primary); font-weight: 700; font-size: var(--small); max-width: 100%; }
   body.wide .credit, body.small .credit { display: none; }
+  /* Text never gets smaller than 11 pixels (see sizeText()), so on a short card (a landscape phone gives a row about
+     90 pixels) the line about the player's own time in the game is left off to make room. */
+  @media (max-height: 230px) { body .fun { display: none; } }
 </style>
 </head>
 <body>
@@ -189,7 +193,7 @@ function render() {
       : "Not on speedrun.com";
     set("who", '<span class="msg">' + esc(msg) + "</span>");
     if (mirmire.size === "small") set("time", '<span class="msg">' + esc(msg) + "</span>");
-    return;
+    return fit();
   }
   const wr = b.runs[0];
   const f = fmt(wr.time);
@@ -209,6 +213,16 @@ function render() {
     ? "Your " + (state.played >= 120 ? Math.round(state.played / 60) + " hours" : state.played + " minutes") +
       " in this game are about " + Math.floor(runs).toLocaleString() + " world-record runs"
     : "");
+  fit();
+}
+
+/** Leaves off the line about the player's own time when the card has no room for all of it. */
+function fit() {
+  const fun = document.getElementById("fun");
+  fun.style.display = "";
+  const pad = parseFloat(getComputedStyle(document.body).paddingTop) - 1;
+  const over = [...document.body.children].some((el) => { const r = el.getBoundingClientRect(); return r.height && (r.top < pad || r.bottom > innerHeight - pad); });
+  if (over) fun.style.display = "none";
 }
 
 function sizeText() {
@@ -219,7 +233,7 @@ function sizeText() {
     : s === "medium" ? Math.min(h * 0.065, w * 0.05) : Math.min(h * 0.07, w * 0.03);
   const root = document.documentElement.style;
   root.setProperty("--big", big + "px");
-  root.setProperty("--small", Math.max(10, small) + "px");
+  root.setProperty("--small", Math.max(11, small) + "px");
   root.setProperty("--icon", Math.max(12, small * 1.3) + "px");
 }
 

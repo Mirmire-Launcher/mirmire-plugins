@@ -2,7 +2,7 @@
   "id": "home-assistant",
   "name": "Home Assistant",
   "author": "Mirmire · for Home Assistant",
-  "version": 2,
+  "version": 3,
   "category": "Home server",
   "description": "Your Home Assistant on the Home page: the lights, sensors, locks, doors, climate and media you pick, each with what it's doing now. Select it to switch lights and switches, lock and open, or play and pause. Uses the Home Assistant connection in Settings › Home Assistant, with no sign-in of its own. Unofficial.",
   "entry": "index.html",

@@ -2,7 +2,7 @@
   "id": "vitals",
   "name": "Vitals",
   "author": "Mirmire",
-  "version": 4,
+  "version": 5,
   "category": "Device",
   "description": "A live performance monitor in four styles: rings in your theme's colors, a neon halo, a segmented gauge and a retro LCD. Shows the processor, graphics, memory, storage and temperatures. Press A to open Settings › Tools, where you can close background apps and clear caches.",
   "entry": "index.html",

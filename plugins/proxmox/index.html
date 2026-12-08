@@ -15,14 +15,14 @@
 
   .logo { flex: none; width: 2.1em; height: 2.1em; display: block; border-radius: 22%; }
   .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .label { font-size: .6em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .label { font-size: max(.6em, 11px); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
   .ico { width: 1em; height: 1em; display: block; flex: none; }
 
   .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
   .title { min-width: 0; flex: 1; line-height: 1.15; }
-  .title b { display: block; font-size: 1.12em; font-weight: 800; }
-  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
-  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+  .title b { display: block; font-size: max(1.12em, 14px); font-weight: 800; }
+  .title span { display: block; font-size: max(.68em, 12px); color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: max(.64em, 11px); font-weight: 700; padding: .3em .75em; border-radius: 2em;
           color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
   .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
   .pill.warn { color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, transparent); }
@@ -36,8 +36,8 @@
   .nums { display: flex; gap: 1.1em; align-items: baseline; min-width: 0; }
   .num { display: flex; align-items: center; gap: .35em; min-width: 0; white-space: nowrap; }
   .num .ico { width: 1.05em; height: 1.05em; }
-  .num b { font-size: 1.05em; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .num span { font-size: .62em; color: var(--on-surface-variant); }
+  .num b { font-size: max(1.05em, 15px); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .num span { font-size: max(.62em, 11px); color: var(--on-surface-variant); }
   .num.c .ico { color: var(--primary); }
   .num.m .ico { color: var(--gold); }
   .graph { width: 100%; flex: 1; min-height: 1.6em; display: block; }
@@ -46,7 +46,7 @@
   .graph .mem { fill: none; stroke: var(--gold); stroke-width: 1.4; vector-effect: non-scaling-stroke; }
   .graph .base { stroke: var(--surface-variant); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
   .bars { display: flex; flex-direction: column; gap: .3em; min-width: 0; }
-  .bar { display: flex; align-items: center; gap: .45em; font-size: .62em; color: var(--on-surface-variant); white-space: nowrap; }
+  .bar { display: flex; align-items: center; gap: .45em; font-size: max(.62em, 11px); color: var(--on-surface-variant); white-space: nowrap; }
   .bar i { flex: 1; height: .55em; border-radius: .3em; background: var(--surface-variant); overflow: hidden; display: block; }
   .bar i::before { content: ""; display: block; height: 100%; width: var(--w); background: var(--primary); border-radius: .3em; }
   .bar.m i::before { background: var(--gold); }
@@ -56,8 +56,8 @@
   .mt { display: flex; align-items: center; gap: .45em; padding: .35em .55em; border-radius: .7em; background: color-mix(in srgb, var(--surface-variant) 75%, transparent); min-width: 0; }
   .mt .ico { width: 1.1em; height: 1.1em; color: var(--primary); }
   .mt > div { min-width: 0; }
-  .mt b { display: block; font-size: .82em; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .mt span { display: block; font-size: .58em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mt b { display: block; font-size: max(.82em, 13px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .mt span { display: block; font-size: max(.58em, 11px); color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* The guests: a picture of each, with its name. */
   .art { flex: none; width: 1.8em; height: 1.8em; filter: drop-shadow(0 .08em .15em rgba(0,0,0,.35)); }
@@ -65,12 +65,12 @@
   .guests { display: grid; gap: .35em; min-height: 0; }
   .g { display: flex; align-items: center; gap: .5em; min-width: 0; padding: .25em .5em .25em .3em; border-radius: .6em; background: color-mix(in srgb, var(--surface-variant) 60%, transparent); }
   .g .n { min-width: 0; line-height: 1.12; flex: 1; }
-  .g b { display: block; font-size: .72em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .g span { display: block; font-size: .58em; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g b { display: block; font-size: max(.72em, 13px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g span { display: block; font-size: max(.58em, 11px); color: var(--on-surface-variant); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .g.off b { color: var(--on-surface-variant); }
   .faces { display: flex; gap: .2em; flex-wrap: wrap; align-items: center; }
   .faces .art { width: 1.7em; height: 1.7em; }
-  .faces em { font-style: normal; font-size: .66em; color: var(--on-surface-variant); margin-left: .3em; }
+  .faces em { font-style: normal; font-size: max(.66em, 11px); color: var(--on-surface-variant); margin-left: .3em; }
 
   body.medium .load { flex: 1; }
   .main { flex: 1; min-height: 0; display: flex; gap: 1em; }
@@ -79,18 +79,32 @@
   .right { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .4em; min-height: 0; }
   body.large .guests { grid-template-columns: repeat(2, 1fr); grid-auto-rows: minmax(0, 1fr); flex: 1; }
   .full body.large .guests { grid-template-columns: repeat(3, 1fr); }
+  /* Full's cells are tall but a third as wide: a guest's figures go on two lines rather than lose their end. */
+  .full body.large .g span { white-space: normal; }
 
   body.wide .logo { width: 3em; height: 3em; }
   body.wide .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .4em; }
 
   body.small .logo { width: 2.4em; height: 2.4em; }
-  body.small .big { font-weight: 800; font-size: 1.1em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  body.small .line { font-size: .64em; color: var(--on-surface-variant); font-weight: 600; }
+  body.small .big { font-weight: 800; font-size: max(1.1em, 15px); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  body.small .line { font-size: max(.64em, 11px); color: var(--on-surface-variant); font-weight: 600; }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: Large lists only the guests that fit (see trim()), and Wide leaves out the node's uptime and
+     puts the CPU and memory bars side by side. */
+  @media (max-height: 230px) {
+    body.large .guests { grid-auto-rows: auto; align-content: start; overflow: hidden; }
+  }
+  @media (max-height: 120px) {
+    body.wide .title span { display: none; }
+    body.wide .bars { flex-direction: row; gap: 1.2em; }
+    body.wide .bar { flex: 1; min-width: 0; }
+  }
 
   .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
   .setup .logo { width: 3em; height: 3em; }
-  .setup b { font-size: 1.15em; }
-  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .setup b { font-size: max(1.15em, 14px); }
+  .setup p { margin: .25em 0 0; font-size: max(.78em, 12px); color: var(--on-surface-variant); }
 </style>
 </head>
 <body>
@@ -151,7 +165,8 @@ function meters() {
 }
 function guest(g) {
   const on = g.status === "running";
-  const line = on ? ["CPU " + PVE.percent(g.cpu), PVE.bytes(g.mem)].join(" · ") : g.status === "paused" ? "Paused" : "Stopped";
+  // Each figure keeps its parts together (no space to break at), so on two lines it breaks between figures.
+  const line = on ? ["CPU\u00a0" + PVE.percent(g.cpu), PVE.bytes(g.mem).replace(/ /g, "\u00a0")].join(" · ") : g.status === "paused" ? "Paused" : "Stopped";
   return '<div class="g' + (on ? "" : " off") + '">' + PVE.art(g) + '<div class="n"><b>' + esc(g.name) + "</b><span>" + esc(g.id + " · " + line) + "</span></div></div>";
 }
 
@@ -178,6 +193,15 @@ function render() {
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
+  trim();
+}
+
+/** Takes away the guests that don't wholly fit, rather than showing half of one. */
+function trim() {
+  document.querySelectorAll(".guests").forEach((list) => {
+    const bottom = list.getBoundingClientRect().bottom + 1;
+    [...list.children].reverse().forEach((g) => { if (g.getBoundingClientRect().bottom > bottom) g.remove(); });
+  });
 }
 
 async function refresh() {

@@ -23,38 +23,38 @@
   .av img { width: 100%; height: 100%; border-radius: 14%; display: block; object-fit: cover; }
   .av.on { background: #57cbde; }
   .av.game { background: #90ba3c; }
-  .av .lvl { position: absolute; right: -.45em; bottom: -.45em; font-size: .62em; }
+  .av .lvl { position: absolute; right: -.45em; bottom: -.45em; font-size: max(.62em, 8px); }
 
   /* The level, in a ring whose color changes every ten levels. */
   .lvl { flex: none; width: 1.9em; height: 1.9em; border-radius: 50%; border: .16em solid var(--lc); display: flex; align-items: center; justify-content: center;
          background: var(--surface); box-shadow: 0 0 .5em color-mix(in srgb, var(--lc) 45%, transparent); }
-  .lvl b { font-size: .78em; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .lvl b { font-size: max(.78em, 9.5px); font-weight: 800; font-variant-numeric: tabular-nums; }
 
   .head { display: flex; align-items: center; gap: .7em; flex: none; min-width: 0; }
   .title { min-width: 0; flex: 1; line-height: 1.15; }
-  .title b { display: block; font-size: 1.1em; font-weight: 800; }
-  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .title b { display: block; font-size: max(1.1em, 14px); font-weight: 800; }
+  .title span { display: block; font-size: max(.68em, 11px); color: var(--on-surface-variant); }
   .title span.on { color: #57cbde; }
   .title span.game { color: #90ba3c; font-weight: 700; }
-  .head .lvl { width: 2.1em; height: 2.1em; }
-  .head .lvl b { font-size: .85em; }
+  .head .lvl { width: max(2.1em, 24px); height: max(2.1em, 24px); }
+  .head .lvl b { font-size: max(.85em, 11px); letter-spacing: -.03em; }
 
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4em; flex: none; }
   .stat { min-width: 0; padding: .35em .6em; border-radius: .7em; background: color-mix(in srgb, var(--surface-variant) 75%, transparent); line-height: 1.1; }
-  .stat b { display: block; font-size: .95em; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .stat span { display: block; font-size: .58em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat b { display: block; font-size: max(.95em, 13px); font-weight: 800; font-variant-numeric: tabular-nums; }
+  .stat span { display: block; font-size: max(.58em, 11px); color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-  .label { font-size: .62em; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); flex: none; }
+  .label { font-size: max(.62em, 11px); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--primary); flex: none; }
   .list { flex: 1; min-height: 0; display: grid; gap: .38em; grid-auto-rows: minmax(0, 1fr); }
   .g { display: flex; align-items: center; gap: .6em; min-width: 0; min-height: 0; padding: .25em; padding-right: .6em; border-radius: .65em;
           background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
   .g img { flex: none; height: 100%; max-height: 2.4em; aspect-ratio: 460 / 215; border-radius: .4em; object-fit: cover; display: block; background: var(--surface); }
   .g .n { flex: 1; min-width: 0; line-height: 1.15; }
-  .g b { display: block; font-size: .74em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g b { display: block; font-size: max(.74em, 12px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .g .bar { height: .2em; margin-top: .3em; border-radius: 1em; background: color-mix(in srgb, var(--on-surface) 10%, transparent); overflow: hidden; }
   .g .bar i { display: block; height: 100%; border-radius: inherit; background: var(--primary); }
-  .g .h { flex: none; font-size: .62em; font-weight: 700; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
-  .note { font-size: .66em; color: var(--on-surface-variant); }
+  .g .h { flex: none; font-size: max(.62em, 11px); font-weight: 700; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+  .note { font-size: max(.66em, 11px); color: var(--on-surface-variant); }
 
   /* large (4×2): two columns, recently played and most played. */
   .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 1em; }
@@ -67,13 +67,24 @@
 
   /* small (1×1) */
   body.small .av { width: 2.5em; height: 2.5em; }
-  body.small .line { font-size: .66em; color: var(--on-surface-variant); font-weight: 600; max-width: 100%; }
+  body.small .line { font-size: max(.66em, 11px); color: var(--on-surface-variant); font-weight: 600; max-width: 100%; }
   body.small .line b { color: var(--on-surface); font-size: 1.25em; }
 
   .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
   .setup .mark { width: 3em; height: 3em; }
-  .setup b { font-size: 1.15em; }
-  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .setup b { font-size: max(1.15em, 14px); }
+  .setup p { margin: .25em 0 0; font-size: max(.78em, 12px); color: var(--on-surface-variant); }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: tighter numbers, and only the games that wholly fit (see fit()). */
+  @media (max-height: 230px) {
+    .stat { padding: .25em .6em; }
+  }
+  @media (max-height: 120px) {
+    body.wide .side { gap: .3em; }
+    body.wide .stat { padding: .15em .6em; }
+    body.small .av { width: 2.2em; height: 2.2em; }
+  }
 </style>
 </head>
 <body>
@@ -156,6 +167,19 @@ function render() {
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
+  fit();
+}
+
+/** Takes away the games at the end of a list while its rows are too short for their text, rather than squeezing them. */
+function fit() {
+  const tight = (r) => r.querySelector(".n").offsetHeight > r.clientHeight - 2 * parseFloat(getComputedStyle(r).paddingTop) + 0.5;
+  document.querySelectorAll(".list").forEach((list) => {
+    const rows = list.children;
+    while (rows.length > 1 && [...rows].some(tight)) {
+      list.lastElementChild.remove();
+      list.style.gridTemplateRows = "repeat(" + rows.length + ",minmax(0,1fr))";
+    }
+  });
 }
 
 async function refresh() {

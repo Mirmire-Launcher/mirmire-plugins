@@ -2,7 +2,7 @@
   "id": "arr",
   "name": "Sonarr & Radarr",
   "author": "Mirmire · for Sonarr, Radarr and the apps around them",
-  "version": 1,
+  "version": 2,
   "category": "Home server",
   "description": "Your Sonarr and Radarr on the Home page, and Lidarr, Jellyseerr, Prowlarr, qBittorrent and SABnzbd if you have them: what's downloading and when it's done, what's coming up, requests waiting, what was added lately and what's missing, health warnings and free space, with posters. It only reads, and talks only to your apps. Unofficial.",
   "entry": "index.html",

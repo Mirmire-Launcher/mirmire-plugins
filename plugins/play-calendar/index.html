@@ -39,7 +39,7 @@
   body.small .head, body.small .map { display: none; }
   body.small .small-view { display: flex; }
   .big { font-size: 34vh; font-weight: 800; line-height: 1; color: var(--on-surface); }
-  .big-label { font-size: 10vh; color: var(--on-surface-variant); }
+  .big-label { font-size: max(10vh, 11px); color: var(--on-surface-variant); }
   .week { display: flex; gap: 2.5vw; }
   .week .c { width: 9vw; height: 9vw; }
 </style>
@@ -206,7 +206,8 @@ function render() {
   // On medium and large the map shares the height with the tiles.
   const H = tall ? (document.body.clientHeight - document.querySelector(".head").offsetHeight) * (size === "large" ? 0.5 : 0.45) : map.clientHeight;
   const showMonths = tall;
-  const monthH = showMonths ? Math.max(9, H * 0.11) : 0;
+  // Month names never under 11 pixels: the row they sit in is 1.25 times their size.
+  const monthH = showMonths ? Math.max(13.75, H * 0.11) : 0;
   const gridH = H - (showMonths ? monthH * 1.5 : 0);
   const gapRatio = 0.22;
   const target = size === "large" ? 53 : 26;
@@ -254,7 +255,8 @@ function render() {
 function setLabelSize() {
   const h = window.innerHeight, w = window.innerWidth;
   const label = mirmire.size === "wide" ? Math.min(h * 0.12, w * 0.045) : Math.min(h * 0.065, w * 0.04);
-  document.documentElement.style.setProperty("--label", Math.max(10, label) + "px");
+  // Never under 11 pixels, so it can still be read on a landscape phone's short cards.
+  document.documentElement.style.setProperty("--label", Math.max(11, label) + "px");
 }
 
 function refresh() { record(); setLabelSize(); render(); }

@@ -2,7 +2,7 @@
   "id": "proxmox",
   "name": "Proxmox",
   "author": "Mirmire · for Proxmox VE",
-  "version": 1,
+  "version": 2,
   "category": "Home server",
   "description": "Your Proxmox VE on the Home page, with Proxmox's logo: the host's CPU and memory with a graph of the last hour, storage, and every virtual machine and container, each drawn as what it is, with whether it's running, its CPU, memory, uptime and tags. Works with one node or a cluster. It only reads, with an API token, and talks only to your Proxmox. Unofficial.",
   "entry": "index.html",

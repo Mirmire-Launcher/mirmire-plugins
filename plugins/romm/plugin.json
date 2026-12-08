@@ -2,7 +2,7 @@
   "id": "romm",
   "name": "RomM",
   "author": "Mirmire · for RomM servers",
-  "version": 2,
+  "version": 3,
   "category": "Home server",
   "description": "Your RomM server on the Home page: how many games, platforms, saves and states it holds and how much space they take, with what you played last or what was added. Select it for every platform and the latest games. Uses the RomM library Mirmire is already connected to, with no sign-in of its own; or connect another server by approving a code in RomM. Unofficial.",
   "entry": "index.html",

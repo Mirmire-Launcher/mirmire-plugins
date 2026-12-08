@@ -15,7 +15,7 @@
 
   .hero { position: relative; flex: none; height: 100%; aspect-ratio: 1; max-width: 100%; }
   .side { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 2.4vh; }
-  .rows { display: flex; flex-direction: column; gap: var(--row-gap); max-width: 17em; }
+  .rows { display: flex; flex-direction: column; gap: var(--row-gap); max-width: 17em; font-size: max(1em, 12px); }
   .row { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .55em; min-width: 0; }
   .row i { flex: none; width: .62em; height: .62em; border-radius: 50%; background: var(--c); box-shadow: 0 0 .5em var(--c); align-self: center; }
   /* A picture of the part, in the styles drawn in color; the neon, gauge and LCD looks keep to their one color. */
@@ -23,7 +23,7 @@
   .row .pic svg { display: block; width: 100%; height: 100%; }
   .s-neon .row .pic, .s-gauge .row .pic, .s-retro .row .pic { display: none; }
   .row .name { color: var(--dim); font-weight: 600; flex: none; }
-  .row .more { color: var(--dim); opacity: .75; font-size: .8em; flex: 1; min-width: 0; text-align: right; display: none; }
+  .row .more { color: var(--dim); opacity: .75; font-size: max(.8em, 11px); flex: 1; min-width: 0; text-align: right; display: none; }
   .row b { margin-left: auto; font-weight: 800; flex: none; }
   .row .meter { display: none; flex-basis: 100%; height: .2em; margin-top: .22em; border-radius: 99px; background: linear-gradient(90deg, var(--c) var(--v), var(--soft) 0); }
 
@@ -35,16 +35,17 @@
   .cores u { flex: 1; min-width: 0; height: 100%; border-radius: .5vw; background: var(--soft); position: relative; overflow: hidden; }
   .cores u::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: var(--h, 0%); background: var(--bar); border-radius: inherit; transition: height 1s cubic-bezier(.3, .9, .3, 1); }
   .chips { display: none; gap: 1.4vw; flex: none; }
-  .chip { font-size: .66em; font-weight: 700; padding: .25em .7em; border-radius: 99px; color: var(--dim); background: var(--soft); }
+  .chip { font-size: max(.66em, 11px); font-weight: 700; padding: .25em .7em; border-radius: 99px; color: var(--dim); background: var(--soft); }
   .chip.hot { color: var(--hot); }
   .none { color: var(--dim); text-align: center; width: 100%; }
 
-  body.small { padding: 8vh 8vw; justify-content: center; --core: 15vh; }
-  body.small .side { display: none; }
+  body.small { padding: 8vh 8vw; justify-content: center; --core: 15vh; --text: 11vh; }
+  body.small .side { flex: none; }
+  body.small.s-retro .side { display: none; }
   body.wide { --text: 11.5vh; --core: 13vh; --row-gap: 4vh; }
   body.medium { flex-direction: column; padding: 5vh 6vw; gap: 3vh; --text: 5.4vh; --core: 7.5vh; --row-gap: 1.8vh; }
   body.medium .hero { height: 46%; }
-  body.medium .side { width: 100%; height: auto; flex: 1; justify-content: flex-start; }
+  body.medium .side { width: 100%; height: auto; flex: 1; min-height: 0; justify-content: flex-start; }
   body.medium .rows { max-width: none; }
   body.medium .graph { display: block; }
   body.large { --text: 5.7vh; --core: 10.5vh; --row-gap: 3.2vh; padding: 8vh 3.5vw; gap: 3vw; }
@@ -63,8 +64,8 @@
   .s-rings .track { fill: none; stroke: var(--ink); opacity: .1; }
   .s-rings .ring { fill: none; stroke-linecap: round; transition: stroke-dasharray 1.1s cubic-bezier(.3, .9, .3, 1), stroke .6s; }
   .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
-  .mid b { font-size: var(--core); font-weight: 800; letter-spacing: -.03em; }
-  .mid span { font-size: calc(var(--core) * .42); color: var(--dim); font-weight: 700; margin-top: .35em; text-transform: uppercase; letter-spacing: .08em; }
+  .mid b { font-size: max(var(--core), 12px); font-weight: 800; letter-spacing: -.03em; }
+  .mid span { font-size: max(calc(var(--core) * .42), 11px); color: var(--dim); font-weight: 700; margin-top: .35em; text-transform: uppercase; letter-spacing: .08em; }
 
   /* ---- Neon: a dark panel, a slow turning halo of color, the time over two readings. */
   body.s-neon { --ink: #f4f1ff; --dim: #a9a3c9; --line: #19d3ff; --bar: #a56bff; --soft: rgba(255, 255, 255, .09); --hot: #ff4d6d;
@@ -74,14 +75,14 @@
   .s-neon .halo.b { inset: 3%; filter: none; animation-duration: 9s; animation-direction: reverse; opacity: .9; }
   .s-neon .face { position: absolute; inset: 8.5%; border-radius: 50%; background: radial-gradient(circle, #000 58%, rgba(0, 0, 0, .86) 76%, rgba(0, 0, 0, .35) 100%);
                   display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; color: #fff; }
-  .s-neon .clock { font-size: calc(var(--core) * 1.45); font-weight: 300; letter-spacing: .01em; }
-  .s-neon .pair { display: flex; margin-top: .5em; border-top: 1px solid rgba(255, 255, 255, .55); font-size: calc(var(--core) * .82); }
+  .s-neon .clock { font-size: max(calc(var(--core) * 1.45), 14px); font-weight: 300; letter-spacing: .01em; }
+  .s-neon .pair { display: flex; margin-top: .5em; border-top: 1px solid rgba(255, 255, 255, .55); font-size: max(calc(var(--core) * .82), 12px); }
   .s-neon .pair div { padding: .32em .45em 0; display: flex; flex-direction: column; align-items: flex-start; }
   .s-neon .pair div + div { border-left: 1px solid rgba(255, 255, 255, .55); }
-  .s-neon .pair span { font-size: .42em; font-weight: 500; letter-spacing: .06em; margin-bottom: .18em; opacity: .9; }
+  .s-neon .pair span { font-size: max(.42em, 11px); font-weight: 500; letter-spacing: .06em; margin-bottom: .18em; opacity: .9; }
   .s-neon .pair b { font-weight: 300; }
   .s-neon .row i { display: none; }
-  .s-neon .row .name { text-transform: uppercase; letter-spacing: .1em; font-size: .8em; font-weight: 700; }
+  .s-neon .row .name { text-transform: uppercase; letter-spacing: .1em; font-size: max(.8em, 11px); font-weight: 700; }
   .s-neon .row b { color: var(--c); text-shadow: 0 0 .5em var(--c); font-weight: 700; }
   .s-neon .row .meter { display: block; box-shadow: 0 0 .7em color-mix(in srgb, var(--c) 55%, transparent); }
   .s-neon .graph .line { filter: drop-shadow(0 0 3px var(--line)); }
@@ -94,13 +95,13 @@
   .s-gauge .tick { stroke-width: 4.4; opacity: .14; transition: opacity .35s; }
   .s-gauge .tick.on { opacity: 1; }
   .s-gauge .mid span { order: -1; margin: 0 0 .4em; color: #fff; text-transform: none; letter-spacing: 0; font-weight: 600; }
-  .s-gauge .mid b { color: var(--c, #7CFF8A); font-weight: 600; font-size: calc(var(--core) * 1.25); }
-  .s-gauge .mid b small { font-size: .55em; font-weight: 600; }
+  .s-gauge .mid b { color: var(--c, #7CFF8A); font-weight: 600; font-size: max(calc(var(--core) * 1.25), 13px); }
+  .s-gauge .mid b small { font-size: max(.55em, 11px); font-weight: 600; }
   .s-gauge .rows { gap: 0; }
   .s-gauge .row { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; padding: calc(var(--row-gap) * .45) 0; border-top: 1px solid rgba(255, 255, 255, .22); }
   .s-gauge .row:first-child { border-top: 0; }
   .s-gauge .row i, .s-gauge .row .more { display: none !important; }
-  .s-gauge .row .name { font-size: .62em; font-weight: 600; }
+  .s-gauge .row .name { font-size: max(.62em, 11px); font-weight: 600; }
   .s-gauge .row b { margin: 0; font-weight: 500; font-size: 1.12em; line-height: 1.05; }
   body.s-gauge.wide .rows, body.s-gauge.large .rows { border-left: 1px solid rgba(255, 255, 255, .35); padding-left: .8em; }
   body.s-gauge.medium .rows { flex-direction: row; flex-wrap: wrap; }
@@ -113,7 +114,7 @@
                  box-shadow: inset 0 0 0 .35vh #306230, inset 0 0 5vh rgba(15, 56, 15, .35); }
   body.s-retro::after { content: ""; position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(15, 56, 15, .1) 0 1px, transparent 1px 3px); }
   .s-retro .hero { display: flex; gap: 6%; align-items: stretch; }
-  .s-retro .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4%; font-size: calc(var(--core) * .5); line-height: 1; }
+  .s-retro .col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4%; font-size: max(calc(var(--core) * .5), 11px); line-height: 1; }
   .s-retro .col b { font-size: 1.15em; }
   .s-retro .cells { flex: 1; width: 78%; background:
       repeating-linear-gradient(0deg, transparent 0 8%, var(--lcd) 8% 10%), linear-gradient(0deg, var(--ink) var(--v), var(--soft) 0); }
@@ -127,6 +128,19 @@
   .s-retro .cores u::after { transition: none; }
   .s-retro .chip { background: var(--ink); color: var(--lcd); }
   body.s-retro.wide { --text: 10.5vh; --row-gap: 2.6vh; }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: no labels inside the round heroes, the neon clock without its two readings (but on Large), and only the rows
+     that fit (see fit()). Small and Wide put the gauge's readings side by side, and the LCD's columns get wider. */
+  @media (max-height: 230px) {
+    body:not(.large) .mid span, body:not(.large) .pair { display: none; }
+    body.s-neon:not(.large) .clock { font-size: max(calc(var(--core) * 1.9), 16px); }
+    .s-retro .hero { aspect-ratio: 1.5; }
+    body.medium .hero { height: 40%; }
+  }
+  body.s-gauge.small .rows, body.s-gauge.wide .rows { flex-direction: row; gap: .9em; }
+  body.s-gauge.small .rows { border-left: 1px solid rgba(255, 255, 255, .35); padding-left: .7em; }
+  body.s-gauge.small .row, body.s-gauge.wide .row { border-top: 0; }
 </style>
 </head>
 <body>
@@ -219,7 +233,7 @@ const HERO = {
         ring.setAttribute("stroke-dasharray", `${Math.max(0.01, around * r.value / 100)} ${around}`);
       });
       const t = temperature(s), b = el.querySelector(".mid b"), label = el.querySelector(".mid span");
-      if (size !== "small" && t) { b.textContent = Math.round(t.value) + "°"; label.textContent = t.label; }
+      if (t) { b.textContent = Math.round(t.value) + "°"; label.textContent = t.label; }
       else if (list.length) { b.textContent = list[0].value + "%"; label.textContent = list[0].short; }
     },
   },
@@ -280,11 +294,22 @@ function drawRows(s, list) {
     rows = rows.slice(0, 3).map((r) => ({ ...r, name: r.key === "cpu" ? (s.cpu.usage != null ? "Load" : "Clock") : r.name }));
     if (s.temp.gpu != null) rows.push({ key: "gpu", name: "GPU temp", text: Math.round(s.temp.gpu) + "°C", value: 0 });
   }
-  $("rows").innerHTML = rows.slice(0, size === "wide" ? 3 : 4).map((r) => {
+  // Where the neon clock has no room for its two temperatures, they go beside the loads instead.
+  const pair = document.querySelector(".s-neon .pair");
+  if (pair && getComputedStyle(pair).display === "none") rows = rows.map((r) => r.key === "cpu" && s.temp.cpu != null ? { ...r, more: Math.round(s.temp.cpu) + "°C · " + r.more } :
+    r.key === "gpu" && s.temp.gpu != null ? { ...r, more: Math.round(s.temp.gpu) + "°C" } : r);
+  $("rows").innerHTML = rows.slice(0, size === "small" ? 2 : size === "wide" ? 3 : 4).map((r) => {
     const v = style === "retro" ? Math.round(r.value / 10) * 10 : r.value;
     return `<div class="row" style="--c:${color(r)};--v:${v}%"><i></i>${PICTURES[r.key] ? `<span class="pic">${PARTS.art(PICTURES[r.key])}</span>` : ""}<span class="name one-line">${esc(r.name)}</span>` +
       `<span class="more one-line">${esc(r.more || "")}</span><b>${r.text || r.value + "%"}</b><u class="meter"></u></div>`;
   }).join("");
+  fit();
+}
+
+/** Takes away the last readings when they don't all fit, rather than showing half of one. */
+function fit() {
+  const side = $("rows").parentElement, rows = $("rows");
+  while (rows.childElementCount > 1 && side.scrollHeight > side.clientHeight + 1) rows.lastElementChild.remove();
 }
 
 function drawGraph() {

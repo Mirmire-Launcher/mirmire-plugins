@@ -15,14 +15,14 @@
 
   .logo { flex: none; width: 2.1em; height: 2.1em; display: block; object-fit: contain; border-radius: 22%; }
   .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .label { font-size: .64em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .label { font-size: max(.64em, 11px); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
   .ico { width: 1em; height: 1em; display: block; flex: none; }
 
   .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
   .title { min-width: 0; flex: 1; line-height: 1.15; }
-  .title b { display: block; font-size: 1.12em; font-weight: 800; }
-  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
-  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+  .title b { display: block; font-size: max(1.12em, 14px); font-weight: 800; }
+  .title span { display: block; font-size: max(.68em, 11px); color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: max(.64em, 11px); font-weight: 700; padding: .3em .75em; border-radius: 2em;
           color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
   .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
   .pill.idle { color: var(--on-surface-variant); background: var(--surface-variant); }
@@ -30,19 +30,20 @@
   .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
 
   /* Someone watching: the poster, the title, who and where, and how far along. */
-  .streams { display: flex; flex-direction: column; gap: .5em; min-height: 0; }
-  .stream { display: flex; gap: .65em; min-width: 0; padding: .45em; border-radius: .8em; background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
+  .streams { display: flex; flex-direction: column; gap: .5em; min-height: 0; flex: 0 1 auto; overflow: hidden; }
+  .stream { flex: none; display: flex; gap: .65em; min-width: 0; padding: .45em; border-radius: .8em; background: color-mix(in srgb, var(--surface-variant) 75%, transparent); }
   .stream .art { flex: none; width: 2.6em; aspect-ratio: 2 / 3; border-radius: .35em; overflow: hidden; background: var(--surface-variant); position: relative; }
   .art img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .art img.none { display: none; }
   .stream .t { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .15em; }
-  .stream b { font-size: .9em; font-weight: 800; }
-  .stream span { font-size: .66em; color: var(--on-surface-variant); display: flex; align-items: center; gap: .35em; min-width: 0; }
+  .stream b { font-size: max(.9em, 13px); font-weight: 800; }
+  .stream b small { font-size: max(.8em, 12px); font-weight: 500; opacity: .7; }
+  .stream span { font-size: max(.66em, 11px); color: var(--on-surface-variant); display: flex; align-items: center; gap: .35em; min-width: 0; }
   .stream span .ico { width: 1.1em; height: 1.1em; }
   .bar { height: .3em; border-radius: .2em; background: color-mix(in srgb, var(--on-surface-variant) 22%, transparent); overflow: hidden; margin-top: .2em; }
   .bar i { display: block; height: 100%; border-radius: .2em; background: var(--primary); }
   .stream.paused .bar i { background: var(--on-surface-variant); }
-  .tag { flex: none; font-size: .9em; font-weight: 700; padding: .05em .45em; border-radius: .5em; background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+  .tag { flex: none; font-style: normal; font-size: max(.9em, 11px); font-weight: 700; padding: .05em .45em; border-radius: .5em; background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
   .tag.tc { background: color-mix(in srgb, var(--gold) 18%, transparent); color: var(--gold); }
 
   /* What was added last: a row of posters. */
@@ -52,14 +53,14 @@
   .cover .art { flex: 1; min-height: 0; border-radius: .45em; overflow: hidden; background: var(--surface-variant); position: relative; box-shadow: 0 .15em .5em rgba(0,0,0,.3); }
   .cover .art img { position: absolute; inset: 0; }
   .cover .art i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: .3em; text-align: center;
-                  font-style: normal; font-size: .6em; font-weight: 700; color: var(--on-surface-variant); }
-  .cover b { font-size: .62em; font-weight: 700; }
+                  font-style: normal; font-size: max(.6em, 11px); font-weight: 700; color: var(--on-surface-variant); }
+  .cover b { font-size: max(.62em, 11px); font-weight: 700; }
 
   .counts { display: flex; gap: .45em; flex: none; min-width: 0; overflow: hidden; }
   .count { display: flex; align-items: center; gap: .4em; padding: .3em .7em .3em .45em; border-radius: 2em; background: var(--surface-variant); flex: none; }
   .count .ico { color: var(--primary); width: 1.1em; height: 1.1em; }
-  .count b { font-size: .74em; font-variant-numeric: tabular-nums; }
-  .count span { font-size: .66em; color: var(--on-surface-variant); }
+  .count b { font-size: max(.74em, 12px); font-variant-numeric: tabular-nums; }
+  .count span { font-size: max(.66em, 11px); color: var(--on-surface-variant); }
 
   .main { flex: 1; min-height: 0; display: flex; gap: 1em; }
   body.large .left { flex: none; width: 46%; display: flex; flex-direction: column; gap: .45em; min-height: 0; }
@@ -73,13 +74,28 @@
 
   body.small .logo { width: 2.5em; height: 2.5em; }
   body.small .big { font-weight: 800; font-size: 1.5em; line-height: 1; }
-  body.small .line { font-size: .68em; color: var(--on-surface-variant); font-weight: 600; max-width: 100%; }
+  body.small .line { font-size: max(.68em, 11px); color: var(--on-surface-variant); font-weight: 600; max-width: 100%; }
 
   .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
   .setup .logo { width: 3em; height: 3em; }
-  .setup b { font-size: 1.15em; }
-  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
-  .empty { font-size: .74em; color: var(--on-surface-variant); }
+  .setup b { font-size: max(1.15em, 14px); }
+  .setup p { margin: .25em 0 0; font-size: max(.78em, 12px); color: var(--on-surface-variant); }
+  .empty { font-size: max(.74em, 12px); color: var(--on-surface-variant); }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: no episode line under a show's name, and only the streams and counts that wholly fit (see fit()). */
+  @media (max-height: 230px) {
+    .stream .sub { display: none; }
+    .stream .t { gap: .1em; }
+    .cover .art i { display: none; }
+  }
+  @media (max-height: 120px) {
+    body.wide .title span { display: none; }
+    body.wide .col { gap: .35em; }
+    body.wide .stream { padding: .25em .35em; }
+    body.wide .stream .art { width: 1.7em; }
+    body.small .logo { width: 2.1em; height: 2.1em; }
+  }
 </style>
 </head>
 <body>
@@ -121,10 +137,10 @@ function head(withLogo) {
 function stream(x) {
   const pct = x.duration ? Math.min(100, Math.round((x.position / x.duration) * 100)) : 0;
   return '<div class="stream' + (x.paused ? " paused" : "") + '"><div class="art"><img data-poster="' + esc(x.poster) + '" alt=""></div><div class="t">' +
-    '<b class="one">' + esc(x.title) + (x.subtitle && x.kind === "movie" ? " <small style=\"font-weight:500;opacity:.7\">" + esc(x.subtitle) + "</small>" : "") + "</b>" +
-    (x.kind !== "movie" && x.subtitle ? '<span class="one">' + esc(x.subtitle) + "</span>" : "") +
+    '<b class="one">' + esc(x.title) + (x.subtitle && x.kind === "movie" ? " <small>" + esc(x.subtitle) + "</small>" : "") + "</b>" +
+    (x.kind !== "movie" && x.subtitle ? '<span class="one sub">' + esc(x.subtitle) + "</span>" : "") +
     '<span class="one">' + MEDIA.icon(x.paused ? "pause" : "play") + esc([x.user, x.device].filter(Boolean).join(" · ")) +
-    '<em class="tag' + (x.transcode ? " tc" : "") + '" style="font-style:normal;font-size:.9em">' + (x.transcode ? "Transcode" : "Direct") + "</em></span>" +
+    '<em class="tag' + (x.transcode ? " tc" : "") + '">' + (x.transcode ? "Transcode" : "Direct") + "</em></span>" +
     '<div class="bar"><i style="width:' + pct + '%"></i></div></div></div>';
 }
 
@@ -161,6 +177,19 @@ function render() {
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
   document.querySelectorAll("img[data-poster]").forEach((img) => MEDIA.picture(img, img.dataset.poster, size === "large" ? 240 : 160));
+  fit();
+}
+
+/** Takes away the streams that don't wholly fit, and the counts that run past the edge, rather than showing half of one. */
+function fit() {
+  document.querySelectorAll(".streams").forEach((list) => {
+    const bottom = list.getBoundingClientRect().bottom + 1;
+    [...list.children].reverse().forEach((el) => { if (list.children.length > 1 && el.getBoundingClientRect().bottom > bottom) el.remove(); });
+  });
+  document.querySelectorAll(".counts").forEach((list) => {
+    const right = list.getBoundingClientRect().right + 1;
+    [...list.children].reverse().forEach((el) => { if (el.getBoundingClientRect().right > right) el.remove(); });
+  });
 }
 
 async function refresh() {

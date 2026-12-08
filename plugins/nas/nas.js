@@ -482,7 +482,7 @@ const NAS = (() => {
       svg += '<circle class="track" cx="50" cy="50" r="' + r2 + '" stroke-width="5" stroke-dasharray="' + l2.toFixed(1) + " " + c2.toFixed(1) + '" transform="rotate(135 50 50)"/>' +
         '<circle class="arc in" cx="50" cy="50" r="' + r2 + '" stroke-width="5" stroke-dasharray="' + (l2 * (iv / 100)).toFixed(1) + " " + c2.toFixed(1) + '" transform="rotate(135 50 50)"' + (iv > 0 ? "" : ' opacity="0"') + "/>";
     }
-    return '<div class="ring' + heat + '"><div class="dial"><svg viewBox="0 0 100 100" aria-hidden="true">' + svg + '</svg><div class="num"' + (o.inner !== undefined ? ' style="font-size:.95em"' : "") + ">" +
+    return '<div class="ring' + heat + '"><div class="dial"><svg viewBox="0 0 100 100" aria-hidden="true">' + svg + '</svg><div class="num"' + (o.inner !== undefined ? ' style="font-size:max(.95em, 14px)"' : "") + ">" +
       (has ? Math.round(value) + "<small>" + (o.unit || "%") + "</small>" : "–") + '</div>' + (DIAL_ART[label] ? '<div class="gap">' + art(DIAL_ART[label]) + "</div>" : "") + '</div><div class="what">' + esc(label) + "</div>" + (sub ? '<div class="sub">' + esc(sub) + "</div>" : "") + "</div>";
   }
 

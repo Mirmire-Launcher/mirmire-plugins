@@ -2,7 +2,7 @@
   "id": "tailscale",
   "name": "Tailscale",
   "author": "Mirmire · for Tailscale and Headscale",
-  "version": 2,
+  "version": 3,
   "category": "Home server",
   "description": "Your tailnet on the Home page, with Tailscale's logo: which devices are online, when the others were last seen, their 100.x addresses, keys about to expire, updates waiting and subnet routers. Works with Tailscale (a read-only OAuth client) or your own Headscale server (an API key). It only reads. Unofficial.",
   "entry": "index.html",

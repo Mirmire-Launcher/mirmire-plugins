@@ -23,9 +23,9 @@
 
   .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
   .title { min-width: 0; flex: 1; line-height: 1.15; }
-  .title b { display: block; font-size: 1.12em; font-weight: 800; }
-  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
-  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+  .title b { display: block; font-size: max(1.12em, 14px); font-weight: 800; }
+  .title span { display: block; font-size: max(.68em, 11px); color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: max(.64em, 11px); font-weight: 700; padding: .3em .75em; border-radius: 2em;
           color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); font-variant-numeric: tabular-nums; }
   .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
   .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
@@ -48,15 +48,15 @@
   .dev.warn .badge::after { background: var(--gold); }
   .dev.bad .badge::after { background: var(--error); }
   .dev .n { flex: 1; min-width: 0; line-height: 1.15; }
-  .dev b { display: block; font-size: .8em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .dev span { display: block; font-size: .62em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-  .dev .note { flex: none; font-size: .6em; font-weight: 700; color: var(--on-surface-variant); }
+  .dev b { display: block; font-size: max(.8em, 13px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .dev span { display: block; font-size: max(.62em, 11px); color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .dev .note { flex: none; font-size: max(.6em, 11px); font-weight: 700; color: var(--on-surface-variant); }
   .dev.warn .note { color: var(--gold); }
   .dev.bad .note { color: var(--error); }
 
   /* What needs a look, as chips. */
   .chips { display: flex; gap: .4em; flex: none; min-width: 0; overflow: hidden; }
-  .chip { display: flex; align-items: center; gap: .35em; flex: none; padding: .28em .65em .28em .5em; border-radius: 2em; font-size: .66em; font-weight: 700;
+  .chip { display: flex; align-items: center; gap: .35em; flex: none; padding: .28em .65em .28em .5em; border-radius: 2em; font-size: max(.66em, 11px); font-weight: 700;
           background: var(--surface-variant); color: var(--on-surface-variant); }
   .chip .ico { width: 1.15em; height: 1.15em; }
   .chip.warn { color: var(--gold); background: color-mix(in srgb, var(--gold) 15%, transparent); }
@@ -64,21 +64,33 @@
 
   /* wide (2×1): the mark, the count, and a dot per device. */
   body.wide .logo-tile { width: 3em; height: 3em; }
-  body.wide .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .45em; }
-  .dots { display: flex; flex-wrap: wrap; gap: .35em .5em; }
-  .dot { display: flex; align-items: center; gap: .3em; font-size: .64em; color: var(--on-surface-variant); max-width: 100%; }
+  body.wide .col { flex: 1; min-width: 0; align-self: stretch; display: flex; flex-direction: column; justify-content: center; gap: .45em; }
+  .dots { display: flex; flex-wrap: wrap; gap: .35em .5em; min-height: 0; overflow: hidden; }
+  .dot { display: flex; align-items: center; gap: .3em; font-size: max(.64em, 11px); color: var(--on-surface-variant); max-width: 100%; }
   .dot::before { content: ""; flex: none; width: .65em; height: .65em; border-radius: 50%; background: var(--success); }
   .dot.off::before { background: color-mix(in srgb, var(--on-surface-variant) 50%, transparent); }
 
   body.small .logo-tile { width: 2.4em; height: 2.4em; }
   body.small .big { font-weight: 800; font-size: 1.5em; line-height: 1; font-variant-numeric: tabular-nums; }
-  body.small .big small { font-size: .55em; color: var(--on-surface-variant); font-weight: 700; }
-  body.small .line { font-size: .68em; color: var(--on-surface-variant); font-weight: 600; }
+  body.small .big small { font-size: max(.55em, 11px); color: var(--on-surface-variant); font-weight: 700; }
+  body.small .line { font-size: max(.68em, 11px); color: var(--on-surface-variant); font-weight: 600; }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: devices by name only, no address on Wide, and only the devices that fit (see fit()). */
+  @media (max-height: 230px) {
+    body.medium .devices, body.large .devices { grid-template-rows: none; grid-auto-rows: auto; overflow: hidden; }
+    .dev { padding: .25em .6em; }
+    .dev span { display: none; }
+    .dev .badge { width: 1.7em; height: 1.7em; }
+  }
+  @media (max-height: 120px) {
+    body.wide .title span { display: none; }
+  }
 
   .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
   .setup .logo-tile { width: 3em; height: 3em; }
-  .setup b { font-size: 1.15em; }
-  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .setup b { font-size: max(1.15em, 14px); }
+  .setup p { margin: .25em 0 0; font-size: max(.78em, 12px); color: var(--on-surface-variant); }
 </style>
 </head>
 <body>
@@ -153,6 +165,15 @@ function render() {
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
+  fit();
+}
+
+/** Takes away the devices that don't wholly fit, rather than showing half of one. */
+function fit() {
+  document.querySelectorAll(".devices, .dots").forEach((list) => {
+    const bottom = list.getBoundingClientRect().bottom + 1;
+    [...list.children].reverse().forEach((d) => { if (d.getBoundingClientRect().bottom > bottom) d.remove(); });
+  });
 }
 
 async function refresh() {

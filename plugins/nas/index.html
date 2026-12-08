@@ -15,24 +15,25 @@
   * { box-sizing: border-box; }
 
   .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .label { font-size: .64em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .label { font-size: max(.64em, 11px); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
 
   .head { display: flex; align-items: center; gap: .7em; flex: none; min-width: 0; }
   .head .device { width: 2.5em; height: 2.5em; }
   .title { min-width: 0; flex: 1; line-height: 1.15; }
-  .title b { display: block; font-size: 1.12em; font-weight: 800; }
-  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .title b { display: block; font-size: max(1.12em, 14px); font-weight: 800; }
+  .title span { display: block; font-size: max(.68em, 12px); color: var(--on-surface-variant); }
 
   /* The dials: processor, memory, graphics when the server has any, and how full it is. */
   .rings { display: flex; justify-content: space-around; align-items: flex-start; gap: .5em; flex: none; }
-  .ring { width: 4.6em; }
+  /* The number inside has a floor, so the dial does too. */
+  .ring { width: max(4.6em, 52px); }
   body.medium .rings { padding: .1em 0; }
-  body.medium .ring { width: 5.2em; }
+  body.medium .ring { width: max(5.2em, 54px); }
 
   /* The network over the last minutes: down filled, up as a line. */
   .net { flex: 1; min-height: 2.6em; display: flex; flex-direction: column; gap: .3em; min-width: 0; }
   .net .top { display: flex; align-items: baseline; gap: .8em; }
-  .net .rates { margin-left: auto; display: flex; gap: .9em; font-size: .7em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .net .rates { margin-left: auto; display: flex; gap: .9em; font-size: max(.7em, 12px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .net .rates span { display: flex; align-items: center; gap: .25em; }
   .net .rates .ico { width: 1em; height: 1em; }
   .net .rates .rx { color: var(--primary); }
@@ -50,11 +51,11 @@
 
   body.wide .device { flex: none; width: 3.6em; height: 3.6em; }
   body.wide .who { flex: none; width: 19%; min-width: 0; display: flex; flex-direction: column; gap: .35em; align-items: flex-start; }
-  body.wide .who b { font-size: 1.1em; font-weight: 800; max-width: 100%; }
-  body.wide .who span { font-size: .66em; color: var(--on-surface-variant); max-width: 100%; }
+  body.wide .who b { font-size: max(1.1em, 14px); font-weight: 800; max-width: 100%; }
+  body.wide .who span { font-size: max(.66em, 11px); color: var(--on-surface-variant); max-width: 100%; }
   body.wide .rings { flex: 1; min-width: 0; }
-  body.wide .ring { width: 4.1em; }
-  body.wide .ups { flex: none; display: flex; flex-direction: column; gap: .35em; font-size: .74em; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  body.wide .ring { width: max(4.1em, 48px); }
+  body.wide .ups { flex: none; display: flex; flex-direction: column; gap: .35em; font-size: max(.74em, 12px); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
   body.wide .ups span { display: flex; align-items: center; gap: .35em; }
   body.wide .ups .ico { width: 1.05em; height: 1.05em; }
   body.wide .ups .rx { color: var(--primary); }
@@ -64,16 +65,24 @@
   /* The small size: the processor's dial with memory inside it, and beside it the name, memory and how it's doing. */
   body.small .ring { flex: none; width: 4.7em; }
   body.small .txt { min-width: 0; display: flex; flex-direction: column; gap: .22em; }
-  body.small .txt b { font-size: .86em; font-weight: 800; }
-  body.small .line { font-size: .62em; color: var(--on-surface-variant); font-weight: 600; display: flex; align-items: center; gap: .45em; }
+  body.small .txt b { font-size: max(.86em, 14px); font-weight: 800; }
+  body.small .line { font-size: max(.62em, 11px); color: var(--on-surface-variant); font-weight: 600; display: flex; align-items: center; gap: .45em; }
   body.small .key { flex: none; width: .6em; height: .6em; border-radius: 50%; background: var(--tertiary, var(--on-surface-variant)); }
-  body.small .pill { font-size: .56em; align-self: flex-start; }
+  body.small .pill { font-size: max(.56em, 11px); align-self: flex-start; }
   body.small .device { width: 3.4em; height: 3.4em; }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: Large shows one row of drives and only the volumes that fit (see trim()), and Wide leaves out
+     the address and what's under each dial. */
+  @media (max-height: 120px) {
+    body.wide .who > span { display: none; }
+    body.wide .ring .sub { display: none; }
+  }
 
   .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
   .setup .device { flex: none; width: 3.4em; height: 3.4em; }
-  .setup b { font-size: 1.15em; }
-  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .setup b { font-size: max(1.15em, 14px); }
+  .setup p { margin: .25em 0 0; font-size: max(.78em, 12px); color: var(--on-surface-variant); }
 </style>
 </head>
 <body>
@@ -99,6 +108,8 @@ const size = mirmire.size, esc = NAS.esc;
 let data = NAS.cached(), state = "wait", problem = "";
 // Tall or Full on a page with more than two rows: there's room for more drives and volumes.
 const roomy = !!mirmire.realSize && mirmire.rows > 2;
+// A short card (a landscape phone): one row of drives on Large.
+const short = matchMedia("(max-height: 230px)").matches;
 
 function pill() {
   if (state === "off") return '<div class="pill bad">' + esc(problem || "Offline") + "</div>";
@@ -155,11 +166,20 @@ function render() {
   } else {
     const d = data || {};
     html = head() + '<div class="main"><div class="left">' + rings(4) + net() + '</div><div class="side">' +
-      '<div class="block"><div class="label">Drives</div><div class="drives">' + NAS.driveChips(d.drives || [], roomy ? 12 : 6) + "</div></div>" +
+      '<div class="block"><div class="label">Drives</div><div class="drives">' + NAS.driveChips(d.drives || [], roomy ? 12 : short ? 3 : 6) + "</div></div>" +
       '<div class="block grow"><div class="label">' + (NAS.settings().kind === "truenas" ? "Pools" : "Volumes") + '</div><div class="pools">' + NAS.poolRows(d.pools || [], roomy ? 6 : 3) + "</div></div></div></div>";
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
+  trim();
+}
+
+/** Takes away the volumes that don't wholly fit, rather than showing half of one. */
+function trim() {
+  document.querySelectorAll(".pools").forEach((list) => {
+    const bottom = list.parentElement.getBoundingClientRect().bottom + 1;
+    [...list.children].reverse().forEach((row) => { if (row.getBoundingClientRect().bottom > bottom) row.remove(); });
+  });
 }
 
 let busy = false;

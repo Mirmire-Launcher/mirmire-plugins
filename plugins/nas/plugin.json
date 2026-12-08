@@ -2,7 +2,7 @@
   "id": "nas",
   "name": "NAS",
   "author": "Mirmire · for Synology and TrueNAS",
-  "version": 1,
+  "version": 2,
   "category": "Home server",
   "description": "Your Synology or TrueNAS on the Home page: dials for the processor, memory and how full it is, the network as a graph, each drive's health and temperature, and your volumes or pools. Select it for the full page. It only reads, and talks only to the server you type in. Unofficial.",
   "entry": "index.html",

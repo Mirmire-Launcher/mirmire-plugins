@@ -13,24 +13,24 @@
   .mark { position: relative; flex: none; width: 2em; height: 2em; }
   .mark img { width: 100%; height: 100%; border-radius: 26%; object-fit: cover; display: block; }
   .badge { position: absolute; top: -.35em; right: -.45em; min-width: 1.5em; height: 1.5em; padding: 0 .35em; box-sizing: border-box; border-radius: 1em;
-           background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: .62em; display: none; align-items: center; justify-content: center;
+           background: var(--primary); color: var(--on-primary); font-weight: 800; font-size: max(.62em, 9.5px); display: none; align-items: center; justify-content: center;
            box-shadow: 0 0 0 .15em var(--surface); }
   body.for-you .badge { display: flex; }
 
-  .label { font-size: .68em; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
-  .muted { color: var(--on-surface-variant); }
+  .label { font-size: max(.68em, 11px); font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .muted { color: var(--on-surface-variant); font-size: max(1em, 12px); }
   .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   /* A port: its game's cover (or the console's icon), the game, then its console and how recent it is. */
   .row { display: flex; align-items: center; gap: .7em; min-width: 0; }
   .row .ic { flex: none; width: 2.3em; height: 2.3em; border-radius: 22%; object-fit: cover; background: var(--surface-variant); }
   .row .t { min-width: 0; flex: 1; }
-  .row b { display: block; font-size: 1em; font-weight: 700; }
-  .row span { display: block; font-size: .78em; color: var(--on-surface-variant); }
+  .row b { display: block; font-size: max(1em, 13px); font-weight: 700; }
+  .row span { display: block; font-size: max(.78em, 11px); color: var(--on-surface-variant); }
   .row.yours b::before { content: "Yours · "; color: var(--primary); }
   .col { min-width: 0; flex: 1; display: flex; flex-direction: column; }
-  .list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; }
-  .foot { font-size: .72em; color: var(--on-surface-variant); }
+  .list { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-around; gap: .3em; }
+  .foot { font-size: max(.72em, 11px); color: var(--on-surface-variant); }
 
   /* wide (2×1): one port at a time, changing every few seconds. */
   body.wide { align-items: center; }
@@ -43,17 +43,26 @@
   /* small (1×1): the mark and one line. */
   body.small { flex-direction: column; align-items: center; justify-content: center; gap: .5em; text-align: center; }
   body.small .mark { width: 3em; height: 3em; }
-  body.small .name { font-weight: 700; font-size: 1.15em; line-height: 1; }
-  body.small .line { font-size: .78em; color: var(--primary); font-weight: 600; }
+  body.small .name { font-weight: 700; font-size: max(1.15em, 13px); line-height: 1; }
+  body.small .line { font-size: max(.78em, 11px); color: var(--primary); font-weight: 600; }
 
   /* medium (2×2) and large (4×2): a head, then ports; large has your games and the newest side by side. */
   body.medium, body.large { flex-direction: column; gap: .6em; }
   .head { display: flex; align-items: center; gap: .7em; flex: none; }
-  .head .name { font-weight: 800; font-size: 1.15em; }
+  .head .name { font-weight: 800; font-size: max(1.15em, 14px); }
   .head .label { margin-left: auto; }
   .body { flex: 1; min-height: 0; display: flex; gap: 1.4em; }
   .body .col + .col { border-left: 1px solid var(--outline); padding-left: 1.4em; }
   .col .label { margin-bottom: .2em; }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: Wide leaves off the count of ports, Small's mark is smaller, and lists keep only the ports that
+     fit (see fit()). */
+  @media (max-height: 120px) {
+    body.wide .foot { display: none; }
+    body.small { gap: .3em; }
+    body.small .mark { width: 2.4em; height: 2.4em; }
+  }
 </style>
 </head>
 <body>
@@ -137,7 +146,17 @@ function render() {
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
+  fit();
   announce();
+}
+
+/** Takes away the ports that don't wholly fit their list, rather than showing half of one. */
+function fit() {
+  document.querySelectorAll(".list").forEach((list) => {
+    list.style.justifyContent = "flex-start";
+    while (list.childElementCount > 1 && list.scrollHeight > list.clientHeight + 1) list.lastElementChild.remove();
+    list.style.justifyContent = "";
+  });
 }
 
 /** A bubble the first time a port for one of your games shows up; after that the badge is enough. */

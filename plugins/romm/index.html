@@ -15,15 +15,15 @@
 
   .logo { flex: none; width: 2.1em; height: 2.1em; display: block; filter: drop-shadow(0 .1em .25em rgba(0, 0, 0, .35)); }
   .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .label { font-size: .64em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .label { font-size: max(.64em, 11px); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
   .ico { width: 1em; height: 1em; display: block; flex: none; }
 
   /* The head: the logo, the name and where it's from, and a pill that says whether the server answers. */
   .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
   .title { min-width: 0; flex: 1; line-height: 1.15; }
-  .title b { display: block; font-size: 1.12em; font-weight: 800; }
-  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
-  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+  .title b { display: block; font-size: max(1.12em, 14px); font-weight: 800; }
+  .title span { display: block; font-size: max(.68em, 11px); color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: max(.64em, 11px); font-weight: 700; padding: .3em .75em; border-radius: 2em;
           color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
   .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
   .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
@@ -38,8 +38,8 @@
                  color: var(--primary); background: color-mix(in srgb, var(--primary) 17%, transparent); font-size: 1em; }
   .stat .badge .ico { width: 1.1em; height: 1.1em; }
   .stat .n { min-width: 0; line-height: 1.12; }
-  .stat b { display: block; font-size: 1.25em; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .stat span { display: block; font-size: .66em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat b { display: block; font-size: max(1.25em, 14px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat span { display: block; font-size: max(.66em, 11px); color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stat.hero { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 30%, transparent), color-mix(in srgb, var(--primary) 10%, transparent)); }
   .stat.hero .badge { background: var(--primary); color: var(--on-primary); }
 
@@ -48,8 +48,8 @@
   .chip { display: flex; align-items: center; gap: .4em; flex: none; max-width: 40%; padding: .25em .65em .25em .3em; border-radius: 2em; background: var(--surface-variant); }
   .chip img { width: 1.5em; height: 1.5em; object-fit: contain; flex: none; }
   .chip img.none { display: none; }
-  .chip b { font-size: .7em; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .chip span { font-size: .66em; color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
+  .chip b { font-size: max(.7em, 11px); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chip span { font-size: max(.66em, 11px); color: var(--on-surface-variant); font-variant-numeric: tabular-nums; }
 
   /* medium (2×2): six numbers and the consoles. */
   body.medium .stats { flex: 1; min-height: 0; grid-template-columns: repeat(2, 1fr); grid-auto-rows: 1fr; }
@@ -65,10 +65,10 @@
   .game img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   .game img.none { display: none; }
   .game .art i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: .35em; text-align: center;
-                 font-style: normal; font-size: .62em; font-weight: 700; color: var(--on-surface-variant); }
-  .game b { font-size: .64em; font-weight: 700; }
-  .game span { font-size: .56em; color: var(--on-surface-variant); }
-  .empty { font-size: .75em; color: var(--on-surface-variant); }
+                 font-style: normal; font-size: max(.62em, 11px); font-weight: 700; color: var(--on-surface-variant); }
+  .game b { font-size: max(.64em, 11px); font-weight: 700; }
+  .game span { font-size: max(.56em, 11px); color: var(--on-surface-variant); }
+  .empty { font-size: max(.75em, 12px); color: var(--on-surface-variant); }
 
   /* wide (2×1): the logo, then four numbers in a row. */
   body.wide .logo { width: 3em; height: 3em; }
@@ -81,13 +81,27 @@
   /* small (1×1) */
   body.small .logo { width: 2.5em; height: 2.5em; }
   body.small .big { font-weight: 800; font-size: 1.55em; line-height: 1; font-variant-numeric: tabular-nums; }
-  body.small .line { font-size: .7em; color: var(--on-surface-variant); font-weight: 600; }
+  body.small .line { font-size: max(.7em, 11px); color: var(--on-surface-variant); font-weight: 600; }
 
   /* Not connected yet. */
   .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
   .setup .logo { width: 3em; height: 3em; }
-  .setup b { font-size: 1.15em; }
-  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .setup b { font-size: max(1.15em, 14px); }
+  .setup p { margin: .25em 0 0; font-size: max(.78em, 12px); color: var(--on-surface-variant); }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: four numbers instead of six, no console under a cover, and only the chips that fit (see fit()). */
+  @media (max-height: 230px) {
+    body.medium .stat:nth-child(n+5), body.large .stat:nth-child(n+5) { display: none; }
+    .game span, .game .art i { display: none; }
+  }
+  @media (max-height: 120px) {
+    body.wide .title span { display: none; }
+    body.wide .col { gap: .35em; }
+    body.wide .stat .badge { display: none; }
+    body.wide .stat { padding: .3em .6em; gap: 0; }
+    body.small .logo { width: 2.1em; height: 2.1em; }
+  }
 </style>
 </head>
 <body>
@@ -181,6 +195,15 @@ function render() {
   document.body.insertAdjacentHTML("afterbegin", html);
   document.querySelectorAll("img[data-cover]").forEach((img) => ROMM.cover(img, img.dataset.cover));
   document.querySelectorAll("img[data-icon]").forEach((img) => ROMM.platformIcon(img, img.dataset.icon));
+  fit();
+}
+
+/** Takes away the consoles that run past the edge, rather than showing half of one. */
+function fit() {
+  document.querySelectorAll(".chips").forEach((list) => {
+    const right = list.getBoundingClientRect().right + 1;
+    [...list.children].reverse().forEach((el) => { if (el.getBoundingClientRect().right > right) el.remove(); });
+  });
 }
 
 async function refresh() {

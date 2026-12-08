@@ -19,9 +19,9 @@
 
   .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
   .title { min-width: 0; flex: 1; line-height: 1.15; }
-  .title b { display: block; font-size: 1.12em; font-weight: 800; }
-  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
-  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+  .title b { display: block; font-size: max(1.12em, 14px); font-weight: 800; }
+  .title span { display: block; font-size: max(.68em, 11px); color: var(--on-surface-variant); }
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: max(.64em, 11px); font-weight: 700; padding: .3em .75em; border-radius: 2em;
           color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); }
   .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
   .pill.off { color: var(--error); background: color-mix(in srgb, var(--error) 16%, transparent); }
@@ -40,8 +40,8 @@
                  color: var(--on-surface-variant); background: color-mix(in srgb, var(--on-surface-variant) 14%, transparent); }
   .tile .badge .ico { width: 1.05em; height: 1.05em; }
   .tile .n { min-width: 0; line-height: 1.15; }
-  .tile b { display: block; font-size: .72em; font-weight: 600; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tile span { display: block; font-size: .9em; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile b { display: block; font-size: max(.72em, 11px); font-weight: 600; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tile span { display: block; font-size: max(.9em, 13px); font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tile.on { background: linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, transparent), color-mix(in srgb, var(--c) 8%, transparent)); }
   .tile.on .badge { color: #10131a; background: var(--c); box-shadow: 0 0 .7em color-mix(in srgb, var(--c) 60%, transparent); }
   .tile.warn { --c: var(--gold); }
@@ -56,14 +56,28 @@
                      color: var(--on-surface-variant); background: color-mix(in srgb, var(--on-surface-variant) 14%, transparent); }
   body.small .big.on { color: #10131a; background: var(--c); box-shadow: 0 0 .8em color-mix(in srgb, var(--c) 60%, transparent); }
   body.small .big .ico { width: 1.4em; height: 1.4em; }
-  body.small .v { font-weight: 800; font-size: .95em; max-width: 100%; }
-  body.small .l { font-size: .62em; color: var(--on-surface-variant); max-width: 100%; }
+  body.small .v { font-weight: 800; font-size: max(.95em, 13px); max-width: 100%; }
+  body.small .l { font-size: max(.62em, 11px); color: var(--on-surface-variant); max-width: 100%; }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: only the tiles that wholly fit (see fit()), and three on Wide, without their pictures. */
+  @media (max-height: 230px) {
+    body.medium .tiles, body.large .tiles { grid-template-rows: none; grid-auto-rows: auto; gap: .4em; overflow: hidden; }
+    body.medium .tile, body.large .tile { padding: .35em .6em; }
+  }
+  @media (max-height: 120px) {
+    body.wide .tiles { grid-template-columns: repeat(3, 1fr); gap: .4em; }
+    body.wide .tile:nth-child(n+4), body.wide .tile .badge { display: none; }
+    body.wide .tile { gap: .1em; }
+    body.small { gap: .15em; padding-top: .7em; padding-bottom: .7em; }
+    body.small .big { width: 2.2em; height: 2.2em; }
+  }
 
   .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
   .setup .logo { width: 3em; height: 3em; }
-  .setup b { font-size: 1.15em; }
-  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
-  .empty { font-size: .8em; color: var(--on-surface-variant); }
+  .setup b { font-size: max(1.15em, 14px); }
+  .setup p { margin: .25em 0 0; font-size: max(.78em, 12px); color: var(--on-surface-variant); }
+  .empty { font-size: max(.8em, 12px); color: var(--on-surface-variant); }
 </style>
 </head>
 <body>
@@ -123,6 +137,15 @@ function render() {
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
+  fit();
+}
+
+/** Takes away the tiles that don't wholly fit, rather than showing half of one. */
+function fit() {
+  document.querySelectorAll(".tiles").forEach((list) => {
+    const bottom = list.getBoundingClientRect().bottom + 1;
+    [...list.children].reverse().forEach((t) => { if (t.getBoundingClientRect().bottom > bottom) t.remove(); });
+  });
 }
 
 async function refresh() {

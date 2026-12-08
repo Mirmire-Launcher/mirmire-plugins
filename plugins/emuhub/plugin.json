@@ -2,7 +2,7 @@
   "id": "emuhub",
   "name": "EmuHub catalog",
   "author": "Mirmire · catalog by getemuhub.app",
-  "version": 5,
+  "version": 6,
   "category": "Emulators",
   "description": "The latest emulator releases from EmuHub's catalog on your Home page, with an emulator of the day, and a note when a newer version of an emulator you have is out. Select it for the full list, and to browse the catalog inside Mirmire. Unofficial: the list and the catalog are EmuHub's own. Downloads open in your browser.",
   "entry": "index.html",

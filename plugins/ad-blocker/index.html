@@ -15,15 +15,15 @@
 
   .logo { flex: none; width: 2.1em; height: 2.1em; display: block; object-fit: contain; filter: drop-shadow(0 .1em .25em rgba(0, 0, 0, .35)); }
   .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .label { font-size: .64em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .label { font-size: max(.64em, 11px); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
   .ico { width: 1em; height: 1em; display: block; flex: none; }
 
   .head { display: flex; align-items: center; gap: .65em; flex: none; min-width: 0; }
   .title { min-width: 0; flex: 1; line-height: 1.15; }
-  .title b { display: block; font-size: 1.12em; font-weight: 800; }
-  .title span { display: block; font-size: .68em; color: var(--on-surface-variant); }
+  .title b { display: block; font-size: max(1.12em, 14px); font-weight: 800; }
+  .title span { display: block; font-size: max(.68em, 11px); color: var(--on-surface-variant); }
   /* Blocking, paused (and for how long), or not answering. */
-  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: .64em; font-weight: 700; padding: .3em .75em; border-radius: 2em;
+  .pill { flex: none; display: flex; align-items: center; gap: .4em; font-size: max(.64em, 11px); font-weight: 700; padding: .3em .75em; border-radius: 2em;
           color: var(--success); background: color-mix(in srgb, var(--success) 16%, transparent); font-variant-numeric: tabular-nums; }
   .pill::before { content: ""; width: .55em; height: .55em; border-radius: 50%; background: currentColor; box-shadow: 0 0 .5em currentColor; }
   .pill.paused { color: var(--gold); background: color-mix(in srgb, var(--gold) 16%, transparent); }
@@ -39,15 +39,15 @@
   .stat .badge .ico { width: 1.1em; height: 1.1em; }
   .stat.block .badge { color: var(--error); background: color-mix(in srgb, var(--error) 17%, transparent); }
   .stat .n { min-width: 0; line-height: 1.12; }
-  .stat b { display: block; font-size: 1.25em; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .stat span { display: block; font-size: .66em; color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stat b { display: block; font-size: max(1.25em, 14px); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .stat span { display: block; font-size: max(.66em, 11px); color: var(--on-surface-variant); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .stat.hero { background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 30%, transparent), color-mix(in srgb, var(--primary) 10%, transparent)); }
   .stat.hero .badge { background: var(--primary); color: var(--on-primary); }
 
   /* The last 24 hours: queries, and the blocked part of them in front. */
   .graph { flex: 1; min-height: 2.4em; display: flex; flex-direction: column; gap: .3em; min-width: 0; }
   .graph .top { display: flex; align-items: baseline; gap: .8em; }
-  .graph .key { display: flex; gap: .8em; font-size: .58em; color: var(--on-surface-variant); margin-left: auto; }
+  .graph .key { display: flex; gap: .8em; font-size: max(.58em, 11px); color: var(--on-surface-variant); margin-left: auto; }
   .graph .key i { display: inline-block; width: .7em; height: .7em; border-radius: .2em; margin-right: .3em; vertical-align: -.05em; }
   .chart { flex: 1; min-height: 0; width: 100%; display: block; }
   .chart .q, .key .q { fill: color-mix(in srgb, var(--primary) 55%, transparent); background: color-mix(in srgb, var(--primary) 55%, transparent); }
@@ -55,8 +55,8 @@
   .chart .z { fill: var(--surface-variant); }
 
   /* What it blocked most. */
-  .tops { display: flex; flex-direction: column; gap: .35em; min-width: 0; flex: 1; min-height: 0; }
-  .row { display: flex; align-items: center; gap: .6em; font-size: .74em; min-width: 0; }
+  .tops { display: flex; flex-direction: column; gap: .35em; min-width: 0; flex: 1; min-height: 0; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: .6em; font-size: max(.74em, 12px); min-width: 0; }
   .row .d { flex: 1; min-width: 0; }
   .row .d b { display: block; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .bar { height: .3em; border-radius: .2em; background: var(--surface-variant); margin-top: .2em; overflow: hidden; }
@@ -78,14 +78,26 @@
 
   body.small .logo { width: 2.4em; height: 2.4em; }
   body.small .big { font-weight: 800; font-size: 1.55em; line-height: 1; font-variant-numeric: tabular-nums; }
-  body.small .line { font-size: .7em; color: var(--on-surface-variant); font-weight: 600; }
+  body.small .line { font-size: max(.7em, 11px); color: var(--on-surface-variant); font-weight: 600; }
   body.small .line.paused { color: var(--gold); }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: the four numbers in one row, no address on Wide, and only the domains that fit (see fit()). */
+  @media (max-height: 230px) {
+    body.medium .stats, body.large .stats { grid-template-columns: repeat(4, 1fr); }
+    body.medium .stat .badge { display: none; }
+  }
+  @media (max-height: 120px) {
+    body.wide { gap: .8em; }
+    body.wide .title span, body.wide .stat .badge { display: none; }
+    body.wide .stat { padding: .35em .6em; gap: 0; }
+  }
 
   .setup { flex: 1; display: flex; align-items: center; gap: 1em; min-width: 0; }
   .setup .logos { display: flex; gap: .4em; flex: none; }
   .setup .logo { width: 2.6em; height: 2.6em; }
-  .setup b { font-size: 1.15em; }
-  .setup p { margin: .25em 0 0; font-size: .78em; color: var(--on-surface-variant); }
+  .setup b { font-size: max(1.15em, 14px); }
+  .setup p { margin: .25em 0 0; font-size: max(.78em, 12px); color: var(--on-surface-variant); }
 </style>
 </head>
 <body>
@@ -175,6 +187,15 @@ function render() {
   }
   document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
   document.body.insertAdjacentHTML("afterbegin", html);
+  fit();
+}
+
+/** Takes away the domains that don't wholly fit, rather than showing half of one. */
+function fit() {
+  document.querySelectorAll(".tops").forEach((list) => {
+    const bottom = list.getBoundingClientRect().bottom + 1;
+    [...list.querySelectorAll(".row")].reverse().forEach((row) => { if (row.getBoundingClientRect().bottom > bottom) row.remove(); });
+  });
 }
 
 async function refresh() {

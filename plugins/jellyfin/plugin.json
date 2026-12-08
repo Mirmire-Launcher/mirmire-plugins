@@ -2,7 +2,7 @@
   "id": "jellyfin",
   "name": "Jellyfin",
   "author": "Mirmire · for Jellyfin servers",
-  "version": 2,
+  "version": 3,
   "category": "Home server",
   "description": "Your Jellyfin server on the Home page, with its logo: who's watching what and on which device, how far along, and whether it's playing directly or transcoding; what was added last; and how many movies, shows and episodes it has. Sign in with Quick Connect, a code you approve in Jellyfin. Talks only to your server. Unofficial.",
   "entry": "index.html",
