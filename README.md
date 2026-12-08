@@ -50,6 +50,7 @@ A whole Big Picture of your own, picked in **Settings › Layout › Big Picture
 | <img src="plugins/ledger/icon.png" width="36" height="36" alt=""><br>**[Ledger](#ledger)** | Made of text: consoles and games as large plain rows with dotted leaders to a count or your play time, and one cover with the facts for the game you're on. | Read your library |
 | <img src="plugins/timeline/icon.png" width="36" height="36" alt=""><br>**[Timeline](#timeline)** | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
 | <img src="plugins/shelves/icon.png" width="36" height="36" alt=""><br>**[Shelves](#shelves)** | A room of shelves, one for each console, with the console at its end and your games standing on it in their boxes. Take a box down and open it: disc or cartridge on one side, details, pictures and video on the other, and its manual to read when it has one. | Read your library |
+| <img src="plugins/channel-3/icon.png" width="36" height="36" alt=""><br>**[Channel 3](#channel-3)** | An old television: a pixel menu on a tube with scanlines, each console on its own channel, snow between channels and its own chip sounds. RetroArch games can start with the CRT effect too. | Read your library |
 
 <a id="game-wall"></a>
 
@@ -132,6 +133,25 @@ A room of shelves, drawn in 3D. Each console has a wooden shelf of its own, with
 **Y** on the shelves (or the **Shelves** button) opens their menu: the order (the year each console came out, oldest or newest first, A to Z, or an order of your own, moving each shelf up and down) and the wood (maple, oak, makore or walnut; oak to begin with). **B** moves to the buttons along the bottom (Shelves, Search, Menu). The wall, the words and the buttons take your theme's colors.
 
 The consoles are the 3D models of [Mirmire Cartouche](https://github.com/Mirmire-Launcher/mirmire-cartouche), and the room is drawn with three.js. Each console floats and turns slowly on a round base; one Cartouche has no model of is drawn in its colours with its name on the lid. The game's video needs Mirmire with plugin API 8; on an older Mirmire the box shows the pictures only. The manual needs plugin API 9, and is left out on an older Mirmire. Credits for every model are in [plugins/shelves/CREDITS.md](plugins/shelves/CREDITS.md).
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="channel-3"></a>
+### <img src="plugins/channel-3/icon.png" width="32" height="32" alt=""> Channel 3
+
+`Big Picture` · Can: Read your library · [Files](plugins/channel-3)
+
+Big Picture as an old television. The menu is drawn at 240 lines in a five-by-seven dot typeface and shown large, under scanlines, the darkened corners of curved glass and a faint flicker, in your theme's colors. The set comes on with a line that opens into the picture, and goes dark as a game starts.
+
+| **A channel for each console** | **Channel 00: setup** |
+|---|---|
+| ![Channel 3: a television with a pixel menu on its tube, the Mega Drive's games in a list with the selected game's cover and facts beside it, and the set's channel display, buttons and Mirmire badge to the right](screenshots/channel-3-games.jpg) | ![Channel 00, setup: CRT effect in games, scanlines, curved glass and moving background, with what the selected one does written beside the list](screenshots/channel-3-setup.jpg) |
+
+Every list is a channel: **01** all games, **02** favorites, **03** played lately, then one for each console. **Left** and **right** (or **L1** and **R1**) change channel through a burst of snow, with the number in the corner as a set writes it. **Up** and **down** move through the list, **L2** and **R2** a page at a time; **A** plays, **X** marks a favorite, **Y** opens the game's page, **Select** searches, and **B** goes to the top of the list and then back to all games. By touch: tap a game to choose it and again to play, drag the list, tap the top of the picture to change channel, or use the buttons on the set.
+
+**Channel 00** is setup. **CRT effect in games** (on to begin with) starts games that run in RetroArch with CRT scanlines while Channel 3 is your Big Picture, so the game looks like the menu; it takes the place of the game's own screen effect and of upscaling for that launch, and your RetroArch settings stay as they are. Handheld consoles keep their own look, and emulators other than RetroArch aren't changed. The other switches are the menu's own: how strong its scanlines are, curved glass or a flat screen, and whether the background drifts.
+
+The sounds are its own, made of square waves and noise as a console's sound chip made them ([tools/channel3_assets.py](tools/channel3_assets.py) writes them and the icon); the music stays your theme's. The CRT effect in games needs Mirmire with plugin API 10; on an older Mirmire that line says so and everything else works.
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 

@@ -1,0 +1,517 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* An old television. The picture inside the tube is drawn small (240 lines) and shown large, so every dot is a
+     square you can see; over it lie the scanlines, the darkened corners of curved glass and the room's reflection. */
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none; }
+  body { position: relative; font-family: system-ui, sans-serif; background: #0b0a0c; }
+  button { font: inherit; color: inherit; }
+
+  /* The set: dark plastic, lit a little from above. */
+  #set { position: absolute; display: flex; align-items: stretch; border-radius: 2.6vh; padding: 1.6vh;
+         background: linear-gradient(#2c2a2e, #19181b 55%, #111013); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2vh 5vh rgba(0, 0, 0, .7); }
+  /* The recess the tube sits in, and the tube: glass that is never quite black. */
+  #well { position: relative; flex: none; border-radius: 3.4vh; padding: 1.3vh; background: #050506;
+          box-shadow: inset 0 .5vh 1.4vh rgba(0, 0, 0, .9), 0 1px 0 rgba(255, 255, 255, .08); }
+  #tube { position: relative; width: 100%; height: 100%; overflow: hidden; border-radius: 2.6vh; background: #0a0c10; }
+  body.curve #tube { border-radius: 9% / 11%; }
+  #pic { position: absolute; inset: 0; transform-origin: 50% 50%; filter: saturate(1.15) contrast(1.05) blur(.35px); }
+  #pic canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }
+  #noise { opacity: 0; }
+  /* The set coming on: a bright line that opens into the picture. And going off, the way a tube collapses. */
+  @keyframes on { 0% { transform: scale(1, .004); filter: brightness(6); } 35% { transform: scale(1, .004); filter: brightness(6); }
+                  70% { transform: scale(1, 1.02); filter: brightness(1.8); } 100% { transform: none; } }
+  @keyframes off { 0% { transform: none; } 55% { transform: scale(1, .004); filter: brightness(5); } 100% { transform: scale(0, .004); filter: brightness(8); } }
+  #pic.on { animation: on .55s ease-out both; }
+  #pic.off { animation: off .26s ease-in both; }
+  /* Scanlines, three screen pixels to a line, and the faint colour stripes of the mask. */
+  #scan { position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: .55;
+          background: repeating-linear-gradient(rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 1.6px, rgba(0, 0, 0, .55) 3px),
+                      repeating-linear-gradient(90deg, rgba(255, 0, 0, .09) 0 1px, rgba(0, 255, 0, .06) 1px 2px, rgba(0, 0, 255, .09) 2px 3px); }
+  body.scan1 #scan { opacity: .3; } body.scan0 #scan { display: none; }
+  /* A tube flickers, barely. */
+  @keyframes flicker { 0%, 100% { opacity: 0; } 50% { opacity: .035; } }
+  #hum { position: absolute; inset: 0; pointer-events: none; background: #fff; opacity: 0; animation: flicker .11s steps(2) infinite; }
+  /* Curved glass: darker toward the corners, and the room caught in it. */
+  #glass { position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+           background: linear-gradient(168deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, 0) 24%),
+                       radial-gradient(ellipse at 50% 50%, transparent 62%, rgba(0, 0, 0, .34) 100%);
+           box-shadow: inset 0 0 3.5vh rgba(0, 0, 0, .75); }
+  body:not(.curve) #glass { background: linear-gradient(168deg, rgba(255, 255, 255, .06), rgba(255, 255, 255, 0) 20%); box-shadow: inset 0 0 1.5vh rgba(0, 0, 0, .6); }
+  @media (prefers-reduced-motion: reduce) { #hum { animation: none; } #pic.on, #pic.off { animation-duration: .01s; } }
+
+  /* Beside the tube: the channel, its buttons, a speaker. For fingers, and for the look of it. */
+  #panel { flex: 1; min-width: 0; display: none; flex-direction: column; align-items: center; gap: 1.8vh; padding: 1vh 0 1vh 1.6vh; color: #b9b5bd; }
+  #set.wide #panel { display: flex; }
+  #brand { flex: none; width: 62%; box-sizing: border-box; padding: 1.1vh 1.4vh .9vh; border-radius: 1.2vh; color: #e8e5ec; text-align: center;
+           background: linear-gradient(#17161a, #070708); border: .25vh solid #8d8a93; border-top-color: #d9d6de; border-bottom-color: #55535a;
+           box-shadow: 0 .3vh .6vh rgba(0, 0, 0, .6), inset 0 0 0 1px #000; }
+  #brand svg { display: block; width: 100%; height: auto; max-height: 13vh; filter: drop-shadow(0 .15vh 0 rgba(0, 0, 0, .8)); }
+  #brand i { display: block; height: .9vh; margin-top: .9vh; border-radius: .2vh;
+             background: linear-gradient(90deg, #FFD584 0 25%, #FFB84D 25% 50%, #FF795D 50% 75%, #F25967 75%); }
+  #dial { width: 78%; padding: 1.3vh 0; border-radius: 1vh; text-align: center; background: #070808; box-shadow: inset 0 .3vh .8vh #000, 0 1px 0 rgba(255, 255, 255, .08); }
+  #dial small { display: block; font-size: 1.5vh; font-weight: 700; letter-spacing: .25em; text-indent: .25em; color: #6a676e; }
+  #dial b { display: block; font: 800 6.2vh/1 ui-monospace, monospace; letter-spacing: .08em; color: var(--primary, #7CFFB0);
+            text-shadow: 0 0 1.2vh color-mix(in srgb, var(--primary, #7CFFB0) 70%, transparent); }
+  .keys { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4vh; width: 78%; }
+  .keys button { border: 0; border-radius: 1vh; padding: 1.5vh 0; font-size: 1.9vh; font-weight: 800; letter-spacing: .08em; cursor: pointer; color: #cfcbd3;
+                 background: linear-gradient(#3a383d, #232226); box-shadow: 0 .35vh 0 #0c0c0d, inset 0 1px 0 rgba(255, 255, 255, .14); }
+  .keys button:active { transform: translateY(.3vh); box-shadow: 0 .05vh 0 #0c0c0d; }
+  .keys .two { grid-column: span 2; }
+  #grille { flex: 1; min-height: 0; width: 78%; border-radius: 1vh; background: repeating-linear-gradient(#0b0b0c 0 .5vh, #2a282c .5vh 1vh); box-shadow: inset 0 0 1vh #000; }
+  #lamp { display: flex; align-items: center; gap: 1vh; font-size: 1.5vh; font-weight: 700; letter-spacing: .2em; color: #6a676e; }
+  #lamp i { width: 1.3vh; height: 1.3vh; border-radius: 50%; background: var(--primary, #7CFFB0); box-shadow: 0 0 1.2vh var(--primary, #7CFFB0); }
+</style>
+</head>
+<body class="curve">
+<div id="set">
+  <div id="well"><div id="tube">
+    <div id="pic"><canvas id="bg"></canvas><canvas id="ui"></canvas><canvas id="noise"></canvas></div>
+    <div id="scan"></div><div id="hum"></div><div id="glass"></div>
+  </div></div>
+  <div id="panel">
+    <!-- The maker's badge, as sets wore them: Mirmire's sun and name on black enamel in a bright rim, over its four colours in stripes. -->
+    <div id="brand"><svg viewBox="104 30 112 112" aria-label="Mirmire"><g transform="translate(128 32)"><path fill="#FFD584" d="M30,4 H34 V10 H30 Z M10,14 L13,11 L18,16 L15,19 Z M46,16 L51,11 L54,14 L49,19 Z"/><path fill="#FFB84D" d="M12,35 A20,20 0 0,1 52,35 H45 L39,28 L31,36 L24,29 L18,35 Z"/><path fill="#FF795D" d="M10,40 H54 V44 H10 Z"/><path fill="#F25967" d="M21,49 H43 V53 H21 Z"/></g><path fill="currentColor" d="M109.74 137.0V117.68H114.55599999999998L119.98799999999999 129.272L125.41999999999999 117.68H130.236V137.0H126.204V124.792L121.66799999999999 134.48H118.30799999999999L113.77199999999999 124.792V137.0ZM134.46399999999997 119.78V116.0H138.49599999999998V119.78ZM134.54799999999997 137.0V122.216H138.41199999999998V137.0ZM142.33199999999997 137.0V124.12Q143.36799999999997 122.216 146.30799999999996 122.216H149.33199999999997L151.01199999999997 123.476V125.576H147.34399999999997Q146.50399999999996 125.576 146.19599999999997 125.996V137.0ZM153.75599999999997 137.0V122.216H170.61199999999997Q175.14799999999997 122.216 175.14799999999997 126.752V137.0H171.284V126.472Q171.284 125.576 170.38799999999998 125.576H166.384V137.0H162.51999999999998V125.576H157.61999999999998V137.0ZM178.98399999999998 119.78V116.0H183.016V119.78ZM179.06799999999998 137.0V122.216H182.932V137.0ZM186.85199999999998 137.0V124.12Q187.88799999999998 122.216 190.82799999999997 122.216H193.85199999999998L195.53199999999998 123.476V125.576H191.86399999999998Q191.02399999999997 125.576 190.71599999999998 125.996V137.0ZM198.052 132.464V126.752Q198.052 122.216 202.588 122.216H206.22799999999998Q210.76399999999998 122.216 210.76399999999998 126.752V131.036H201.916V132.744Q201.916 133.64 202.81199999999998 133.64H210.20399999999998V135.74L208.524 137.0H202.588Q198.052 137.0 198.052 132.464ZM201.916 128.068H206.89999999999998V126.472Q206.89999999999998 125.576 206.004 125.576H202.81199999999998Q201.916 125.576 201.916 126.472Z"/></svg><i></i></div>
+    <div id="dial"><small>CHANNEL</small><b id="dialNo">03</b></div>
+    <div class="keys"><button id="kUp">CH +</button><button id="kDown">CH −</button><button id="kFind">FIND</button><button id="kMenu">MENU</button></div>
+    <div id="grille"></div>
+    <div id="lamp"><i></i>POWER</div>
+  </div>
+</div>
+<script>
+(function () {
+  var m = window.mirmire;
+  var $ = function (id) { return document.getElementById(id); };
+  var root = document.documentElement;
+
+  // ---------------------------------------------------------------- The type: five dots by seven, capitals only
+  // Each letter is seven rows, top to bottom, two hex digits a row; the five low bits are its dots, left to right.
+  var FONT = {
+    " ": "00000000000000", "A": "0E11111F111111", "B": "1E11111E11111E", "C": "0E11101010110E", "D": "1E11111111111E", "E": "1F10101E10101F",
+    "F": "1F10101E101010", "G": "0E11101711110F", "H": "1111111F111111", "I": "0E04040404040E", "J": "0702020202120C", "K": "11121418141211",
+    "L": "1010101010101F", "M": "111B1515111111", "N": "11191513111111", "O": "0E11111111110E", "P": "1E11111E101010", "Q": "0E11111115120D",
+    "R": "1E11111E141211", "S": "0F10100E01011E", "T": "1F040404040404", "U": "1111111111110E", "V": "11111111110A04", "W": "1111111515 1B11".replace(" ", ""),
+    "X": "11110A040A1111", "Y": "11110A04040404", "Z": "1F01020408101F",
+    "0": "0E11131519110E", "1": "040C040404040E", "2": "0E11010204081F", "3": "0E11010601110E", "4": "02060A121F0202", "5": "1F101E0101110E",
+    "6": "0608101E11110E", "7": "1F010204080808", "8": "0E11110E11110E", "9": "0E11110F01020C",
+    ".": "00000000000C0C", ",": "000000000C0408", "!": "04040404040004", "?": "0E110102040004", "'": "04040800000000", "\"": "0A0A0000000000",
+    "-": "0000001F000000", "+": "0004041F040400", ":": "000C0C000C0C00", ";": "000C0C000C0408", "/": "01010204081010", "(": "02040808080402",
+    ")": "08040202020408", "&": "0C12140815120D", "*": "0004150E150400", "#": "0A0A1F0A1F0A0A", "%": "18190204081303", "=": "00001F001F0000",
+    "_": "0000000000001F", "<": "02040810080402", ">": "08040201020408", "[": "0E08080808080E", "]": "0E02020202020E", "$": "040F140E051E04",
+    "@": "0E11171517100E",
+    // Pictures: a heart, a star, the cursor and its mirror, up and down, "still to download", a tick, a dot.
+    "♥": "000A1F1F0E0400", "★": "04041F0E0E0A11", "▶": "080C0E0F0E0C08", "◀": "02060E1E0E0602", "▲": "0004040E0E1F00",
+    "▼": "001F0E0E040400", "↓": "04040415 0E0400".replace(" ", ""), "✓": "00010214080000", "•": "00000004000000"
+  };
+  var ORDER = Object.keys(FONT), AT = {};
+  ORDER.forEach(function (c, i) { AT[c] = i; });
+  var SWAP = { "’": "'", "‘": "'", "“": "\"", "”": "\"", "–": "-", "—": "-", "·": "•", "…": "...", "×": "X", "~": "-", "|": "/", "{": "(", "}": ")", "\\": "/", "`": "'", "^": "'" };
+  /** Text as the tube can show it: capitals, accents dropped, curly marks straightened. */
+  function plain(s) {
+    s = String(s == null ? "" : s);
+    if (s.normalize) s = s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    return s.replace(/[‘’“”–—·…×~|{}\\`^]/g, function (c) { return SWAP[c]; }).toUpperCase();
+  }
+  /** A character with no drawing here (Japanese, say) is written by the device, two cells wide when it's a wide one. */
+  function cellsOf(c) { return AT[c] != null ? 1 : (c.charCodeAt(0) > 0x2E7F ? 2 : 1); }
+  function width(s) { var n = 0; for (var i = 0; i < s.length; i++) n += cellsOf(s[i]); return n; }
+  function cut(s, cols) {
+    if (width(s) <= cols) return s;
+    var out = "", n = 0;
+    for (var i = 0; i < s.length && n + cellsOf(s[i]) <= cols - 1; i++) { out += s[i]; n += cellsOf(s[i]); }
+    return out.replace(/\s+$/, "") + ".";
+  }
+  // One strip of every letter per colour, drawn once and stamped from then on.
+  var strips = {};
+  function strip(color) {
+    if (strips[color]) return strips[color];
+    var c = document.createElement("canvas"), x = c.getContext("2d");
+    c.width = ORDER.length * 6; c.height = 8;
+    x.fillStyle = color;
+    ORDER.forEach(function (ch, i) {
+      var rows = FONT[ch];
+      for (var r = 0; r < 7; r++) { var bits = parseInt(rows.substr(r * 2, 2), 16); for (var b = 0; b < 5; b++) if (bits & (16 >> b)) x.fillRect(i * 6 + b, r, 1, 1); }
+    });
+    return strips[color] = c;
+  }
+  /** Writes [s] at [x], [y] in [color], each dot [k] dots across. Returns where it ended. */
+  function text(g, s, x, y, color, k) {
+    k = k || 1;
+    var src = strip(color);
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i], at = AT[c];
+      if (at != null) { if (c !== " ") g.drawImage(src, at * 6, 0, 5, 7, x, y, 5 * k, 7 * k); x += 6 * k; }
+      else { g.fillStyle = color; g.font = (8 * k) + "px sans-serif"; g.textBaseline = "top"; g.fillText(c, x, y - k); x += 6 * k * cellsOf(c); }
+    }
+    return x;
+  }
+
+  // ---------------------------------------------------------------- Colours: the player's theme, on a tube
+  var C = {};
+  function colors() {
+    var t = (m.theme && m.theme.colors) || {};
+    function pick(name, fallback) { return t[name] || fallback; }
+    C = { back: pick("background", "#10194a"), win: pick("surface", "#1a2a78"), edge: pick("onSurface", "#f2f2f8"), ink: pick("onSurface", "#f2f2f8"),
+          dim: pick("onSurfaceVariant", "#9aa3d0"), hi: pick("primary", "#ffd34a"), hiInk: pick("onPrimary", "#1b1400"), line: pick("outline", "#5a66a8"),
+          heart: "#FF6B8A", gold: "#FFC23D", ok: "#4FD18B", dark: "#05060a" };
+    strips = {};
+    pattern = null;
+  }
+  function mix(a, b, t) {
+    function rgb(h) { h = h.replace("#", ""); return [parseInt(h.substr(0, 2), 16), parseInt(h.substr(2, 2), 16), parseInt(h.substr(4, 2), 16)]; }
+    var x = rgb(a), y = rgb(b);
+    return "#" + x.map(function (v, i) { return ("0" + Math.round(v + (y[i] - v) * t).toString(16)).slice(-2); }).join("");
+  }
+
+  // ---------------------------------------------------------------- State
+  var LH = 240, LW = 320;                     // the picture, in its own dots
+  var games = [], channels = [], ch = 1, list = [], sel = 0, top = 0, blink = true;
+  var opts = { crt: true, scan: 2, curve: true, moving: true };
+  try { var saved = JSON.parse(m.storage.get("opts")); if (saved) Object.keys(opts).forEach(function (k) { if (k in saved) opts[k] = saved[k]; }); } catch (e) {}
+  var canEffect = !!(m.bigPicture && m.bigPicture.screenEffect);
+  var SETUP = [
+    { id: "crt", name: "CRT EFFECT IN GAMES", help: "GAMES THAT RUN IN RETROARCH START WITH SCANLINES WHILE THIS BIG PICTURE IS IN USE. HANDHELD CONSOLES KEEP THEIR OWN LOOK, AND YOUR RETROARCH SETTINGS STAY AS THEY ARE." },
+    { id: "scan", name: "SCANLINES", help: "HOW STRONG THE LINES ACROSS THIS MENU ARE." },
+    { id: "curve", name: "CURVED GLASS", help: "ROUNDED CORNERS AND A DARKER EDGE, AS ON A TUBE. OFF GIVES A FLAT SCREEN WITH MORE ROOM." },
+    { id: "moving", name: "MOVING BACKGROUND", help: "THE PATTERN BEHIND THE MENU DRIFTS SLOWLY." },
+    { id: "find", name: "FIND A GAME", help: "OPENS MIRMIRE'S SEARCH." },
+    { id: "menu", name: "MIRMIRE MENU", help: "VOLUME, SOUNDS, CONTROLLERS AND SWITCHING PLAYER. START OPENS IT TOO." },
+    { id: "settings", name: "ALL SETTINGS", help: "OPENS MIRMIRE'S SETTINGS." },
+    { id: "exit", name: "LEAVE BIG PICTURE", help: "BACK TO MIRMIRE'S HOME SCREEN." }
+  ];
+  function valueOf(o) {
+    if (o.id === "crt") return canEffect ? (opts.crt ? "ON" : "OFF") : "NEEDS A NEWER MIRMIRE";
+    if (o.id === "scan") return ["OFF", "SOFT", "STRONG"][opts.scan];
+    if (o.id === "curve") return opts.curve ? "ON" : "OFF";
+    if (o.id === "moving") return opts.moving ? "ON" : "OFF";
+    return "";
+  }
+  function apply() {
+    document.body.className = (opts.curve ? "curve " : "") + "scan" + opts.scan;
+    if (canEffect) m.bigPicture.screenEffect(opts.crt ? "crt" : null);
+    m.storage.set("opts", JSON.stringify(opts));
+  }
+  function press(o) {
+    if (o.id === "crt") { if (canEffect) opts.crt = !opts.crt; }
+    else if (o.id === "scan") opts.scan = (opts.scan + 2) % 3;
+    else if (o.id === "curve") opts.curve = !opts.curve;
+    else if (o.id === "moving") opts.moving = !opts.moving;
+    else if (o.id === "find") return m.bigPicture.search();
+    else if (o.id === "menu") return m.bigPicture.menu();
+    else if (o.id === "settings") return m.bigPicture.settings();
+    else if (o.id === "exit") return m.bigPicture.exit();
+    apply(); layout();
+  }
+
+  function load(keep) {
+    games = m.games.all().sort(function (a, b) { return a.title.localeCompare(b.title); });
+    games.forEach(function (g) { g.t = plain(g.title); });
+    var open = channels[ch] && channels[ch].id;
+    channels = [{ id: "setup", name: "SETUP" }, { id: "all", name: "ALL GAMES" }, { id: "favorites", name: "FAVORITES" }, { id: "recent", name: "PLAYED LATELY" }]
+      .concat(m.systems.all().map(function (s) { return { id: "console:" + s.id, name: plain(s.name), system: s.id }; }));
+    var at = channels.findIndex(function (c) { return c.id === open; });
+    ch = at < 0 ? 1 : at;
+    tune(keep, true);
+  }
+  function gamesOf(c) {
+    if (c.id === "setup") return [];
+    if (c.id === "recent") return games.filter(function (g) { return g.lastPlayed; }).sort(function (a, b) { return b.lastPlayed - a.lastPlayed; });
+    if (c.id === "favorites") return games.filter(function (g) { return g.favorite; });
+    if (c.system) return games.filter(function (g) { return g.system === c.system; });
+    return games;
+  }
+  function count() { return channels[ch].id === "setup" ? SETUP.length : list.length; }
+  function game() { return channels[ch].id === "setup" ? null : list[sel]; }
+
+  /** Shows the channel [ch], on the game [keep] if it's there. Changing channel is a burst of snow. */
+  function tune(keep, quiet) {
+    list = gamesOf(channels[ch]);
+    sel = Math.max(0, list.findIndex(function (g) { return g.id === keep; }));
+    top = 0;
+    $("dialNo").textContent = ("0" + ch).slice(-2);
+    if (!quiet) snow();
+    osd = Date.now() + 1600;
+    moved();
+  }
+  function toChannel(n) { ch = (n + channels.length) % channels.length; tune(); }
+
+  var later = {};
+  function soon(key, ms, fn) { clearTimeout(later[key]); later[key] = setTimeout(fn, ms); }
+  function moved() {
+    var n = count();
+    sel = Math.max(0, Math.min(n - 1, sel));
+    if (sel < top) top = sel;
+    if (sel > top + L.rows - 1) top = sel - L.rows + 1;
+    top = Math.max(0, Math.min(Math.max(0, n - L.rows), top));
+    blink = true;
+    draw();
+    var g = game();
+    // A handheld's second screen shows the game you're on; and coming back from a game's page, you're where you were.
+    soon("place", 200, function () {
+      m.bigPicture.select(g ? g.id : null);
+      m.storage.set("place", JSON.stringify({ ch: channels[ch].id, game: g ? g.id : 0 }));
+    });
+    if (g && !covers[g.id]) soon("cover", 140, function () { cover(g); });
+  }
+
+  // Covers, a few kept: each is drawn small, so it comes out in the tube's own dots.
+  var covers = {}, coverIds = [];
+  function cover(g) {
+    var img = new Image();
+    covers[g.id] = { img: null };
+    coverIds.push(g.id);
+    if (coverIds.length > 40) delete covers[coverIds.shift()];
+    img.onload = function () { if (covers[g.id]) covers[g.id].img = img; if (game() === g) draw(); };
+    img.src = m.games.art(g.id, "box", 200);
+  }
+
+  // ---------------------------------------------------------------- Drawing
+  var ui = $("ui").getContext("2d"), bg = $("bg").getContext("2d"), nz = $("noise").getContext("2d");
+  var L = { rows: 10 }, osd = 0, pattern = null, drift = 0;
+
+  /** A window: a dark outline, a bright frame with its corners cut, and the panel inside. */
+  function win(g, x, y, w, h) {
+    g.fillStyle = C.dark; g.fillRect(x + 1, y, w - 2, h); g.fillRect(x, y + 1, w, h - 2);
+    g.fillStyle = C.edge; g.fillRect(x + 2, y + 1, w - 4, h - 2); g.fillRect(x + 1, y + 2, w - 2, h - 4);
+    g.fillStyle = C.win; g.fillRect(x + 3, y + 2, w - 6, h - 4); g.fillRect(x + 2, y + 3, w - 4, h - 6);
+    g.fillStyle = mix(C.win, "#000000", .35); g.fillRect(x + 3, y + h - 4, w - 6, 1);      // a shadow along its foot
+  }
+  function played(minutes) { var h = Math.floor(minutes / 60), min = minutes % 60; return (h ? h + " H " : "") + (min || !h ? min + " MIN" : ""); }
+  function wrap(s, cols) {
+    var lines = [], line = "";
+    s.split(" ").forEach(function (w) { if (line && width(line + " " + w) > cols) { lines.push(line); line = w; } else line = line ? line + " " + w : w; });
+    if (line) lines.push(line);
+    return lines;
+  }
+
+  function layout() {
+    // The set fills the screen inside the edges Mirmire says to keep clear. A wide screen has room for the tube's
+    // own shape (four by three) and the buttons beside it; a narrower one is all tube.
+    var a = m.safeArea || {}, sw = root.clientWidth, sh = root.clientHeight;
+    var x = (a.left || 0), y = (a.top || 0), w = sw - x - (a.right || 0), h = sh - y - (a.bottom || 0);
+    var set = $("set"), well = $("well"), vh = sh / 100, pad = 1.6 * vh;
+    var wide = w / h >= 1.6;
+    var th = h - pad * 2, tw = wide ? Math.min(w - pad * 2 - h * .26, th * (opts.curve ? 4 / 3 : 1.45)) : w - pad * 2;
+    var total = wide ? Math.min(w, tw + pad * 2 + Math.max(h * .26, Math.min(h * .4, w - tw - pad * 2))) : w;
+    set.className = wide ? "wide" : "";
+    set.style.cssText = "left:" + (x + (w - total) / 2) + "px;top:" + y + "px;width:" + total + "px;height:" + h + "px;box-sizing:border-box";
+    well.style.width = tw + "px"; well.style.boxSizing = "border-box";
+    var tube = $("tube");
+    LW = Math.max(300, Math.min(480, Math.round(LH * tube.clientWidth / Math.max(1, tube.clientHeight))));
+    ["ui", "bg"].forEach(function (id) { $(id).width = LW; $(id).height = LH; });
+    $("noise").width = Math.round(LW / 3); $("noise").height = LH / 3;
+    ui.imageSmoothingEnabled = false;
+    // Where things are, in the picture's dots. Curved glass hides its corners, so everything keeps clear of them.
+    var mx = opts.curve ? 14 : 8, my = opts.curve ? 11 : 6;
+    L.x = mx; L.y = my; L.w = LW - mx * 2; L.h = LH - my * 2;
+    L.side = Math.min(136, Math.round(L.w * .39));
+    L.listX = L.x; L.listY = L.y + 22; L.listW = L.w - L.side - 4; L.listH = L.h - 22 - 22;
+    L.rows = Math.floor((L.listH - 10) / 9);
+    L.cols = Math.floor((L.listW - 22) / 6);
+    L.sideX = L.x + L.listW + 4;
+    L.footY = L.y + L.h - 19;
+    backdrop(); moved();
+  }
+
+  /** Behind the menu: stripes on the slant in two close shades, drifting. */
+  function backdrop() {
+    if (!pattern) {
+      var p = document.createElement("canvas"), x = p.getContext("2d");
+      p.width = p.height = 16;
+      x.fillStyle = mix(C.back, "#000000", .25); x.fillRect(0, 0, 16, 16);
+      x.fillStyle = mix(C.back, C.hi, .16);
+      for (var i = 0; i < 16; i++) for (var j = 0; j < 16; j++) if (((i + j) & 15) < 6) x.fillRect(i, j, 1, 1);
+      x.fillStyle = mix(C.back, C.hi, .3);
+      for (i = 0; i < 16; i++) x.fillRect(i, (22 - i) & 15, 1, 1);
+      pattern = p;
+    }
+    var o = drift & 15;
+    for (var yy = -16; yy < LH; yy += 16) for (var xx = -16; xx < LW; xx += 16) bg.drawImage(pattern, xx + o, yy + o);
+  }
+
+  function draw() {
+    if (L.x == null || !channels[ch] || !channels[ch].id) return;      // not laid out yet
+    var g = ui, c = channels[ch], setup = c.id === "setup", n = count();
+    g.clearRect(0, 0, LW, LH);
+
+    // Along the top: the channel and its name, the time.
+    var no = "CH " + ("0" + ch).slice(-2);
+    var x = text(g, "◀", L.x + 2, L.y + 5, C.dim);
+    x = text(g, no, x + 3, L.y + 2, C.hi, 2);
+    x = text(g, "▶", x + 1, L.y + 5, C.dim) + 6;
+    var now = new Date(), clock = plain(now.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }));
+    var room = Math.floor((L.x + L.w - 2 - width(clock) * 6 - 8 - x) / 6);
+    if (width(c.name) * 2 <= room) text(g, c.name, x, L.y + 2, C.ink, 2); else text(g, cut(c.name, room), x, L.y + 5, C.ink);
+    text(g, clock, L.x + L.w - 2 - width(clock) * 6, L.y + 5, C.dim);
+
+    // The list.
+    win(g, L.listX, L.listY, L.listW, L.listH);
+    if (!n) {
+      var none = games.length ? (c.id === "favorites" ? "NO FAVORITES YET. PRESS X ON A GAME TO ADD IT." : "NOTHING ON THIS CHANNEL YET.") : "NO GAMES YET. PRESS START, THEN ALL SETTINGS, TO ADD A LIBRARY.";
+      wrap(none, L.cols).forEach(function (line, i) { text(g, line, L.listX + 12, L.listY + 12 + i * 10, C.dim); });
+    }
+    for (var r = 0; r < L.rows && top + r < n; r++) {
+      var i = top + r, y = L.listY + 6 + r * 9, on = i === sel, ink = on ? C.hiInk : C.ink;
+      if (on) { g.fillStyle = C.hi; g.fillRect(L.listX + 11, y - 1, L.listW - 17, 9); if (blink) text(g, "▶", L.listX + 5, y, C.hi); }
+      if (setup) {
+        var o = SETUP[i], v = valueOf(o);
+        text(g, cut(o.name, L.cols - width(v) - 1), L.listX + 13, y, ink);
+        text(g, v, L.listX + L.listW - 8 - width(v) * 6, y, on ? C.hiInk : C.hi);
+      } else {
+        var it = list[i], marks = (it.favorite ? 1 : 0) + (it.onDevice ? 0 : 1), tx = L.listX + L.listW - 8;
+        if (!it.onDevice) { tx -= 6; text(g, "↓", tx, y, on ? C.hiInk : C.dim); }
+        if (it.favorite) { tx -= 6; text(g, "♥", tx, y, on ? C.hiInk : C.heart); }
+        text(g, cut(it.t, L.cols - marks - (marks ? 1 : 0)), L.listX + 13, y, it.onDevice || on ? ink : C.dim);
+      }
+    }
+    // More above or below.
+    if (top > 0) text(g, "▲", L.listX + L.listW - 9, L.listY - 3, C.hi);
+    if (top + L.rows < n) text(g, "▼", L.listX + L.listW - 9, L.listY + L.listH - 5, C.hi);
+
+    // Beside it: the game's cover and what there is to say about it; or what a setting does.
+    win(g, L.sideX, L.listY, L.side, L.listH);
+    var sx = L.sideX + 6, sw = L.side - 12, sy = L.listY + 6, cols = Math.floor(sw / 6);
+    if (setup) wrap(SETUP[sel].help, cols).forEach(function (line, i) { text(g, line, sx, sy + i * 9, C.ink); });
+    else if (list[sel]) {
+      var it2 = list[sel], box = Math.min(sw, L.listH - 12 - 52), cv = covers[it2.id];
+      g.fillStyle = mix(C.win, "#000000", .4); g.fillRect(sx, sy, sw, box);
+      if (cv && cv.img) {
+        var iw = cv.img.naturalWidth, ih = cv.img.naturalHeight, k = Math.min(sw / iw, box / ih), dw = Math.round(iw * k), dh = Math.round(ih * k);
+        g.imageSmoothingEnabled = true; g.drawImage(cv.img, sx + Math.round((sw - dw) / 2), sy + Math.round((box - dh) / 2), dw, dh); g.imageSmoothingEnabled = false;
+      } else wrap(it2.t, cols - 2).slice(0, 4).forEach(function (line, i) { text(g, line, sx + 6, sy + 8 + i * 9, C.dim); });
+      var fy = sy + box + 5, facts = [];
+      if (c.id.indexOf("console:") !== 0) facts.push([cut(plain(it2.systemName), cols), C.hi]);
+      facts.push([cut([it2.year || "", plain((it2.genre || "").split(/[,/]/)[0].trim())].filter(Boolean).join(" • "), cols), C.ink]);
+      if (it2.playTimeMinutes) facts.push([cut("PLAYED " + played(it2.playTimeMinutes), cols), C.ink]);
+      facts.push([it2.onDevice ? "✓ ON DEVICE" : "↓ TO DOWNLOAD", it2.onDevice ? C.ok : C.dim]);
+      facts.filter(function (f) { return f[0]; }).slice(0, 4).forEach(function (f, i) { text(g, cut(f[0], cols), sx, fy + i * 9, f[1]); });
+      // Its score, in stars, under the rest.
+      if (it2.rating) for (var st = 0, n5 = Math.round(it2.rating), ry = fy + Math.min(4, facts.filter(function (f) { return f[0]; }).length) * 9; st < 5; st++)
+        text(g, "★", sx + st * 7, ry, st < n5 ? C.gold : mix(C.win, "#ffffff", .22));
+    }
+
+    // Along the bottom: what the buttons do, and how far down the list you are.
+    win(g, L.x, L.footY, L.w, 19);
+    var hints = setup ? [["A", "CHOOSE"], ["L1 R1", "CHANNEL"], ["B", "BACK"]]
+      : [["A", "PLAY"], ["X", "FAVORITE"], ["Y", "DETAILS"], ["L1 R1", "CHANNEL"], ["SELECT", "FIND"]];
+    var where = n ? (sel + 1) + "/" + n : "", hx = L.x + 8, end = L.x + L.w - 8 - width(where) * 6 - 6;
+    hints.forEach(function (h) {
+      var need = (width(h[0]) + width(h[1]) + 1) * 6 + 8;
+      if (hx + need > end) return;
+      hx = text(g, h[0], hx, L.footY + 6, C.hi); hx = text(g, h[1], hx + 4, L.footY + 6, C.ink) + 8;
+    });
+    text(g, where, L.x + L.w - 8 - width(where) * 6, L.footY + 6, C.dim);
+
+    // The set's own writing, in the corner for a moment after a change of channel.
+    if (Date.now() < osd) { var w2 = width(no) * 12; g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(L.x + L.w - w2 - 12, L.listY + 6, w2 + 8, 20); text(g, no, L.x + L.w - w2 - 8, L.listY + 9, "#7CFF8A", 2); soon("osd", osd - Date.now() + 30, draw); }
+  }
+
+  /** Snow between channels. */
+  function snow() {
+    var el = $("noise"), w = el.width, h = el.height, until = Date.now() + 230;
+    if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.style.opacity = 1;
+    (function frame() {
+      var d = nz.createImageData(w, h), p = d.data;
+      for (var i = 0; i < p.length; i += 4) { var v = Math.random() * 255 | 0; p[i] = p[i + 1] = p[i + 2] = v; p[i + 3] = 255; }
+      nz.putImageData(d, 0, 0);
+      if (Date.now() < until) requestAnimationFrame(frame); else el.style.opacity = 0;
+    })();
+  }
+  function power(on, then) {
+    var p = $("pic");
+    p.classList.remove("on", "off"); p.offsetWidth; p.classList.add(on ? "on" : "off");
+    if (then) setTimeout(then, 250);
+  }
+
+  // ---------------------------------------------------------------- Buttons and touch
+  function play() {
+    var g = game();
+    if (!g) return;
+    // The set goes dark as the game starts, and comes back on when you return.
+    power(false, function () { m.games.play(g.id); setTimeout(function () { power(true); }, 1500); });
+  }
+  function favorite() {
+    var g = game();
+    if (!g) return;
+    g.favorite = !g.favorite;
+    m.games.favorite(g.id, g.favorite);
+    if (channels[ch].id === "favorites") tune(g.id, true); else draw();
+  }
+
+  window.addEventListener("mirmire:button", function (e) {
+    var b = e.detail.button, setup = channels[ch].id === "setup";
+    if (b === "up") { if (sel > 0) { sel--; moved(); } else if (!e.detail.repeat) { sel = count() - 1; moved(); } }
+    else if (b === "down") { if (sel < count() - 1) { sel++; moved(); } else if (!e.detail.repeat) { sel = 0; moved(); } }
+    else if (b === "left" || b === "l1") toChannel(ch - 1);
+    else if (b === "right" || b === "r1") toChannel(ch + 1);
+    else if (b === "l2") { sel -= L.rows; moved(); }
+    else if (b === "r2") { sel += L.rows; moved(); }
+    else if (b === "a") { if (setup) press(SETUP[sel]); else play(); }
+    else if (b === "y") { var g = game(); if (g) m.games.open(g.id); }
+    else if (b === "x") favorite();
+    else if (b === "select") m.bigPicture.search();
+    else if (b === "b") {
+      // Back to the top of the list, then to All games. With nowhere left to go, B is Mirmire's.
+      if (sel > 0) { sel = 0; moved(); }
+      else if (channels[ch].id !== "all") toChannel(1);
+      else return;
+    }
+    e.preventDefault();
+  });
+
+  // A finger: tap a row to choose it and again to play, drag the list, tap the channel at the top to change it,
+  // tap the cover for the game's page.
+  var drag = null;
+  function at(e) { var r = $("ui").getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * LW, y: (e.clientY - r.top) / r.height * LH }; }
+  $("tube").addEventListener("pointerdown", function (e) { var p = at(e); drag = { y: p.y, sel: sel, moved: false }; });
+  $("tube").addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var p = at(e), rows = Math.round((drag.y - p.y) / 9);
+    if (Math.abs(p.y - drag.y) > 6) drag.moved = true;
+    if (drag.moved && p.x < L.sideX && drag.sel + rows !== sel) { sel = drag.sel + rows; moved(); }
+  });
+  $("tube").addEventListener("pointerup", function (e) {
+    var p = at(e), was = drag; drag = null;
+    if (!was || was.moved) return;
+    if (p.y < L.listY) toChannel(ch + (p.x < LW / 2 ? -1 : 1));
+    else if (p.y >= L.footY) m.bigPicture.menu();
+    else if (p.x >= L.sideX) { var g = game(); if (g) m.games.open(g.id); }
+    else {
+      var i = top + Math.floor((p.y - L.listY - 5) / 9);
+      if (i < 0 || i >= count()) return;
+      if (i !== sel) { sel = i; moved(); }
+      else if (channels[ch].id === "setup") press(SETUP[sel]); else play();
+    }
+  });
+  $("kUp").onclick = function () { toChannel(ch + 1); };
+  $("kDown").onclick = function () { toChannel(ch - 1); };
+  $("kFind").onclick = function () { m.bigPicture.search(); };
+  $("kMenu").onclick = function () { m.bigPicture.menu(); };
+
+  window.addEventListener("resize", layout);
+  window.addEventListener("mirmire:safearea", layout);
+  window.addEventListener("mirmire:theme", function () { colors(); layout(); });
+  // New games, a new favorite, a finished download: the list again, on the same game.
+  window.addEventListener("mirmire:library", function () { var g = game(); load(g && g.id); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) power(true); });
+  // The cursor blinks, the clock keeps time, the background drifts.
+  setInterval(function () { blink = !blink; if (!document.hidden) draw(); }, 420);
+  setInterval(function () { if (opts.moving && !document.hidden) { drift++; backdrop(); } }, 130);
+
+  colors();
+  apply();
+  var place = {};
+  try { place = JSON.parse(m.storage.get("place")) || {}; } catch (e) {}
+  channels = [{}, { id: place.ch }];
+  L.rows = 10;
+  load(place.game);
+  layout();
+  power(true);
+})();
+</script>
+</body>
+</html>

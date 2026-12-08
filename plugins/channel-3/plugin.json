@@ -1,0 +1,23 @@
+{
+  "id": "channel-3",
+  "name": "Channel 3",
+  "author": "Mirmire",
+  "version": 1,
+  "description": "A Big Picture that is an old television: a pixel menu on a tube with scanlines, each console on its own channel, snow between channels and its own chip sounds. Games that run in RetroArch can start with the CRT effect too, so the game looks like the menu. Reads only your library, and nothing leaves your device.",
+  "kind": "bigpicture",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "permissions": ["library"],
+  "api": 4,
+  "edgeToEdge": true,
+  "sounds": {
+    "move": "sounds/move.wav",
+    "tab": "sounds/tab.wav",
+    "select": "sounds/select.wav",
+    "back": "sounds/back.wav",
+    "menu": "sounds/menu.wav",
+    "favorite": "sounds/favorite.wav",
+    "launch": "sounds/launch.wav",
+    "edge": "sounds/edge.wav"
+  }
+}
