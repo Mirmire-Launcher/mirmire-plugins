@@ -1,0 +1,443 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 0 20px 48px; -webkit-tap-highlight-color: transparent; }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .two { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .three { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; outline: none; }
+  .btn { font-size: 14px; font-weight: 700; color: var(--on-surface, #fff); background: var(--surface-variant, #333); border: 2px solid transparent;
+         border-radius: 12px; padding: 9px 14px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .btn:focus { border-color: var(--primary, #9cf); }
+  .btn.on { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .btn svg { width: 16px; height: 16px; }
+
+  /* One slim bar along the top: the tabs, then Refresh and Sources. Mirmire's own bar above it has the name and Done,
+     and a landscape phone has little height to spare. */
+  header { position: sticky; top: 0; z-index: 5; background: var(--background, #111); padding: 8px 20px; margin: 0 -20px;
+           display: flex; align-items: center; gap: 8px; box-shadow: 0 10px 18px -14px rgba(0, 0, 0, .7); }
+  .state { font-size: 12.5px; color: var(--on-surface-variant, #bbb); margin: 10px 0 -8px; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 2px; flex: 1; min-width: 0; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs .btn { padding: 7px 13px; font-size: 13px; }
+  .tabs .btn i { font-style: normal; opacity: .7; font-weight: 600; margin-left: 2px; }
+
+  h2 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--primary, #9cf); margin: 22px 0 10px; display: flex; align-items: center; gap: 10px; }
+  h2 span { color: var(--on-surface-variant, #bbb); letter-spacing: 0; text-transform: none; font-weight: 500; }
+  .msg { color: var(--on-surface-variant, #bbb); font-size: 14px; line-height: 1.5; }
+
+  .badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; border-radius: 6px;
+           font-size: 10.5px; font-weight: 900; letter-spacing: -.02em; color: #fff; background: hsl(var(--h) 55% 42%); }
+  .pic { position: relative; overflow: hidden; background: linear-gradient(135deg, hsl(var(--h) 50% 32%), hsl(calc(var(--h) + 40) 45% 18%)); }
+  .pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pic .ini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 44px;
+              color: rgba(255, 255, 255, .2); letter-spacing: -.04em; }
+  .meta { display: flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; color: var(--on-surface-variant, #bbb); min-width: 0; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 800; padding: 3px 9px 3px 3px; border-radius: 8px;
+          background: color-mix(in srgb, var(--primary, #9cf) 18%, transparent); color: var(--primary, #9cf); max-width: 100%; }
+  .chip img { width: 18px; height: 24px; object-fit: cover; border-radius: 3px; flex: none; }
+  .chip.console { padding-left: 4px; background: var(--surface-variant, #333); color: var(--on-surface, #fff); font-weight: 700; }
+  .chip.console img { width: 18px; height: 18px; object-fit: contain; }
+  .chip.more { padding-left: 9px; background: var(--surface-variant, #333); color: var(--on-surface-variant, #bbb); }
+  .unread { width: 8px; height: 8px; border-radius: 50%; background: var(--primary, #9cf); flex: none; }
+
+  /* Cards: every story on the front page. */
+  .card { display: flex; flex-direction: column; background: var(--surface, #222); border-radius: 18px; overflow: hidden; border: 3px solid transparent;
+          transition: transform .12s ease; min-width: 0; }
+  .card:focus { border-color: var(--primary, #9cf); transform: scale(1.015); }
+  .card .pic { aspect-ratio: 16 / 9; flex: none; }
+  .card .body { padding: 10px 13px 13px; display: flex; flex-direction: column; gap: 7px; flex: 1; }
+  .card b { font-size: 15.5px; line-height: 1.25; }
+  .card.read b { font-weight: 600; color: var(--on-surface-variant, #bbb); }
+  .card p { margin: 0; font-size: 13px; line-height: 1.4; color: var(--on-surface-variant, #bbb); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 14px; }
+
+  .lead { flex-direction: row; }
+  .lead .pic { aspect-ratio: auto; width: 58%; min-height: 260px; }
+  .lead .body { padding: 18px 20px; justify-content: center; gap: 10px; }
+  .lead b { font-size: 24px; line-height: 1.2; letter-spacing: -.01em; }
+  .lead p { font-size: 14.5px; -webkit-line-clamp: 4; }
+  @media (max-width: 700px) { .lead { flex-direction: column; } .lead .pic { width: 100%; min-height: 0; aspect-ratio: 16 / 9; } .lead b { font-size: 20px; } }
+
+  /* Stories about the player's games: a shelf of their boxes. */
+  .shelf { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 4px 2px 6px; }
+  .shelf::-webkit-scrollbar { display: none; }
+  .mine { flex: none; width: 300px; flex-direction: row; align-items: stretch; background: linear-gradient(135deg, color-mix(in srgb, var(--primary, #9cf) 22%, var(--surface, #222)), var(--surface, #222)); }
+  .mine .box { width: 84px; flex: none; position: relative; background: var(--surface-variant, #333); }
+  .mine .box span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: 900; color: var(--on-surface-variant, #888); }
+  .mine .box img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .mine .body { padding: 10px 12px; gap: 6px; }
+  .mine i { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #9cf); }
+  .mine b { font-size: 14px; }
+
+  /* A landscape phone: about 330 pixels of height under Mirmire's bar. Wider, shorter pictures keep a whole card in view. */
+  @media (max-height: 460px) {
+    .card .pic { aspect-ratio: 2.4 / 1; }
+    .card:not(.lead) p { display: none; }
+    .lead .pic { min-height: 0; aspect-ratio: 16 / 9; }
+    .lead b { font-size: 20px; }
+    h2 { margin: 16px 0 8px; }
+    .mine .box { width: 70px; }
+    .reader h1 { font-size: 24px; }
+  }
+
+  .more-row { display: flex; gap: 10px; margin-top: 18px; flex-wrap: wrap; }
+
+  /* The reader. */
+  .reader { max-width: 760px; margin: 0 auto; padding-top: 6px; }
+  .reader .bar { display: flex; align-items: center; gap: 10px; margin: 6px 0 14px; flex-wrap: wrap; }
+  .reader .bar .meta { font-size: 13px; }
+  .reader h1 { font-size: 30px; line-height: 1.18; letter-spacing: -.015em; margin: 0 0 12px; }
+  .reader .hero { border-radius: 16px; aspect-ratio: 16 / 9; max-height: 62vh; width: 100%; margin: 14px 0 6px; }
+  .reader .chips { margin: 4px 0 0; }
+  .reader .chip { font-size: 13px; padding: 4px 11px 4px 4px; border: 2px solid transparent; }
+  .reader .chip:focus { border-color: var(--primary, #9cf); }
+  .reader .chip img { width: 24px; height: 32px; }
+  .reader .chip.console img { width: 22px; height: 22px; }
+  .text { font-size: 18px; line-height: 1.65; color: var(--on-background, #eee); overflow-wrap: anywhere; }
+  .text p { margin: 0 0 1em; }
+  .text h2, .text h3, .text h4 { color: var(--on-background, #fff); font-size: 21px; letter-spacing: 0; text-transform: none; margin: 1.4em 0 .5em; display: block; }
+  .text h3 { font-size: 19px; } .text h4 { font-size: 17px; }
+  .text img { display: block; max-width: 100%; height: auto; max-height: 75vh; object-fit: contain; border-radius: 12px; margin: 1em auto; background: var(--surface, #222); }
+  .text figure { margin: 1.2em 0; }
+  .text figcaption { font-size: 13px; color: var(--on-surface-variant, #bbb); text-align: center; margin-top: -.4em; }
+  .text blockquote { margin: 1.2em 0; padding: .2em 1em; border-left: 4px solid var(--primary, #9cf); color: var(--on-surface-variant, #ccc); }
+  .text ul, .text ol { padding-left: 1.4em; margin: 0 0 1em; }
+  .text li { margin: .3em 0; }
+  .text pre { white-space: pre-wrap; font-size: 14px; background: var(--surface, #222); padding: 12px; border-radius: 10px; }
+  .text code { font-size: .88em; }
+  .text table { border-collapse: collapse; font-size: 14px; display: block; overflow-x: auto; margin: 1em 0; }
+  .text td, .text th { border: 1px solid color-mix(in srgb, var(--outline, #666) 50%, transparent); padding: 5px 8px; }
+  .text .link { color: var(--primary, #9cf); }
+  .text .embed { font-size: 14px; color: var(--on-surface-variant, #bbb); background: var(--surface, #222); padding: 10px 14px; border-radius: 10px; }
+  .text hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--outline, #666) 50%, transparent); margin: 1.5em 0; }
+  .loading { display: flex; align-items: center; gap: 10px; color: var(--on-surface-variant, #bbb); font-size: 14px; margin: 18px 0; }
+  .loading::before { content: ""; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--primary, #9cf); border-right-color: transparent; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .end { border-top: 1px solid color-mix(in srgb, var(--outline, #666) 45%, transparent); margin-top: 26px; padding-top: 14px; }
+  .end .msg { font-size: 12.5px; margin-top: 12px; }
+  .also { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 4px; }
+  .next { display: flex; align-items: center; gap: 12px; margin-top: 16px; width: 100%; background: var(--surface, #222); border-radius: 14px; padding: 10px;
+          border: 2px solid transparent; }
+  .next:focus { border-color: var(--primary, #9cf); }
+  .next .pic { width: 120px; aspect-ratio: 16 / 9; border-radius: 9px; flex: none; }
+  .next .pic .ini { font-size: 22px; }
+  .next i { font-style: normal; font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--primary, #9cf); display: block; margin-bottom: 3px; }
+  .next b { font-size: 15px; }
+</style>
+</head>
+<body>
+  <header id="header">
+    <div class="tabs" id="tabs"></div>
+    <button class="btn" id="refresh">Refresh</button><button class="btn" id="options">Sources</button>
+  </header>
+  <div class="state one" id="state"></div>
+  <main id="content"></main>
+<script src="news.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = NEWS.esc;
+let cache = NEWS.cached(), groups = [], tab = mirmire.storage.get("tab") || "top", reading = null, listScroll = 0, loading = false, failedNow = null;
+const ICON = {
+  back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>',
+  save: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+  saved: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12v18l-6-4.5L6 21z"/></svg>',
+  site: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>',
+};
+
+/* ---------- What's in each tab ---------- */
+
+function allGroups() {
+  const read = NEWS.readIds();
+  return groups.map((g) => Object.assign(g, { read: read.has(g.lead.id) }));
+}
+function tabs() {
+  const list = allGroups(), on = NEWS.sources().filter((s) => s.on);
+  const t = [["top", "Top", ""], ["mine", "Your games", list.filter((g) => g.about.games.length).length], ["unread", "Unread", list.filter((g) => !g.read).length], ["saved", "Saved", NEWS.saved().length]];
+  NEWS.GROUPS.forEach((name) => { if (on.some((s) => s.group === name)) t.push(["g:" + name, name, ""]); });
+  return t;
+}
+function inTab(name) {
+  const list = allGroups();
+  if (name === "saved") return NEWS.saved().map((s) => ({ lead: s, also: [], d: s.d, about: NEWS.about(s), read: true, saved: true }));
+  if (name === "mine") return list.filter((g) => g.about.games.length);
+  if (name === "unread") return list.filter((g) => !g.read);
+  if (name.startsWith("g:")) return list.filter((g) => NEWS.source(g.lead.s).group === name.slice(2) || g.also.some((a) => NEWS.source(a.s).group === name.slice(2)));
+  return list;
+}
+
+/* ---------- Drawing ---------- */
+
+function pic(story, cls) {
+  const src = NEWS.source(story.s), ini = src.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2);
+  return '<div class="pic ' + (cls || "") + '" style="--h:' + src.hue + '"><span class="ini">' + esc(ini) + "</span>" +
+    (story.i ? '<img src="' + esc(story.i) + '" alt="" loading="lazy" onerror="this.remove()">' : "") + "</div>";
+}
+function meta(g) {
+  const src = NEWS.source(g.lead.s);
+  return '<div class="meta">' + (g.read ? "" : '<span class="unread"></span>') + NEWS.badge(src) + '<span class="one">' + esc(src.name) + "</span><span>·</span><span>" + esc(NEWS.ago(g.d)) + "</span></div>";
+}
+function chips(g, focusable) {
+  const tag = focusable ? "button" : "span";
+  const a = g.about;
+  const games = a.games.slice(0, 3).map((x) => "<" + tag + ' class="chip" data-game="' + x.ids[0] + '"><img src="' + esc(NEWS.gameArt(x.ids[0], 96)) + '" alt="" onerror="this.remove()">' + esc(x.label) + "</" + tag + ">");
+  const consoles = a.consoles.slice(0, 2).map((c) => '<span class="chip console"><img src="' + esc(NEWS.consoleIcon(c.id, 64)) + '" alt="" onerror="this.remove()">' + esc(c.name) + "</span>");
+  const more = !focusable && g.also.length ? ['<span class="chip more">+' + g.also.length + " more " + (g.also.length === 1 ? "source" : "sources") + "</span>"] : [];
+  const all = games.concat(consoles, more);
+  return all.length ? '<div class="chips">' + all.join("") + "</div>" : "";
+}
+function card(g, cls) {
+  return '<button class="card ' + (cls || "") + (g.read ? " read" : "") + '" data-id="' + esc(g.lead.id) + '">' + pic(g.lead) + '<div class="body">' + meta(g) +
+    '<b class="' + (cls === "lead" ? "" : "three") + '">' + esc(g.lead.t) + "</b>" + (g.lead.x ? '<p class="' + (cls === "lead" ? "" : "two") + '">' + esc(g.lead.x) + "</p>" : "") + chips(g) + "</div></button>";
+}
+function mine(g) {
+  const game = g.about.games[0];
+  return '<button class="card mine' + (g.read ? " read" : "") + '" data-id="' + esc(g.lead.id) + '"><div class="box"><span>' + esc(game.label.charAt(0).toUpperCase()) + '</span><img src="' + esc(NEWS.gameArt(game.ids[0], 200)) + '" alt="" onerror="this.remove()"></div>' +
+    '<div class="body"><i class="one">' + esc(game.label) + "</i><b class=\"three\">" + esc(g.lead.t) + "</b>" + meta(g) + "</div></button>";
+}
+
+function state() {
+  const c = cache, failed = Object.keys((failedNow || (c && c.failed)) || {});
+  let s = loading ? "Reading your sources…" : c ? "Updated " + NEWS.ago(c.at) + (NEWS.ago(c.at) === "now" ? "" : " ago") : "";
+  if (failed.length && !loading) s += " · " + failed.map((id) => NEWS.source(id).name).slice(0, 2).join(", ") + (failed.length > 2 ? " and " + (failed.length - 2) + " more" : "") + " couldn't be read";
+  $("state").textContent = s;
+}
+
+function drawTabs() {
+  const t = tabs();
+  if (!t.some((x) => x[0] === tab)) tab = "top";
+  const focused = document.activeElement && document.activeElement.dataset.tab;
+  $("tabs").innerHTML = t.map((x) => '<button class="btn' + (x[0] === tab ? " on" : "") + '" data-tab="' + esc(x[0]) + '">' + esc(x[1]) + (x[2] ? "<i>" + x[2] + "</i>" : "") + "</button>").join("");
+  if (focused) { const b = $("tabs").querySelector('[data-tab="' + CSS.escape(focused) + '"]'); if (b) b.focus({ preventScroll: true }); }
+}
+
+function drawList() {
+  reading = null;
+  $("header").hidden = false;
+  $("state").hidden = false;
+  drawTabs();
+  state();
+  const list = inTab(tab);
+  let html = "";
+  if (!cache && !list.length) html = '<p class="loading">Getting the news…</p>';
+  else if (!list.length) html = '<p class="msg">' + ({ saved: "Nothing saved yet. Press Save in a story to keep it here.", mine: "Nothing about your games right now. Stories that name a game or series in your library show up here.", unread: "You've read everything. Nice." }[tab] || "Nothing here yet. Choose more sources with Sources.") + "</p>";
+  else if (tab === "top") {
+    const yours = list.filter((g) => g.about.games.length && Date.now() - g.d < 7 * 86400000).slice(0, 10);
+    if (yours.length) html += "<h2>About your games <span>" + yours.length + "</span></h2><div class=\"shelf\">" + yours.map(mine).join("") + "</div>";
+    const lead = list.find((g) => g.lead.i && !g.read) || list.find((g) => g.lead.i) || list[0];
+    html += "<h2>Top story</h2>" + card(lead, "lead");
+    html += "<h2>Latest</h2><div class=\"grid\">" + list.filter((g) => g !== lead).map((g) => card(g)).join("") + "</div>";
+  } else {
+    html += '<div class="grid" style="margin-top:14px">' + list.map((g) => card(g)).join("") + "</div>";
+  }
+  if (list.length && tab !== "saved") html += '<div class="more-row"><button class="btn" id="allread">Mark all as read</button></div>';
+  $("content").innerHTML = html;
+}
+
+/* ---------- Reading a story ---------- */
+
+function find(id) {
+  for (const g of allGroups()) { if (g.lead.id === id) return { g, story: g.lead }; const a = g.also.find((x) => x.id === id); if (a) return { g, story: a }; }
+  const s = NEWS.saved().find((x) => x.id === id);
+  return s ? { g: { lead: s, also: [], d: s.d, about: NEWS.about(s), read: true }, story: s } : null;
+}
+
+async function open(id) {
+  const f = find(id);
+  if (!f) return;
+  if (!reading) listScroll = scrollY;
+  const { g, story } = f;
+  reading = { id, g, story };
+  lastId = g.lead.id;
+  mirmire.storage.set("open", null);
+  NEWS.markRead([g.lead.id].concat(g.also.map((a) => a.id)));
+  $("header").hidden = true;
+  $("state").hidden = true;
+  const src = NEWS.source(story.s), site = NEWS.openable(story.u);
+  const others = [g.lead].concat(g.also).filter((x) => x.id !== story.id);
+  const order = inTab(tab === "saved" ? "saved" : tab).filter((x) => x.lead.id !== g.lead.id && !x.read);
+  const next = order[0];
+  $("content").innerHTML = '<article class="reader">' +
+    '<div class="bar"><button class="btn" id="back">' + ICON.back + 'Stories</button><div class="meta">' + NEWS.badge(src) + "<span>" + esc(src.name) + "</span><span>·</span><span>" + esc(NEWS.ago(story.d)) +
+    '</span><span id="byline"></span></div></div>' +
+    "<h1>" + esc(story.t) + "</h1>" + chips(Object.assign({}, g, { about: NEWS.about(story) }), true) +
+    '<div id="hero">' + (story.i ? pic(story, "hero") : "") + "</div>" +
+    '<div class="text" id="text">' + (story.x ? "<p>" + esc(story.x) + "</p>" : "") + '</div><p class="loading" id="loading">Getting the article…</p>' +
+    '<div class="end">' +
+      (others.length ? '<h2>Also told by</h2><div class="also">' + others.map((o) => '<button class="btn" data-open="' + esc(o.id) + '">' + NEWS.badge(NEWS.source(o.s)) + esc(NEWS.source(o.s).name) + "</button>").join("") + "</div>" : "") +
+      '<div class="more-row"><button class="btn" id="save">' + (NEWS.isSaved(story.id) ? ICON.saved + "Saved" : ICON.save + "Save") + "</button>" +
+      (site ? '<button class="btn" id="site">' + ICON.site + "Open " + esc(NEWS.host(story.u)) + "</button>" : "") + '<button class="btn" id="back2">' + ICON.back + "Stories</button></div>" +
+      (next ? '<button class="next" data-open="' + esc(next.lead.id) + '">' + pic(next.lead) + '<div style="min-width:0"><i>Next</i><b class="two">' + esc(next.lead.t) + "</b></div></button>" : "") +
+      '<p class="msg">From ' + esc(NEWS.host(story.u)) + (site ? "" : ". The whole article is at " + esc(story.u)) + ".</p>" +
+    "</div></article>";
+  scrollTo(0, 0);
+  $("back").focus({ preventScroll: true });
+
+  const art = await NEWS.article(story);
+  if (!reading || reading.id !== id) return;   // the player moved on meanwhile
+  $("loading").remove();
+  if (!art) {
+    $("text").insertAdjacentHTML("beforeend", '<p class="msg">The article can\'t be read here' + (site ? ": open the site to read it." : ". This is what its feed says about it.") + "</p>");
+    return;
+  }
+  $("text").innerHTML = art.html;
+  if (art.author || art.words > 120) $("byline").textContent = (art.author ? " · " + art.author : "") + (art.words > 120 ? " · " + Math.max(1, Math.round(art.words / 230)) + " min read" : "");
+  if (art.image && !story.i) {
+    $("hero").innerHTML = pic(Object.assign({}, story, { i: art.image }), "hero");
+    // Keep the picture for the front page too.
+    const c = NEWS.cached();
+    const it = c && c.items.find((x) => x.id === story.id);
+    if (it && JSON.stringify(c).length + art.image.length < 32000) { it.i = art.image; mirmire.storage.set("cache", JSON.stringify(c)); cache = c; groups = NEWS.stories(cache); }
+  }
+}
+
+/** Back to the stories, where the player was, with the story they read focused. */
+function back() {
+  drawList();
+  scrollTo(0, listScroll);
+  restore();
+}
+
+/* ---------- Loading ---------- */
+
+async function refresh(force) {
+  loading = true; state();
+  try { const c = await NEWS.load(force); if (c) { cache = c; failedNow = c.failed; } } catch (e) { /* the stories kept last time stay */ }
+  loading = false;
+  groups = NEWS.stories(cache);
+  if (!reading) {
+    const focused = document.activeElement && (document.activeElement.dataset.id ? '[data-id="' + document.activeElement.dataset.id + '"]' : document.activeElement.dataset.tab ? '[data-tab="' + document.activeElement.dataset.tab + '"]' : null);
+    const y = scrollY;
+    drawList();
+    scrollTo(0, y);
+    const again = focused && document.querySelector(focused);
+    (again || $("tabs").querySelector(".on")).focus({ preventScroll: true });
+  } else state();
+}
+
+/* ---------- Buttons ---------- */
+
+let lastId = "";
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.tab) { tab = b.dataset.tab; mirmire.storage.set("tab", tab); drawList(); scrollTo(0, 0); $("tabs").querySelector(".on").focus(); return; }
+  if (b.dataset.id) { lastId = b.dataset.id; open(b.dataset.id); return; }
+  if (b.dataset.open) { open(b.dataset.open); return; }
+  if (b.dataset.game) { mirmire.games.open(Number(b.dataset.game)); return; }
+  switch (b.id) {
+    case "back": case "back2": back(); break;
+    case "save": { const on = NEWS.toggleSave(reading.story); b.innerHTML = on ? ICON.saved + "Saved" : ICON.save + "Save"; break; }
+    case "site": mirmire.openSite(NEWS.openable(reading.story.u)); break;
+    case "allread": NEWS.markRead(inTab(tab).map((g) => [g.lead.id].concat(g.also.map((a) => a.id))).flat()); drawList(); $("tabs").querySelector(".on").focus(); break;
+    case "refresh": refresh(true); break;
+    case "options": mirmire.openSettings(); break;
+  }
+});
+function restore() {
+  requestAnimationFrame(() => {
+    const c = lastId && document.querySelector('[data-id="' + CSS.escape(lastId) + '"]');
+    (c || $("tabs").querySelector(".on")).focus({ preventScroll: true });
+    if (c) c.scrollIntoView({ block: "center" });
+  });
+}
+
+/* ---------- A controller ---------- */
+
+// The arrows move between the nearest buttons in their direction. When the next one is off the screen (a long article),
+// up and down scroll the page instead, so reading works with the D-pad alone.
+// Presses made while the page is still scrolling add to where it's going, so holding the D-pad keeps reading.
+let scrollGoal = null;
+function scrollStep(by) {
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const from = scrollGoal != null && Math.abs(scrollGoal - scrollY) > 2 ? scrollGoal : scrollY;
+  scrollGoal = Math.max(0, Math.min(max, from + by));
+  scrollTo({ top: scrollGoal, behavior: "smooth" });
+  // A button scrolled out of sight lets go of the focus, so A in the middle of an article doesn't press it.
+  const a = document.activeElement;
+  if (a && a.tagName === "BUTTON" && !a.closest("header")) {
+    const r = a.getBoundingClientRect(), shift = scrollGoal - scrollY;
+    if (r.bottom - shift < 0 || r.top - shift > innerHeight) a.blur();
+  }
+}
+addEventListener("scrollend", () => { scrollGoal = null; });
+
+function move(dir) {
+  const all = [...document.querySelectorAll("button")].filter((x) => x.offsetParent !== null && !x.closest("[hidden]"));
+  const cur = document.activeElement;
+  if (!all.includes(cur)) {
+    // Nothing focused (in the middle of an article): the nearest button in view in that direction, or keep scrolling.
+    const ahead = (scrollGoal != null ? scrollGoal : scrollY) - scrollY;
+    const seen = all.filter((x) => { const r = x.getBoundingClientRect(); return r.top - ahead >= 0 && r.bottom - ahead <= innerHeight && !x.closest("header"); });
+    const pick = dir === "up" ? seen[seen.length - 1] : seen[0];
+    if (pick) { pick.focus({ preventScroll: true }); return; }
+    if (dir === "down" || dir === "up") scrollStep(dir === "down" ? innerHeight * 0.55 : -innerHeight * 0.55);
+    return;
+  }
+  const r = cur.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+  let best = null, score = Infinity;
+  for (const x of all) {
+    if (x === cur) continue;
+    const b = x.getBoundingClientRect(), bx = b.left + b.width / 2, by = b.top + b.height / 2;
+    let main, cross;
+    if (dir === "down") { if (b.top < r.bottom - 4) continue; main = b.top - r.bottom; cross = Math.abs(bx - cx); }
+    else if (dir === "up") { if (b.bottom > r.top + 4) continue; main = r.top - b.bottom; cross = Math.abs(bx - cx); }
+    else if (dir === "right") { if (b.left < r.right - 4 || b.bottom < r.top + 4 || b.top > r.bottom - 4) continue; main = b.left - r.right; cross = Math.abs(by - cy); }
+    else { if (b.right > r.left + 4 || b.bottom < r.top + 4 || b.top > r.bottom - 4) continue; main = r.left - b.right; cross = Math.abs(by - cy); }
+    const s = main + cross * 2;
+    if (s < score) { score = s; best = x; }
+  }
+  const step = innerHeight * 0.55;
+  if (dir === "down" || dir === "up") {
+    // Where things will be once a scroll under way has finished.
+    const y = scrollGoal != null ? scrollGoal : scrollY, ahead = y - scrollY;
+    const b = best && best.getBoundingClientRect();
+    const far = !best || (dir === "down" ? b.top - ahead > innerHeight : b.bottom - ahead < 0);
+    if (far) {
+      const atEnd = dir === "down" ? innerHeight + y >= document.documentElement.scrollHeight - 2 : y <= 0;
+      if (!atEnd || !best) { scrollStep(dir === "down" ? step : -step); return; }
+    }
+  }
+  if (best) {
+    best.focus({ preventScroll: true });
+    if (best.closest("header, .shelf")) best.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
+    if (best.closest("header")) return;
+    // One scroll that brings it into view below the sticky bar, its top first when it's taller than the room there.
+    const h = $("header").hidden ? 0 : $("header").getBoundingClientRect().height, b = best.getBoundingClientRect();
+    const ahead = (scrollGoal != null ? scrollGoal : scrollY) - scrollY, top = b.top - ahead, bottom = b.bottom - ahead;
+    if (top < h + 8) scrollStep(top - h - 12);
+    else if (bottom > innerHeight - 8) scrollStep(Math.min(bottom - innerHeight + 12, top - h - 12));
+  }
+}
+function switchTab(step) {
+  if (reading) return;
+  const t = tabs().map((x) => x[0]), i = t.indexOf(tab);
+  tab = t[(i + step + t.length) % t.length];
+  mirmire.storage.set("tab", tab);
+  drawList(); scrollTo(0, 0); $("tabs").querySelector(".on").focus();
+}
+document.addEventListener("keydown", (e) => {
+  const dirs = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right" };
+  if (dirs[e.key]) { e.preventDefault(); move(dirs[e.key]); return; }
+  // Shoulder buttons, or Q and E on a keyboard, change tabs.
+  if (["PageUp", "GamepadLeftShoulder", "q"].includes(e.key) || e.keyCode === 102) { e.preventDefault(); switchTab(-1); }
+  if (["PageDown", "GamepadRightShoulder", "e"].includes(e.key) || e.keyCode === 103) { e.preventDefault(); switchTab(1); }
+  if (e.key === "Backspace" && reading) { e.preventDefault(); back(); }
+});
+document.addEventListener("visibilitychange", () => { if (!document.hidden && !reading) refresh(); });
+
+groups = NEWS.stories(cache);
+const startWith = mirmire.storage.get("open");
+if (startWith && find(startWith)) { lastId = startWith; open(startWith); }
+else { drawList(); ($("tabs").querySelector(".on") || $("refresh")).focus(); }
+refresh();
+</script>
+</body>
+</html>

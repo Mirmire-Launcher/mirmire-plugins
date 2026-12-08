@@ -1,0 +1,198 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 36px; max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 8px 0 2px; display: flex; align-items: center; gap: 10px; }
+  h1 img { width: 34px; height: 34px; border-radius: 9px; }
+  h2 { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--primary, #9cf); margin: 24px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; line-height: 1.45; }
+  button, input { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333);
+                  border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus, input:focus { border-color: var(--primary, #9cf); }
+  button { cursor: pointer; font-weight: 600; text-align: left; }
+  .primary { background: var(--primary, #9cf); color: var(--on-primary, #000); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 8px; }
+  .grow { flex: 1 1 240px; min-width: 0; }
+  .msg { font-size: 13px; color: var(--on-surface-variant, #bbb); min-height: 1em; }
+  .msg.bad { color: var(--error, #f88); }
+  .msg.good { color: var(--success, #4fd18b); }
+
+  .badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 8px;
+           font-size: 12px; font-weight: 900; color: #fff; background: hsl(var(--h) 55% 42%); }
+  /* A source: press it to read it or not. */
+  .src { display: flex; align-items: center; gap: 12px; width: 100%; background: var(--surface, #222); margin-bottom: 6px; padding: 9px 12px; }
+  .src .n { flex: 1; min-width: 0; }
+  .src b { display: block; font-size: 15px; }
+  .src span { display: block; font-size: 12px; color: var(--on-surface-variant, #bbb); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .switch { flex: none; width: 44px; height: 26px; border-radius: 13px; background: var(--surface-variant, #444); position: relative; transition: background .15s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--on-surface-variant, #bbb); transition: transform .15s, background .15s; }
+  .src.on .switch { background: var(--primary, #9cf); }
+  .src.on .switch::after { transform: translateX(18px); background: var(--on-primary, #000); }
+  .src:not(.on) b { color: var(--on-surface-variant, #bbb); }
+  .own { display: flex; gap: 8px; margin-bottom: 6px; }
+  .own .src { margin: 0; flex: 1; min-width: 0; }
+  .done { margin-top: 26px; width: 100%; text-align: center; }
+</style>
+</head>
+<body>
+  <h1><img src="icon.png" alt="">Newsstand</h1>
+  <p>Choose where your news comes from. Stories about games in your library come first, wherever they're from.</p>
+  <div id="sources"></div>
+
+  <h2>Your feeds</h2>
+  <p>Any site with an RSS or Atom feed: type the feed's address, or the site's and Newsstand finds its feed.</p>
+  <div id="own"></div>
+  <div class="row">
+    <input class="grow" id="url" placeholder="example.com or example.com/feed" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url" enterkeyhint="go">
+    <button id="add" class="primary">Add</button>
+  </div>
+  <p class="msg" id="addMsg"></p>
+
+  <h2>Hide stories about</h2>
+  <p>Words or names, separated by commas. Stories with any of them in the headline are left out.</p>
+  <div class="row">
+    <input class="grow" id="mute" placeholder="GTA 6, rumor, deal" autocomplete="off" spellcheck="false" enterkeyhint="done">
+    <button id="saveMute">Save</button>
+  </div>
+  <p class="msg" id="muteMsg"></p>
+
+  <h2>Reading</h2>
+  <div class="row"><button id="allRead">Mark everything as read</button><button id="clearSaved">Clear saved stories</button></div>
+  <p class="msg" id="readMsg"></p>
+
+  <button class="done" id="done">Done</button>
+  <p>Newsstand reads each feed, and each article you open, from its own site. Your library never leaves your device: stories are matched with your games here. "Open" on a story opens its site inside Mirmire for the sources listed above; for your own feeds the reader shows the story and its address.</p>
+<script src="news.js"></script>
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id), esc = NEWS.esc;
+let S = NEWS.settings(), changed = false;
+
+function row(src, removable) {
+  return '<button class="src' + (src.on ? " on" : "") + '" data-src="' + esc(src.id) + '">' + NEWS.badge(src) +
+    '<div class="n"><b>' + esc(src.name) + "</b><span>" + esc(src.about || src.site || "") + '</span></div><div class="switch"></div></button>';
+}
+
+function draw() {
+  const all = NEWS.sources(S), focused = document.activeElement && (document.activeElement.dataset.src || document.activeElement.dataset.remove);
+  $("sources").innerHTML = NEWS.GROUPS.filter((g) => g !== "Your feeds").map((g) => "<h2>" + esc(g) + "</h2>" + all.filter((s) => s.group === g).map((s) => row(s)).join("")).join("");
+  const own = all.filter((s) => s.custom);
+  $("own").innerHTML = own.length ? own.map((s) => '<div class="own">' + row(s) + '<button data-remove="' + esc(s.id) + '">Remove</button></div>').join("")
+    : '<p>None yet.</p>';
+  if (focused) {
+    const again = document.querySelector('[data-src="' + CSS.escape(focused) + '"], [data-remove="' + CSS.escape(focused) + '"]');
+    if (again) again.focus({ preventScroll: true });
+  }
+}
+function save() { NEWS.saveSettings(S); changed = true; }
+function message(id, text, kind) { $(id).textContent = text || ""; $(id).className = "msg" + (kind ? " " + kind : ""); }
+
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.src) {
+    const src = NEWS.sources(S).find((s) => s.id === b.dataset.src);
+    if (!src) return;
+    S.on[src.id] = !src.on;
+    save(); draw();
+    return;
+  }
+  if (b.dataset.remove) {
+    const i = S.custom.findIndex((c) => c.id === b.dataset.remove);
+    const name = i >= 0 ? S.custom[i].name : "";
+    S.custom = S.custom.filter((c) => c.id !== b.dataset.remove);
+    delete S.on[b.dataset.remove];
+    save(); draw();
+    message("addMsg", name ? "Removed " + name + "." : "");
+    $("url").focus();
+    return;
+  }
+  switch (b.id) {
+    case "add": add(); break;
+    case "saveMute": saveMute(); break;
+    case "allRead": {
+      const c = NEWS.cached();
+      NEWS.markRead(((c && c.items) || []).map((i) => i.id));
+      message("readMsg", "Everything is marked as read.", "good");
+      break;
+    }
+    case "clearSaved": mirmire.storage.set("saved", null); message("readMsg", "Saved stories cleared.", "good"); break;
+    case "done": finish(); break;
+  }
+});
+
+async function add() {
+  const typed = $("url").value.trim();
+  if (!typed) { $("url").focus(); return; }
+  if (S.custom.length >= 12) { message("addMsg", "That's 12 feeds of your own, the most Newsstand keeps. Remove one first.", "bad"); return; }
+  message("addMsg", "Looking for a feed…");
+  $("add").disabled = true;
+  try {
+    const f = await NEWS.discover(typed);
+    const id = "c" + NEWS.hash(f.url);
+    if (NEWS.sources(S).some((s) => s.url === f.url || s.id === id)) { message("addMsg", f.name + " is already in your sources.", "bad"); return; }
+    S.custom.push({ id, name: f.name, url: f.url, site: f.site });
+    save(); draw();
+    $("url").value = "";
+    message("addMsg", "Added " + f.name + ", with " + f.count + " stories.", "good");
+    const b = document.querySelector('[data-src="' + id + '"]');
+    if (b) b.focus();
+  } catch (err) {
+    message("addMsg", err.message, "bad");
+    $("url").focus();
+  } finally { $("add").disabled = false; }
+}
+
+function saveMute() {
+  S.mute = $("mute").value.split(",").map((w) => w.trim()).filter(Boolean).slice(0, 30).map((w) => w.slice(0, 40));
+  save();
+  $("mute").value = S.mute.join(", ");
+  message("muteMsg", S.mute.length ? "Hiding stories about " + S.mute.join(", ") + "." : "Nothing hidden.", "good");
+}
+
+// Leaving: read the feeds again next time if the sources changed.
+function finish() {
+  if (changed) { const c = NEWS.cached(); if (c) { c.at = 0; mirmire.storage.set("cache", JSON.stringify(c)); } }
+  mirmire.close();
+}
+window.addEventListener("pagehide", () => { if (changed) { const c = NEWS.cached(); if (c && c.at) { c.at = 0; mirmire.storage.set("cache", JSON.stringify(c)); } } });
+
+$("url").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); add(); } });
+$("mute").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); saveMute(); } });
+
+// A controller's arrows: up and down move between rows, left and right along a row.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button, input")].filter((x) => x.offsetParent !== null && !x.disabled);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  if (cur && cur.tagName === "INPUT" && (e.key === "ArrowLeft" || e.key === "ArrowRight") && cur.value) return;
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) { window.scrollBy({ top: down ? 200 : -200, behavior: "smooth" }); return; }
+  const rowTop = down ? Math.min(...rows.map((x) => x.getBoundingClientRect().top)) : Math.max(...rows.map((x) => x.getBoundingClientRect().top));
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+  same[0].scrollIntoView({ block: "nearest" });
+});
+
+$("mute").value = S.mute.join(", ");
+draw();
+// Start on a button, never a text field: focusing one would open the keyboard over the page.
+document.querySelector("[data-src]").focus();
+</script>
+</body>
+</html>

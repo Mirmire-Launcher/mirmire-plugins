@@ -8,6 +8,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#ledger" title="Ledger"><img src="plugins/ledger/icon.png" width="64" height="64" alt="Ledger"></a>
   <a href="#timeline" title="Timeline"><img src="plugins/timeline/icon.png" width="64" height="64" alt="Timeline"></a>
   <a href="#shelves" title="Shelves"><img src="plugins/shelves/icon.png" width="64" height="64" alt="Shelves"></a>
+  <a href="#channel-3" title="Channel 3"><img src="plugins/channel-3/icon.png" width="64" height="64" alt="Channel 3"></a>
   <a href="#romm" title="RomM"><img src="plugins/romm/icon.png" width="64" height="64" alt="RomM"></a>
   <a href="#ad-blocker" title="Ad blocker"><img src="plugins/ad-blocker/icon.png" width="64" height="64" alt="Ad blocker"></a>
   <a href="#home-assistant" title="Home Assistant"><img src="plugins/home-assistant/icon.png" width="64" height="64" alt="Home Assistant"></a>
@@ -26,6 +27,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#native-ports" title="Native ports"><img src="plugins/ports/icon.png" width="64" height="64" alt="Native ports"></a>
   <a href="#vitals" title="Vitals"><img src="plugins/vitals/icon.png" width="64" height="64" alt="Vitals"></a>
   <a href="#sky-clock" title="Sky Clock"><img src="plugins/sky-clock/icon.png" width="64" height="64" alt="Sky Clock"></a>
+  <a href="#newsstand" title="Newsstand"><img src="plugins/newsstand/icon.png" width="64" height="64" alt="Newsstand"></a>
 </p>
 
 | | |
@@ -33,7 +35,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | ![Crossbar, a Big Picture in the style of 2000s console menus](screenshots/crossbar-all-games.jpg) | ![Shelves, a Big Picture of games in their boxes on wooden shelves](screenshots/shelves-shelf.jpg) |
 | ![The Home Assistant widget: lights, sensors and climate](screenshots/home-assistant-large.jpg) | ![The Proxmox widget: CPU, memory, storage and guests](screenshots/proxmox-large.jpg) |
 
-23 plugins in 6 categories: [Big Picture](#big-picture) (5), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+25 plugins in 7 categories: [Big Picture](#big-picture) (6), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
@@ -587,6 +589,30 @@ The time, and the sky outside.
 A clock drawn over the sky outside: the sun or moon crosses it, and clouds, rain, snow, fog and storms follow the weather. The bigger sizes add the next hours and the next three days. Add up to three cities in its options, each with its own time, and press A to switch. Prefer your theme's colors to the sky? That's in the options too. Weather from [Open-Meteo](https://open-meteo.com/); only the cities you add are sent to it.
 
 ![Sky Clock at each size](screenshots/sky-clock.jpg)
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+## News
+
+What's happening in retro and gaming, with the stories about your own games first.
+
+| Plugin | What it does | Can |
+|:-:|---|---|
+| <img src="plugins/newsstand/icon.png" width="36" height="36" alt=""><br>**[Newsstand](#newsstand)** | Retro and gaming news from the sites you choose, or any RSS or Atom feed. Stories about games in your library come first, with their box art, and a reader works with a controller. | Read your library · use the internet · open news sites |
+
+<a id="newsstand"></a>
+
+### <img src="plugins/newsstand/icon.png" width="32" height="32" alt=""> Newsstand
+
+`Widget · News` · Can: Read your library, use the internet, open news sites · Needs plugin API 4 · [Files](plugins/newsstand)
+
+The latest news from retro and gaming sites, on your Home page. Stories that name a game or a series in your library come first, marked with the game's box art, and stories several sites tell are put together as one, with every site that told it. Small counts what's new, Wide turns through the latest stories one at a time, and the bigger sizes show a lead story with its picture and the headlines after it.
+
+Select it for the front page: the stories about your games on a shelf of their boxes, the top story, then the rest, with tabs for your games, what you haven't read, what you saved and each kind of source. Choose a story to read it in Newsstand's own reader, without the site's menus and adverts, with the D-pad scrolling through it. From there, save it, read another site's take on the same news, or open the game it's about in your library.
+
+It comes with 18 sources you can turn on or off in its options: Time Extension, Retro Dodo, RetroRGB, RetroAchievements and Hackaday for retro; Retro Handhelds; the Libretro blog, RetroArch and PPSSPP releases and Dolphin for emulators; and Nintendo Life, Push Square, Pure Xbox, GamingOnLinux, VGC, Eurogamer, Polygon and PC Gamer. Add any other site with an RSS or Atom feed by typing its address, and hide stories with words you'd rather not see.
+
+Each feed, and each article you open, is read from its own site. Your library never leaves your device: stories are matched with your games there. Only the sources above open full screen inside Mirmire; the reader shows the stories of your own feeds. Needs Mirmire with plugin API 4, and it isn't in Mirmire Dashboard, which has no game library.
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 

@@ -1,0 +1,244 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; }
+  /* Everything is sized in em from the card's own height, so each size of the widget scales as one piece. */
+  body { box-sizing: border-box; font-family: system-ui, sans-serif; color: var(--on-surface); display: flex; flex-direction: column; gap: .6em;
+         padding: .9em 1em; font-size: min(5.4vh, 4.1vw); }
+  body.wide { font-size: min(10.5vh, 3.1vw); flex-direction: row; align-items: stretch; gap: .9em; padding: .75em; }
+  body.small { font-size: min(12vh, 8vw); align-items: center; justify-content: center; gap: .2em; text-align: center; padding: .6em; }
+  body.large { font-size: min(5.4vh, 2.15vw); }
+  * { box-sizing: border-box; }
+  .one { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .two { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .three { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+  .head { display: flex; align-items: center; gap: .5em; flex: none; min-width: 0; }
+  .label { font-size: max(.62em, 11px); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--primary); white-space: nowrap; }
+  .count { font-size: max(.62em, 11px); font-weight: 700; color: var(--on-surface-variant); white-space: nowrap; }
+  .head .sp { flex: 1; }
+  .mine { font-size: max(.62em, 11px); font-weight: 800; white-space: nowrap; padding: .2em .6em; border-radius: 2em; color: var(--on-primary); background: var(--primary); }
+
+  /* A source's badge: its initials on its own color. */
+  .badge { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 1.6em; height: 1.6em; border-radius: .45em;
+           font-size: max(.62em, 9.5px); font-weight: 900; letter-spacing: -.02em; color: #fff; background: hsl(var(--h) 55% 42%); }
+
+  /* A story's picture; when it fails to load, its source's color is there instead. */
+  .pic { position: relative; overflow: hidden; background: linear-gradient(135deg, hsl(var(--h) 50% 32%), hsl(calc(var(--h) + 40) 45% 18%)); }
+  .pic > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pic .ini { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 2.2em;
+              color: rgba(255, 255, 255, .22); letter-spacing: -.04em; }
+
+  /* The lead story: its picture with the headline over it. */
+  .hero { position: relative; border-radius: .9em; flex: 1.15; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  .hero .shade { position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, .86) 8%, rgba(0, 0, 0, .35) 52%, rgba(0, 0, 0, 0) 75%); }
+  .hero .over { position: relative; padding: .7em .8em; color: #fff; display: flex; flex-direction: column; gap: .3em; min-width: 0; }
+  .hero .meta { display: flex; align-items: center; gap: .45em; font-size: max(.62em, 11px); font-weight: 700; color: rgba(255, 255, 255, .85); min-width: 0; }
+  .hero .meta .badge { font-size: 1em; }
+  .hero b { font-size: max(1.02em, 14px); line-height: 1.18; font-weight: 800; text-shadow: 0 .05em .3em rgba(0, 0, 0, .5); }
+  .hero p { margin: 0; font-size: max(.7em, 12px); line-height: 1.35; color: rgba(255, 255, 255, .82); }
+  .hero .game { position: absolute; top: .6em; right: .6em; display: flex; align-items: center; gap: .4em; padding: .25em .55em .25em .25em; border-radius: .7em;
+                background: rgba(0, 0, 0, .55); color: #fff; font-size: max(.6em, 11px); font-weight: 800; max-width: 70%; backdrop-filter: blur(4px); }
+  .hero .game img { width: 2em; height: 2.6em; object-fit: cover; border-radius: .25em; flex: none; }
+  .hero .game span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hero .game i { font-style: normal; display: block; font-size: max(.8em, 10px); color: #FFD27A; letter-spacing: .06em; text-transform: uppercase; }   /* over a photo: the same in every theme */
+
+  /* A headline in the list. */
+  .list { display: flex; flex-direction: column; gap: .2em; min-height: 0; min-width: 0; flex: 1; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: .55em; min-width: 0; padding: .32em .1em; border-top: 1px solid color-mix(in srgb, var(--outline) 35%, transparent); }
+  .row:first-child { border-top: 0; }
+  .row .t { flex: 1; min-width: 0; line-height: 1.2; }
+  .row .t b { font-size: max(.78em, 13px); font-weight: 700; }
+  .row.read .t b { font-weight: 500; color: var(--on-surface-variant); }
+  .row .t span { display: flex; align-items: center; gap: .35em; font-size: max(.6em, 11px); color: var(--on-surface-variant); margin-top: .15em; white-space: nowrap; overflow: hidden; }
+  .row .t span em { font-style: normal; font-weight: 800; color: var(--primary); overflow: hidden; text-overflow: ellipsis; }
+  .row .box, .hero .game img { background: var(--surface-variant); }
+  .row .box { flex: none; width: 1.75em; height: 2.3em; border-radius: .25em; object-fit: cover; box-shadow: 0 .1em .3em rgba(0, 0, 0, .35); }
+  .row .thumb { flex: none; width: 3.3em; height: 2.3em; border-radius: .4em; }
+  .dot { flex: none; width: .4em; height: .4em; border-radius: 50%; background: var(--primary); }
+
+  .split { flex: 1; min-height: 0; display: flex; gap: 1em; }
+  .split .hero { flex: 1.25; }
+  .split .side { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: .3em; }
+
+  /* Wide: one story at a time, turning every few seconds. */
+  body.wide .pic.sq { flex: none; width: auto; aspect-ratio: 1; height: 100%; border-radius: .7em; }
+  body.wide .pic.sq img.box { object-fit: cover; }
+  body.wide .col { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: .3em; }
+  body.wide .col .meta { display: flex; align-items: center; gap: .45em; font-size: max(.62em, 11px); font-weight: 700; color: var(--on-surface-variant); }
+  body.wide .col .meta .badge { font-size: 1em; }
+  body.wide .col b { font-size: max(.92em, 13.5px); line-height: 1.2; }
+  body.wide .col .foot { display: flex; align-items: center; gap: .5em; font-size: max(.58em, 11px); color: var(--on-surface-variant); }
+  body.wide .col .foot em { font-style: normal; font-weight: 800; color: var(--primary); }
+  .pips { display: flex; gap: .25em; margin-left: auto; }
+  .pips i { width: .45em; height: .45em; border-radius: 50%; background: color-mix(in srgb, var(--on-surface-variant) 40%, transparent); }
+  .pips i.on { background: var(--primary); }
+  .fade { animation: fade .45s ease both; }
+  @keyframes fade { from { opacity: 0; transform: translateY(.25em); } to { opacity: 1; transform: none; } }
+
+  body.small .big { font-weight: 900; font-size: 1.9em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--primary); }
+  body.small .line { font-size: max(.62em, 11px); color: var(--on-surface-variant); font-weight: 700; }
+  body.small .line.mine { color: var(--on-primary); background: var(--primary); margin-top: .25em; }
+  body.small .paper { width: 1.6em; height: 1.6em; }
+
+  /* Text never gets smaller than the sizes above, so on a short card (a landscape phone gives a row about 90 pixels)
+     less goes on it: shorter headlines, no summary, and only the rows that fit (see fit()). */
+  @media (max-height: 230px) {
+    .hero p { display: none; }
+    .hero b { -webkit-line-clamp: 2; }
+    .row .t b { -webkit-line-clamp: 1; }
+    .row .thumb { width: 2.6em; height: 1.9em; }
+  }
+  @media (max-height: 120px) {
+    body.wide .col b { -webkit-line-clamp: 2; }
+    body.wide .col .foot { display: none; }
+  }
+
+  .empty { flex: 1; display: flex; align-items: center; gap: .9em; min-width: 0; }
+  .empty img { width: 2.6em; height: 2.6em; border-radius: .6em; flex: none; }
+  .empty p { margin: .2em 0 0; font-size: max(.72em, 12px); color: var(--on-surface-variant); line-height: 1.35; }
+  .empty b { font-size: 1.05em; }
+</style>
+</head>
+<body>
+<script>
+// Tall and Full, the sizes that take every row of a page of widgets: drawn as Medium and Large, with the rows below
+// them to fill. Lengths written against the height (vh) stay what they are at the usual two rows. mirmire.realSize
+// keeps the size the player chose, and mirmire.rows says how many rows there are.
+(function () {
+  var real = mirmire.size, rows = mirmire.rows || 2;
+  if (real !== "tall" && real !== "full") return;
+  mirmire.realSize = real;
+  mirmire.size = real === "tall" ? "medium" : "large";
+  document.documentElement.classList.add(real);
+  if (rows > 2) document.querySelectorAll("style").forEach(function (s) {
+    s.textContent = s.textContent.replace(/(\d*\.?\d+)vh\b/g, function (m, n) { return +(n * 2 / rows).toFixed(3) + "vh"; });
+  });
+})();
+</script>
+<script src="news.js"></script>
+<script>
+"use strict";
+const size = mirmire.size, esc = NEWS.esc, extra = Math.max(0, (mirmire.rows || 2) - 2);
+let cache = NEWS.cached(), groups = [], failed = false, turn = 0, shownId = "";
+
+/** The stories in the order the widget shows them: unread ones about the player's games first, then the newest. */
+function ordered() {
+  const read = NEWS.readIds();
+  const fresh = (g) => Date.now() - g.d < 3 * 86400000;
+  return groups.map((g) => Object.assign(g, { read: read.has(g.lead.id) }))
+    .sort((a, b) => ((b.about.games.length && !b.read && fresh(b)) ? 1 : 0) - ((a.about.games.length && !a.read && fresh(a)) ? 1 : 0) || b.d - a.d);
+}
+
+function pic(g, cls) {
+  const src = NEWS.source(g.lead.s), ini = src.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2);
+  return '<div class="pic ' + (cls || "") + '" style="--h:' + src.hue + '"><span class="ini">' + esc(ini) + "</span>" +
+    (g.lead.i ? '<img src="' + esc(g.lead.i) + '" alt="" onerror="this.remove()">' : "") + "</div>";
+}
+function meta(g) {
+  const src = NEWS.source(g.lead.s);
+  return NEWS.badge(src) + '<span class="one">' + esc(src.name) + (g.also.length ? " +" + g.also.length : "") + " · " + esc(NEWS.ago(g.d)) + "</span>";
+}
+/** "Your game" and the game's name, or a console of theirs. */
+function mineLabel(g) {
+  const a = g.about;
+  if (a.games.length) return a.games[0].label;
+  if (a.consoles.length) return a.consoles[0].name;
+  return "";
+}
+
+function hero(g, withSummary) {
+  const a = g.about, game = a.games[0];
+  const tag = game ? '<div class="game"><img src="' + esc(NEWS.gameArt(game.ids[0], 120)) + '" alt="" onerror="this.remove()"><span><i>In your library</i>' + esc(game.label) + "</span></div>" : "";
+  return '<div class="hero pic" style="--h:' + NEWS.source(g.lead.s).hue + '">' + (g.lead.i ? '<img src="' + esc(g.lead.i) + '" alt="" onerror="this.remove()">' : "") +
+    '<div class="shade"></div>' + tag + '<div class="over"><div class="meta">' + meta(g) + "</div><b class=\"" + (withSummary ? "two" : "three") + '">' + esc(g.lead.t) + "</b>" +
+    (withSummary && g.lead.x ? '<p class="two">' + esc(g.lead.x) + "</p>" : "") + "</div></div>";
+}
+
+function row(g, withThumb) {
+  const src = NEWS.source(g.lead.s), game = g.about.games[0], mine = mineLabel(g);
+  const side = game ? '<img class="box" src="' + esc(NEWS.gameArt(game.ids[0], 96)) + '" alt="" onerror="this.remove()">' : withThumb ? pic(g, "thumb") : "";
+  return '<div class="row' + (g.read ? " read" : "") + '">' + (g.read ? "" : '<span class="dot"></span>') + '<div class="t"><b class="two">' + esc(g.lead.t) + "</b><span>" +
+    NEWS.badge(src) + '<span class="one">' + esc(src.name) + "</span>· " + esc(NEWS.ago(g.d)) + (mine ? "<em>· " + esc(mine) + "</em>" : "") + "</span></div>" + side + "</div>";
+}
+
+function head(list) {
+  const unread = list.filter((g) => !g.read).length, mine = list.filter((g) => !g.read && g.about.games.length).length;
+  return '<div class="head"><span class="label">Newsstand</span><span class="count">' + (unread ? unread + " new" : "All read") + '</span><span class="sp"></span>' +
+    (mine ? '<span class="mine">' + mine + " about your games</span>" : "") + "</div>";
+}
+
+function empty() {
+  const msg = cache ? "Nothing new from your sources. Select to choose more." : failed ? "Can't reach the news right now." : "Getting the news…";
+  if (size === "small") return '<img class="paper" src="icon.png" alt=""><div class="line">' + (cache ? "Nothing new" : failed ? "Offline" : "Loading") + "</div>";
+  return '<div class="empty"><img src="icon.png" alt=""><div><b>Newsstand</b><p>' + msg + "</p></div></div>";
+}
+
+function render() {
+  document.body.className = size;
+  groups = NEWS.stories(cache);
+  const list = ordered();
+  let html;
+  if (!list.length) html = empty();
+  else if (size === "small") {
+    const unread = list.filter((g) => !g.read).length, mine = list.filter((g) => !g.read && g.about.games.length).length;
+    html = '<div class="big">' + (unread || "✓") + '</div><div class="line">' + (unread ? (unread === 1 ? "new story" : "new stories") : "All read") + "</div>" +
+      (mine ? '<div class="line mine">' + mine + " yours</div>" : "");
+  } else if (size === "wide") {
+    // The first few unread stories, one at a time.
+    const pool = list.filter((g) => !g.read).slice(0, 6);
+    const shown = pool.length ? pool : list.slice(0, 6);
+    const g = shown[turn % shown.length], game = g.about.games[0], mine = mineLabel(g);
+    shownId = g.lead.id;
+    const left = game ? '<div class="pic sq" style="--h:' + NEWS.source(g.lead.s).hue + '"><img class="box" src="' + esc(NEWS.gameArt(game.ids[0], 200)) + '" alt="" onerror="this.remove()"></div>' : pic(g, "sq");
+    html = '<div class="fade" style="display:contents">' + left + '<div class="col"><div class="meta">' + meta(g) + '</div><b class="three">' + esc(g.lead.t) + '</b><div class="foot">' +
+      (mine ? "<em>" + (game ? "In your library · " : "") + esc(mine) + "</em>" : esc(NEWS.clip(g.lead.x, 60))) + '<span class="pips">' +
+      shown.map((x, i) => '<i class="' + (i === turn % shown.length ? "on" : "") + '"></i>').join("") + "</span></div></div></div>";
+  } else if (size === "medium") {
+    const lead = list.find((g) => g.lead.i && !g.read) || list.find((g) => g.lead.i) || list[0];
+    const rest = list.filter((g) => g !== lead).slice(0, 2 + extra * 3);
+    html = head(list) + hero(lead, false) + '<div class="list" style="flex:' + (0.85 + extra * 1.2) + '">' + rest.map((g) => row(g, false)).join("") + "</div>";
+  } else {
+    const lead = list.find((g) => g.lead.i && !g.read) || list.find((g) => g.lead.i) || list[0];
+    const rest = list.filter((g) => g !== lead).slice(0, 4 + extra * 3);
+    html = head(list) + '<div class="split">' + hero(lead, true) + '<div class="side list">' + rest.map((g) => row(g, true)).join("") + "</div></div>";
+  }
+  document.body.querySelectorAll(":scope > :not(script)").forEach((el) => el.remove());
+  document.body.insertAdjacentHTML("afterbegin", html);
+  fit();
+}
+
+/** Takes away the headlines that don't wholly fit, rather than showing half of one. */
+function fit() {
+  document.querySelectorAll(".list").forEach((list) => {
+    const bottom = list.getBoundingClientRect().bottom + 1;
+    [...list.children].reverse().forEach((row) => { if (row.getBoundingClientRect().bottom > bottom) row.remove(); });
+  });
+}
+
+async function refresh(force) {
+  try { const c = await NEWS.load(force); if (c) { cache = c; failed = false; } }
+  catch (e) { failed = true; }
+  render();
+}
+
+// A press opens the full page. On Wide it opens the story it's showing.
+function select() {
+  mirmire.storage.set("open", size === "wide" && shownId ? shownId : null);
+  mirmire.openPage("page.html");
+}
+window.addEventListener("mirmire:select", select);
+document.addEventListener("click", select);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { cache = NEWS.cached() || cache; refresh(); } });
+
+render();
+refresh();
+setInterval(() => { if (!document.hidden) refresh(); }, 10 * 60000);
+// Wide turns to the next story every nine seconds; the others keep their "3 h ago" current.
+setInterval(() => { if (document.hidden) return; if (size === "wide") turn++; render(); }, size === "wide" ? 9000 : 60000);
+</script>
+</body>
+</html>
