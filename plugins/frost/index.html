@@ -702,8 +702,9 @@
    * richer in color and darker, so white text on the glass reads over a bright picture too. Shown stretched to the
    * whole screen inside each pane, it is the picture behind the glass, blurred, for the cost of one tiny image.
    */
-  function frost(img) {
-    var fw = 40, fh = Math.max(12, Math.round(fw * H / Math.max(1, W)));
+  function frost(img, fw) {
+    fw = fw || 40;
+    var fh = Math.max(12, Math.round(fw * H / Math.max(1, W)));
     var small = document.createElement("canvas");
     small.width = fw; small.height = fh;
     var ctx = small.getContext("2d");
@@ -712,7 +713,7 @@
     if (img) {
       // In two steps, for a smoother shrink from a large picture.
       var mid = document.createElement("canvas");
-      mid.width = fw * 6; mid.height = fh * 6;
+      mid.width = Math.min(fw * 6, 1200); mid.height = Math.round(mid.width * fh / fw);
       var mc = mid.getContext("2d");
       mc.imageSmoothingQuality = "high";
       cover(mc, img, mid.width, mid.height);
@@ -734,11 +735,12 @@
 
   /** Shows [img] (or the theme's color for null) behind everything, fading in over what was there. */
   function backdrop(img, src) {
-    var next = 1 - layer, hero = $("hero" + next), soft = frost(img);
-    // A wide picture is shown sharp; a box cover or a square one, stretched to the screen, would only look coarse, so
-    // the soft copy stands in for it. A small, wide one (a screenshot of an old game) keeps its pixels square.
+    var next = 1 - layer, hero = $("hero" + next);
+    // A wide picture is shown sharp. A box cover or a square one, cropped and stretched to the screen, would look
+    // coarse, so a gently softened copy of it stands in: still the cover you recognize, not a smear of its colors.
+    // A small, wide one (a screenshot of an old game) keeps its pixels square.
     var wide = img && img.naturalWidth / img.naturalHeight >= 1;
-    hero.style.backgroundImage = 'url("' + (wide ? src : soft) + '")';
+    hero.style.backgroundImage = 'url("' + (wide ? src : frost(img, 220)) + '")';
     hero.classList.toggle("pixel", !!(wide && img.naturalWidth < 520));
     shownImg = img;
     if (!live) { seenFor[next] = look(img); align(next); }
