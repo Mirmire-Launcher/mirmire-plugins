@@ -21,6 +21,9 @@
   .game span { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: .4em;
                font-size: .7em; font-weight: 600; color: var(--on-surface-variant); }
   .game img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  /* An app with no cover of its own: its icon whole, with its name under it, not stretched over the box. */
+  .game .box.app img { inset: 14% 22% auto; width: 56%; height: 44%; object-fit: contain; }
+  .game .box.app span { align-items: flex-end; padding-bottom: 10%; }
   .game.away img { filter: brightness(.6) saturate(.7); }
   /* Small pictures that say what words would: a heart for a favorite, a star for the rating, a clock for time played, and
      a cloud with a tick (on this device) or an arrow (still to download). The heart, star and tick use Mirmire's own
@@ -71,6 +74,8 @@
 (function () {
   var m = window.mirmire;
   var $ = function (id) { return document.getElementById(id); };
+  /** An app with no cover of its own (an Android game, a port, Moonlight): its "cover" is just the app's icon. */
+  function appIcon(g) { return !!g && (g.appIcon === true || /\/stream-icons\//.test(g.cover || "")); }
 
   var order = [];        // every game, earliest release first; the ones with no date known come last
   var groups = [];       // { year, first, count }: where each year begins in [order]; year 0 is "No date"
@@ -184,8 +189,9 @@
         el = els[it.id] = document.createElement("div");
         el.innerHTML = '<div class="box"><span></span></div>';
         el.querySelector("span").textContent = it.title;
+        if (appIcon(it)) el.firstChild.classList.add("app");
         var img = new Image();
-        img.onload = (function (box) { return function () { var s = box.querySelector("span"); if (s) s.remove(); }; })(el.firstChild);
+        img.onload = (function (box) { return function () { var s = box.querySelector("span"); if (s && !box.classList.contains("app")) s.remove(); }; })(el.firstChild);
         img.onerror = (function (im) { return function () { im.remove(); }; })(img);
         img.src = m.games.art(it.id, "box", Math.round(COVER * em * 2.6));
         el.firstChild.appendChild(img);

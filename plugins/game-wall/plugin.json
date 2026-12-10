@@ -2,7 +2,7 @@
   "id": "game-wall",
   "name": "Game Wall",
   "author": "Mirmire",
-  "version": 1,
+  "version": 2,
   "description": "A Big Picture that is one wall of covers: every game, your favorites, what you played last, or one console at a time. Reads only your library, and nothing leaves your device.",
   "kind": "bigpicture",
   "entry": "index.html",

@@ -2,7 +2,7 @@
   "id": "frost",
   "name": "Frost",
   "author": "Mirmire",
-  "version": 2,
+  "version": 3,
   "description": "A Big Picture made of frosted glass: the selected game's artwork fills the screen with its logo, your games sit in a row of rounded tiles, and the shelf, the time and a dock of shortcuts float over it on panes of soft, see-through glass that take their color from the art. Reads only your library, and nothing leaves your device.",
   "kind": "bigpicture",
   "entry": "index.html",

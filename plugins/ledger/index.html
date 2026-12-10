@@ -44,6 +44,7 @@
   body.game .side { display: flex; }
   .cover { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; }
   .cover img { max-width: 100%; max-height: 100%; border-radius: .4em; }
+  .cover img.app { max-width: 45%; max-height: 45%; border-radius: 0; }
   .facts { flex: none; font-size: .8em; line-height: 1.7; color: var(--on-surface-variant); }
   .facts div { display: flex; gap: .8em; white-space: nowrap; }
   .facts span:first-child { flex: none; width: 6.5em; text-transform: uppercase; color: var(--primary); }
@@ -192,6 +193,9 @@
   var timers = {};
   function later(key, ms, fn) { clearTimeout(timers[key]); timers[key] = setTimeout(fn, ms); }
 
+  /** An app with no cover of its own (an Android game, a port, Moonlight): its "cover" is just the app's icon. */
+  function appIcon(g) { return !!g && (g.appIcon === true || /\/stream-icons\//.test(g.cover || "")); }
+
   /** The cover and the facts, once you've stopped on a game for a moment. */
   function side() {
     var row = rowsOf(here())[at()], g = row && row.game;
@@ -200,6 +204,7 @@
     $("cover").innerHTML = "";
     var img = new Image();
     img.onerror = function () { img.remove(); };
+    if (appIcon(g)) img.className = "app";    // an app's icon, shown as an icon rather than filling the side
     img.src = m.games.art(g.id, "box", 420);
     $("cover").appendChild(img);
     // Each line: what it is, then the fact; a picture leads the ones that have one.

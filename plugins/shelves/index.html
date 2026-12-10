@@ -114,6 +114,8 @@
   .lid .out { background: var(--case); }
   .lid .out.wide { background: linear-gradient(var(--case), color-mix(in srgb, var(--case) 45%, #000)); }
   .lid .out.wide .cover { object-fit: contain; object-position: 50% 100%; }
+  /* An app with no cover of its own: its icon whole in the middle of the box, not stretched over it. */
+  .lid .out img.cover.app { inset: 27% 25%; width: 50%; height: 46%; object-fit: contain; object-position: 50% 50%; }
   .lid .out .band { position: absolute; left: 10%; width: 80%; top: 6%; height: 18%; object-fit: contain; }
   .lid .out::after { content: ""; position: absolute; inset: 0; background: linear-gradient(105deg, rgba(255, 255, 255, .18), transparent 32%, transparent 62%, rgba(0, 0, 0, .25)); }
   .lid .in { transform: rotateY(180deg); background: var(--inside); box-shadow: inset 0 0 0 calc(var(--ch) * .012) var(--case); }
@@ -217,6 +219,7 @@
   .realcart { max-width: calc(var(--m) * 1.05); max-height: calc(var(--m) * .95); object-fit: contain; filter: drop-shadow(0 .6em 1em rgba(0, 0, 0, .55)); animation: bob 5s ease-in-out infinite; }
   .digital { width: calc(var(--m) * .8); aspect-ratio: 1.6; border-radius: 6%; overflow: hidden; position: relative; background: #111; box-shadow: 0 .6em 1.2em rgba(0, 0, 0, .55); animation: bob 5s ease-in-out infinite; }
   .digital img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(.55); }
+  .digital.app img { inset: 14% 0 auto; height: 52%; object-fit: contain; filter: none; }   /* an app's icon, whole */
   .digital span { position: absolute; left: 7%; bottom: 9%; right: 7%; font-size: .85em; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: #fff; }
 
   /* ------------------------------------------------------------ Putting the shelves in order */
@@ -479,6 +482,9 @@
   // ---------------------------------------------------------------- The open box
   var opened = null;     // { g, d (its details), media, at, focus (what the D-pad is on) }
 
+  /** An app with no cover of its own (an Android game, a port, Moonlight): its "cover" is just the app's icon. */
+  function appIcon(g) { return !!g && (g.appIcon === true || /\/stream-icons\//.test(g.cover || "")); }
+
   /** What the game comes on, for the tray: a scan of the real thing when the library has one, or one drawn here. */
   function medium(g, c, tray) {
     tray.innerHTML = "";
@@ -498,7 +504,7 @@
         var l = el("div", "label", cart); l.style.cssText = "left:" + s.l[0] + "%;top:" + s.l[1] + "%;width:" + s.l[2] + "%;height:" + s.l[3] + "%";
         el("img", "", l).src = box;
       } else {
-        var dg = el("div", "digital", tray); el("img", "", dg).src = box; el("span", "", dg).textContent = "Digital";
+        var dg = el("div", "digital" + (appIcon(g) ? " app" : ""), tray); el("img", "", dg).src = box; el("span", "", dg).textContent = "Digital";
       }
     }
     drawn();
@@ -521,7 +527,7 @@
     var head = el("div", "head", p), logo = el("div", "logo", head), title = el("h2", "", logo), mark = new Image();
     title.textContent = g.title;
     mark.onload = function () { if (mark.naturalWidth > 1) { logo.innerHTML = ""; logo.appendChild(mark); } };
-    mark.src = m.games.art(g.id, "marquee", 500);
+    if (!appIcon(g)) mark.src = m.games.art(g.id, "marquee", 500);    // an app's "logo" is only its icon: its name reads better
     // The console's logo in the corner (in the ink the page's paper wants), or its name where there's no logo.
     var sys = el("div", "sys", head), sysLogo = logoOf(r.id, r.c.kind === "dvd");
     if (sysLogo) cropped(sysLogo, function (url) { var i = el("img", "", sys); i.alt = r.name; i.src = url; });
@@ -647,6 +653,7 @@
       var src = logoOf(r.id, inkOn(color) !== "#1b1b20"); if (!src) return;
       cropped(src, function (url) { var b = el("img", "band", out); b.alt = ""; b.src = url; });
     };
+    $("lidArt").classList.toggle("app", appIcon(g));
     $("lidArt").src = m.games.art(g.id, "box", Math.round(G.h * 1.2));
     page(g, opened.d, r);
     medium(g, c, $("tray"));

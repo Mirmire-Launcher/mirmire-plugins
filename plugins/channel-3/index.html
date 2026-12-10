@@ -257,6 +257,9 @@
     if (g && !covers[g.id]) soon("cover", 140, function () { cover(g); });
   }
 
+  /** An app with no cover of its own: its "cover" is just the app's icon. */
+  function appIcon(g) { return !!g && (g.appIcon === true || /\/stream-icons\//.test(g.cover || "")); }
+
   // Covers, a few kept: each is drawn small, so it comes out in the tube's own dots.
   var covers = {}, coverIds = [];
   function cover(g) {
@@ -379,7 +382,8 @@
       var it2 = list[sel], box = Math.min(sw, L.listH - 12 - 52), cv = covers[it2.id];
       g.fillStyle = mix(C.win, "#000000", .4); g.fillRect(sx, sy, sw, box);
       if (cv && cv.img) {
-        var iw = cv.img.naturalWidth, ih = cv.img.naturalHeight, k = Math.min(sw / iw, box / ih), dw = Math.round(iw * k), dh = Math.round(ih * k);
+        // An app's icon (an Android game, a port, Moonlight) is drawn smaller, as an icon, not filling the frame.
+        var iw = cv.img.naturalWidth, ih = cv.img.naturalHeight, k = Math.min(sw / iw, box / ih) * (appIcon(it2) ? .55 : 1), dw = Math.round(iw * k), dh = Math.round(ih * k);
         g.imageSmoothingEnabled = true; g.drawImage(cv.img, sx + Math.round((sw - dw) / 2), sy + Math.round((box - dh) / 2), dw, dh); g.imageSmoothingEnabled = false;
       } else wrap(it2.t, cols - 2).slice(0, 4).forEach(function (line, i) { text(g, line, sx + 6, sy + 8 + i * 9, C.dim); });
       var fy = sy + box + 5, facts = [];

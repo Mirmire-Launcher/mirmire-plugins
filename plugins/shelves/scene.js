@@ -255,6 +255,9 @@ function down(c, img, x, y, long, thick) {
   c.restore();
 }
 
+/** An app with no cover of its own: its "cover" is just the app's icon. */
+function appIcon(g) { return !!g && (g.appIcon === true || /\/stream-icons\//.test(g.cover || "")); }
+
 /** The sleeve of [g]: back, spine and front in one picture. [shape] is the front's width ÷ height on the box it's for. */
 function sleeve(g, row, box) {
   const cv = document.createElement("canvas"); cv.width = TEX_W; cv.height = TEX_H;
@@ -269,7 +272,14 @@ function sleeve(g, row, box) {
     c.fillStyle = color; c.fillRect(0, 0, W, H);
     // The front: the cover, cut to the shape of the box's front. A jewel case shows its dark hinge down the left.
     const hinge = jewel ? fw * 0.09 : 0;
-    if (cover) {
+    if (cover && appIcon(g)) {
+      // An app with no cover of its own (an Android game, a port, Moonlight): its icon whole on a box in the console's
+      // colour, with its name under it, rather than the icon stretched over the box.
+      const s = (fw - hinge) * 0.46, cx = fx + hinge + (fw - hinge) / 2;
+      c.drawImage(cover, cx - s / 2, H * 0.26, s, s);
+      c.fillStyle = light ? "#1b1b20" : "#f2f2f5"; c.font = "700 " + Math.round(H * 0.06) + "px system-ui, sans-serif"; c.textAlign = "center";
+      wrap(c, g.title, cx, H * 0.26 + s + H * 0.1, (fw - hinge) * 0.84, H * 0.075);
+    } else if (cover) {
       const a = cover.naturalWidth / cover.naturalHeight, want = shape * (fw - hinge) / fw;
       if (a > want * 1.3) {
         // A cover much wider than the box (an American SNES or N64 box on an upright case): printed whole across the
@@ -327,7 +337,7 @@ function sleeve(g, row, box) {
     // Every box of a kind keeps that kind's real shape, whatever the shape of its scan: a wide cover is fitted onto it (see paint).
     paint();
   });
-  image(m.games.art(g.id, "marquee", 320)).then((i) => { if (i) { mark = i; paint(); } });
+  if (!appIcon(g)) image(m.games.art(g.id, "marquee", 320)).then((i) => { if (i) { mark = i; paint(); } });   // an app's is its icon again
   // Mirmire answers these two only for games whose box was scanned that way (and not at all before API 8).
   image(m.games.art(g.id, "spine", 512)).then((i) => { if (i) { spine = i; paint(); } });
   image(m.games.art(g.id, "back", 512)).then((i) => { if (i) { back = i; paint(); } });

@@ -2,7 +2,7 @@
   "id": "timeline",
   "name": "Timeline",
   "author": "Mirmire",
-  "version": 1,
+  "version": 2,
   "description": "A Big Picture that lays your library along a line in the order the games came out, year by year, with a map of the whole span along the bottom. Walk through it a game at a time, or jump a year or a decade. Reads only your library, and nothing leaves your device.",
   "kind": "bigpicture",
   "entry": "index.html",

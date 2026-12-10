@@ -181,6 +181,8 @@
   #shelf .key { min-width: 1.6em; height: 1.45em; font-size: .62em; background: rgba(255, 255, 255, .2); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
   /* Touch: what a finger does, and no button hints. */
   .hint .touchonly, body.touch .hint .padonly { display: none; }
+  /* Each hint does what its button does when tapped; Menu stays by touch too, so it's one tap to Mirmire's menu. */
+  .hint [data-act] { cursor: pointer; }
   body.touch .hint .touchonly { display: inline-flex; }
   body.crowded .hint { display: none; }     /* no room beside the dock (see roomForHints) */
   body.touch #shelf .keys { display: none; }
@@ -257,16 +259,16 @@
 <div class="glass" id="shelves"><div class="list"><div class="inner"></div></div></div>
 
 <div class="glass hint left">
-  <span class="padonly"><span class="key">Y</span>Details</span>
-  <span class="padonly"><span class="key">X</span>Favorite</span>
+  <span class="padonly" data-act="y"><span class="key">Y</span>Details</span>
+  <span class="padonly" data-act="x"><span class="key">X</span>Favorite</span>
   <span class="touchonly">Hold a game for details</span>
 </div>
 <div class="glass" id="dock"></div>
 <div class="glass" id="label"></div>
 <div class="glass hint right">
-  <span class="padonly" id="hintA"><span class="key">A</span><span>Play</span></span>
-  <span class="padonly"><span class="key"><svg class="g" viewBox="0 0 24 24" style="width:1.05em;height:1.05em;fill:currentColor"><path d="M4 6.5h16v2H4zm0 4.5h16v2H4zm0 4.5h16v2H4z"/></svg></span>Menu</span>
+  <span class="padonly" id="hintA" data-act="a"><span class="key">A</span><span>Play</span></span>
   <span class="touchonly">Tap a game again to play</span>
+  <span class="both" data-act="menu"><span class="key"><svg class="g" viewBox="0 0 24 24" style="width:1.05em;height:1.05em;fill:currentColor"><path d="M4 6.5h16v2H4zm0 4.5h16v2H4zm0 4.5h16v2H4z"/></svg></span>Menu</span>
 </div>
 
 <!-- Shown from the first moment, until the library has arrived. -->
@@ -758,7 +760,7 @@
     if (id === heroFor) return;
     heroFor = id;
     var token = ++heroToken;
-    if (!g) { backdrop(null); return; }
+    if (!g || appIcon(g)) { backdrop(null); return; }    // an app's icon is no picture to fill the screen with
     var img = new Image(), src = m.games.art(g.id, "fanart", Math.min(1600, Math.round(W * Math.min(2, window.devicePixelRatio || 1))));
     img.onload = function () { if (token === heroToken) backdrop(img, src); };
     img.onerror = function () { if (token === heroToken) backdrop(null); };
@@ -790,6 +792,7 @@
     var title = el("h1");
     title.textContent = g.title;
     fitTitle(title);
+    if (appIcon(g)) { put(title); return; }     // an app's "logo" is only its icon again: its name reads better
     var logo = new Image();
     logo.alt = g.title;
     logo.onload = function () { put(logo); };
@@ -857,12 +860,15 @@
   /** What a tile shows, so a tile is built again only when that changes and a sync doesn't make the row blink. */
   function signature(g) { return [g.title, g.favorite, g.onDevice].join("|"); }
 
+  /** An app with no cover of its own (an Android game, a port, Moonlight): its "cover" is just the app's icon. */
+  function appIcon(g) { return !!g && (g.appIcon === true || /\/stream-icons\//.test(g.cover || "")); }
+
   function tile(g) {
     var t = el("div", "tile");
     t.sig = signature(g);
     t.dataset.id = g.id;
     var card = t.appendChild(el("div", "card"));
-    // No cover: a block of glass with the console's icon and the name. A streaming app: the same, with the app's own
+    // No cover: a block of glass with the console's icon and the name. An app: the same, with the app's own
     // icon, rather than the icon stretched over the tile as if it were a box.
     function block(icon, app) {
       var n = el("div", "none");
@@ -879,7 +885,7 @@
       blocksSoon(0);
     }
     var size = Math.round(T * 1.25 * Math.min(2, window.devicePixelRatio || 1));
-    if (g.system === "streaming") block(m.games.art(g.id, "box", size), true);
+    if (appIcon(g)) block(m.games.art(g.id, "box", size), true);
     else {
       var img = new Image();
       img.decoding = "async";
@@ -1228,8 +1234,19 @@
     align();
   }
 
+  function hintAct(act) {
+    var g = selected();
+    if (act === "menu") m.bigPicture.menu();
+    else if (act === "a") play();
+    else if (act === "x") favorite();
+    else if (act === "y" && g) m.games.open(g.id);
+  }
+
   document.addEventListener("pointerdown", function (e) {
     if (e.pointerType === "mouse" && e.button !== 0) return;
+    // A button hint does what its button does, at once: touch mode would swap the hints before a click landed.
+    var h = e.target.closest(".hint [data-act]");
+    if (h) { e.preventDefault(); hintAct(h.dataset.act); return; }
     if (e.pointerType !== "mouse") touching(true);
     clearInterval(gliding);
     var t = e.target.closest(".tile");
@@ -1292,6 +1309,7 @@
       else if (!e.target.closest("#shelves")) openShelves(false);
       return;
     }
+    if (e.target.closest(".hint [data-act]")) return;    // done on pointerdown
     if (e.target.closest("#shelf")) openShelves(true);
     else if (d) { var i = Number(d.dataset.i); dockAt = i; slideLens(i, !document.body.classList.contains("dock-on")); showLabel(i); DOCK[i].run(); }
     else if (t) { var j = Number(t.dataset.i); if (j === at()) play(); else move(j - at()); }
