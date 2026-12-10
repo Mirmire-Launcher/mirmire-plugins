@@ -26,7 +26,7 @@ SIZES = {"small", "wide", "medium", "large", "tall", "full"}
 PERMISSIONS = {"internet", "library", "achievements", "ai", "emulators", "system", "romm", "homeassistant"}
 KINDS = {"widget", "bigpicture"}  # a widget for the Home page (the default), or a whole Big Picture
 BIG_PICTURE_API = 4               # the first window.mirmire with Big Picture plugins
-KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind", "sounds", "music", "edgeToEdge", "category"}
+KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind", "sounds", "music", "edgeToEdge", "category", "dialogs"}
 # A Big Picture's own menu sounds, named as a theme names them; any it leaves out stay the player's theme's.
 SOUNDS = {"move", "select", "back", "tab", "menu", "favorite", "launch", "edge"}
 AUDIO = re.compile(r"^[A-Za-z0-9_./-]{1,80}\.(wav|ogg|mp3)$", re.I)
@@ -122,6 +122,8 @@ def check(folder: Path):
         music = []
     if "edgeToEdge" in m and (not isinstance(m["edgeToEdge"], bool) or kind != "bigpicture"):
         problems.append('"edgeToEdge" is true or false, for a Big Picture only')
+    if "dialogs" in m and (m["dialogs"] != "glass" or kind != "bigpicture"):
+        problems.append('"dialogs" is "glass", for a Big Picture only')
     if (sounds or music) and kind != "bigpicture":
         problems.append('"sounds" and "music" are for a Big Picture; a widget has none')
     for name in sounds:

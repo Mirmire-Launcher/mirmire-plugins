@@ -9,6 +9,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#timeline" title="Timeline"><img src="plugins/timeline/icon.png" width="64" height="64" alt="Timeline"></a>
   <a href="#shelves" title="Shelves"><img src="plugins/shelves/icon.png" width="64" height="64" alt="Shelves"></a>
   <a href="#channel-3" title="Channel 3"><img src="plugins/channel-3/icon.png" width="64" height="64" alt="Channel 3"></a>
+  <a href="#frost" title="Frost"><img src="plugins/frost/icon.png" width="64" height="64" alt="Frost"></a>
   <a href="#romm" title="RomM"><img src="plugins/romm/icon.png" width="64" height="64" alt="RomM"></a>
   <a href="#ad-blocker" title="Ad blocker"><img src="plugins/ad-blocker/icon.png" width="64" height="64" alt="Ad blocker"></a>
   <a href="#home-assistant" title="Home Assistant"><img src="plugins/home-assistant/icon.png" width="64" height="64" alt="Home Assistant"></a>
@@ -35,7 +36,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | ![Crossbar, a Big Picture in the style of 2000s console menus](screenshots/crossbar-all-games.jpg) | ![Shelves, a Big Picture of games in their boxes on wooden shelves](screenshots/shelves-shelf.jpg) |
 | ![The Home Assistant widget: lights, sensors and climate](screenshots/home-assistant-large.jpg) | ![The Proxmox widget: CPU, memory, storage and guests](screenshots/proxmox-large.jpg) |
 
-25 plugins in 7 categories: [Big Picture](#big-picture) (6), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+26 plugins in 7 categories: [Big Picture](#big-picture) (7), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
@@ -53,6 +54,7 @@ A whole Big Picture of your own, picked in **Settings › Layout › Big Picture
 | <img src="plugins/timeline/icon.png" width="36" height="36" alt=""><br>**[Timeline](#timeline)** | Your library along a line in the order the games came out, year by year, with a map of the whole span. | Read your library |
 | <img src="plugins/shelves/icon.png" width="36" height="36" alt=""><br>**[Shelves](#shelves)** | A room of shelves, one for each console, with the console at its end and your games standing on it in their boxes. Take a box down and open it: disc or cartridge on one side, details, pictures and video on the other, and its manual to read when it has one. | Read your library |
 | <img src="plugins/channel-3/icon.png" width="36" height="36" alt=""><br>**[Channel 3](#channel-3)** | An old television: a pixel menu on a tube with scanlines, each console on its own channel, snow between channels and its own chip sounds. RetroArch games can start with the CRT effect too. | Read your library |
+| <img src="plugins/frost/icon.png" width="36" height="36" alt=""><br>**[Frost](#frost)** | Frosted glass over the selected game's artwork and logo: your games in a row of rounded tiles, with the shelf, the time and a dock of shortcuts on panes of glass tinted by the art. | Read your library |
 
 <a id="game-wall"></a>
 
@@ -154,6 +156,23 @@ Every list is a channel: **01** all games, **02** favorites, **03** played latel
 **Channel 00** is setup. **CRT effect in games** (on to begin with) starts games that run in RetroArch with CRT scanlines while Channel 3 is your Big Picture, so the game looks like the menu; it takes the place of the game's own screen effect and of upscaling for that launch, and your RetroArch settings stay as they are. Handheld consoles keep their own look, and emulators other than RetroArch aren't changed. The other switches are the menu's own: how strong its scanlines are, curved glass or a flat screen, and whether the background drifts.
 
 The sounds are its own, made of square waves and noise as a console's sound chip made them ([tools/channel3_assets.py](tools/channel3_assets.py) writes them and the icon); the music stays your theme's. The CRT effect in games needs Mirmire with plugin API 10; on an older Mirmire that line says so and everything else works.
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="frost"></a>
+### <img src="plugins/frost/icon.png" width="32" height="32" alt=""> Frost
+
+`Big Picture` · Can: Read your library · [Files](plugins/frost)
+
+Big Picture made of frosted glass. The selected game's artwork fills the screen (its fan art, or a screenshot shown with its pixels square), with the game's logo large on the left, or its name when it has none. Under it a pane says what's worth knowing: whether it's ready to play or still to download, when you last played it, the time played, its rating, its console, publisher and year. Your games are in a row of rounded tiles that slide through a lens of thick glass glowing in your theme's color; the game in it is lifted, and a gleam crosses it as you reach it. The shelf you're on, the time and battery, a dock of shortcuts and the button hints float over the picture on panes of liquid glass: the art shows through them softened, bent at their rounded edges as thick glass bends what's behind it, with light catching the rim. In the dock a drop of glass slides from button to button, stretching as it goes.
+
+The shelves are **Continue playing** (the games you played last, newest first), **Favorites**, **All games**, then one for each console. **Left** and **right** move along the row, **L2** and **R2** ten games at a time, and **L1** and **R1** change shelf; **up** goes to the shelf, where **A** lists them all. **Down** goes to the dock: Search, the game's details, Favorite, Shelves, Quick settings, Settings and Exit. **A** plays (a game not on the device yet opens its page to download it), **X** marks a favorite, **Y** opens the game's page, **Select** searches, and **B** goes back to the start of the row. By touch: tap a game to choose it and again to play, hold it for its page, drag or flick the row, and tap the shelf or the dock.
+
+The glass costs next to nothing to draw: rather than filtering the screen behind each pane every frame (with a CSS `backdrop-filter`), Frost draws each pane's glass once, into a canvas of its own, when you choose a game, softened and bent at the edge by the same rounded-box lens a shader would use. So it keeps a steady frame rate on a handheld.
+
+Frost's options (the cube in the dock, or the plugin's settings) choose between that **Light** glass and **Live** glass, where the browser blurs and bends what's behind each pane on every frame (`backdrop-filter` with an SVG displacement map, as the CodePen demos do). **Automatic**, the default, tries Live the first time it opens on a device, watches the frame rate while you browse, and keeps Live only if the device stays smooth.
+
+Mirmire's own popups over Frost, such as Quick settings and search, are glass too (`"dialogs": "glass"` in its `plugin.json`): see-through, with the screen behind them softly blurred, on a Mirmire new enough to offer it. Until the library has arrived it shows panes of glass drifting over your theme's color, so the screen doesn't appear and then redraw itself. The [Frost theme](https://github.com/Mirmire-Launcher/mirmire-themes#frost) is made to go with it, and offers it when you choose the theme. [tools/frost_icon.py](tools/frost_icon.py) draws the icon.
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 

@@ -1,0 +1,85 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { font-family: system-ui, sans-serif; color: var(--on-background, #fff); padding: 6px 16px 32px; max-width: 720px; margin: 0 auto; }
+  h2 { font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--primary, #8fb4ff); margin: 22px 0 8px; }
+  p { color: var(--on-surface-variant, #bbb); font-size: 13px; margin: 4px 0 10px; line-height: 1.45; }
+  button { font: inherit; font-size: 15px; color: var(--on-surface, #fff); background: var(--surface-variant, #333); cursor: pointer; font-weight: 600;
+           border: 2px solid transparent; border-radius: 12px; padding: 10px 14px; outline: none; }
+  button:focus { border-color: var(--primary, #8fb4ff); }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .opt.on { background: var(--primary, #8fb4ff); color: var(--on-primary, #000); }
+  .what { background: var(--surface, #222); border-radius: 14px; padding: 10px 14px; margin-top: 10px; font-size: 14px; }
+  .done { margin-top: 26px; background: var(--primary, #8fb4ff); color: var(--on-primary, #000); width: 100%; }
+</style>
+</head>
+<body>
+  <h2>Glass</h2>
+  <p><b>Live</b> glass shows what's behind each pane as it moves, blurred and bent at the edge, as real glass would. It's the most work for the graphics chip. <b>Light</b> glass looks almost the same and costs nothing while you browse: each pane is drawn once when you choose a game.</p>
+  <div class="row" id="mode">
+    <button class="opt" data-v="auto">Automatic</button><button class="opt" data-v="live">Live</button><button class="opt" data-v="light">Light</button>
+  </div>
+  <div class="what" id="what"></div>
+  <div class="row" style="margin-top:10px"><button id="again">Check again</button></div>
+
+  <button class="done" id="done">Done</button>
+<script>
+"use strict";
+// What the Big Picture reads: "glass" = "auto" | "live" | "light", and, for Automatic, what it found on this device:
+// "glass-probe" = { mode: "live" | "light", fps, slow (share of slow frames, 0 to 1), at }.
+const $ = (id) => document.getElementById(id);
+let mode = mirmire.storage.get("glass") || "auto";
+function probe() { try { return JSON.parse(mirmire.storage.get("glass-probe") || "null"); } catch (e) { return null; } }
+
+function draw() {
+  $("mode").querySelectorAll(".opt").forEach((b) => b.classList.toggle("on", b.dataset.v === mode));
+  const p = probe(), what = $("what");
+  $("again").parentElement.hidden = mode !== "auto";
+  if (mode === "live") what.textContent = "Live glass on this device, whatever its frame rate.";
+  else if (mode === "light") what.textContent = "Light glass on this device.";
+  else if (!p) what.textContent = "Frost will try live glass the next time it opens and watch the frame rate for a few moments, then keep live glass if this device keeps up, or use light glass if it doesn't.";
+  else what.textContent = "On this device Automatic chose " + (p.mode === "live" ? "live" : "light") + " glass: " + p.fps + " frames a second while moving, " +
+    Math.round(p.slow * 100) + "% of them slow.";
+}
+$("mode").addEventListener("click", (e) => {
+  const b = e.target.closest(".opt");
+  if (!b) return;
+  mode = b.dataset.v;
+  mirmire.storage.set("glass", mode);
+  draw();
+});
+$("again").addEventListener("click", () => { mirmire.storage.set("glass-probe", null); draw(); $("done").focus(); });
+$("done").addEventListener("click", () => mirmire.close());
+
+// A controller's arrows: left and right along a row, up and down between rows.
+document.addEventListener("keydown", (e) => {
+  if (!["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  const all = [...document.querySelectorAll("button")].filter((x) => x.offsetParent !== null);
+  const cur = document.activeElement, i = all.indexOf(cur);
+  e.preventDefault();
+  if (i < 0) { all[0] && all[0].focus(); return; }
+  const r = cur.getBoundingClientRect();
+  if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+    const next = all[i + (e.key === "ArrowRight" ? 1 : -1)];
+    if (next && Math.abs(next.getBoundingClientRect().top - r.top) < r.height / 2) next.focus();
+    return;
+  }
+  const down = e.key === "ArrowDown";
+  const rows = all.filter((x) => { const t = x.getBoundingClientRect().top; return down ? t > r.top + r.height / 2 : t < r.top - r.height / 2; });
+  if (!rows.length) return;
+  const tops = rows.map((x) => x.getBoundingClientRect().top), rowTop = down ? Math.min(...tops) : Math.max(...tops);
+  const same = rows.filter((x) => Math.abs(x.getBoundingClientRect().top - rowTop) < 4);
+  same.sort((a, b) => Math.abs(a.getBoundingClientRect().left - r.left) - Math.abs(b.getBoundingClientRect().left - r.left));
+  same[0].focus();
+});
+
+draw();
+$("mode").querySelector(".opt.on").focus();
+</script>
+</body>
+</html>

@@ -1,0 +1,1457 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  /* touch-action: none, so a drag moves along the row (see Touch) instead of scrolling or zooming the page. */
+  html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none; -webkit-tap-highlight-color: transparent; }
+  html { background: #0c0e14; }
+  /* Placed inside the body, not with position: fixed: in Mirmire's web view, fixed boxes follow a larger area than the screen. */
+  body { position: relative; font-family: system-ui, sans-serif; color: #fff; font-size: calc(16px * var(--u, 1)); }
+
+  /* ---------------------------------------------------------------- The backdrop: the selected game's artwork
+
+     Two layers, so a new game's picture fades in over the last one. The one on top ("on") fades in; the one under it
+     stays as it was until that's done, so the screen never dims between two pictures. */
+  #stage { position: absolute; inset: 0; z-index: 0; overflow: hidden; background: #0c0e14; }   /* its own stack: its layers stay under the panes */
+  .hero { position: absolute; inset: 0; background: center / cover no-repeat; will-change: opacity, transform; }
+  .hero.pixel { image-rendering: pixelated; }
+  /* What keeps text and glass readable over any picture: darker towards the bottom, where the row and the dock are,
+     and towards the left, where the logo and the facts are. */
+  #scrim { position: absolute; inset: 0; z-index: 2;
+           background: var(--scrim); }
+  :root { --scrim: linear-gradient(0deg, rgba(6, 8, 14, .66) 0%, rgba(6, 8, 14, .4) 34%, rgba(6, 8, 14, .1) 62%, rgba(6, 8, 14, .24) 100%),
+                   linear-gradient(90deg, rgba(6, 8, 14, .45) 0%, rgba(6, 8, 14, 0) 58%); }
+
+  .lay { transition: opacity .5s ease; }
+  body:not(.l1) .lay.l1, body.l1 .lay.l0 { opacity: 0; transition: opacity 0s .5s; }   /* the old picture: gone once the new one is in */
+  body:not(.l1) .hero.l0, body.l1 .hero.l1 { z-index: 1; }
+
+  /* ---------------------------------------------------------------- Glass
+
+     Liquid glass without the cost of filtering the screen behind it every frame: when a game is selected, each pane
+     draws once, into a canvas of its own, the picture behind it, softened and bent at the pane's rounded edge as thick
+     glass bends what's behind it, with light catching the rim (see lens). Over it a tint, a highlight along the top
+     edge and a thin bright rim. */
+  .glass { position: absolute; overflow: hidden; isolation: isolate; border-radius: 999px;
+           background: rgba(22, 26, 38, .05); text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 0 .6em rgba(0, 0, 0, .35);
+           box-shadow: 0 .5em 1.6em rgba(0, 0, 0, .32), 0 .1em .3em rgba(0, 0, 0, .2); }
+  .glass > .frost { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; z-index: -3; pointer-events: none; }
+  body:not(.l1) .glass > .frost.l0, body.l1 .glass > .frost.l1 { z-index: -2; }
+  .glass::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+                   background: linear-gradient(180deg, rgba(255, 255, 255, .08) 0%, rgba(255, 255, 255, .02) 40%, rgba(255, 255, 255, 0) 54%),
+                               var(--tint, rgba(14, 18, 28, .3)); }
+  /* A little tint on the glass, so its text and icons stand out from any picture; a little more on the shelf list, which
+     is mostly text. The lens frame has none (see #frame). */
+  #shelves { --tint: rgba(14, 18, 28, .42); }
+  .glass::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+                  box-shadow: inset 1.5px 1.5px 1px 0 rgba(255, 255, 255, .6), inset -1.5px -1.5px 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .14); }
+
+  svg.g { width: 1.25em; height: 1.25em; fill: #fff; flex: none; display: block; }
+
+  /* ---------------------------------------------------------------- Top: the shelf you're on, and the time */
+  #shelf { left: calc(var(--side, 0px) + 1.4em); top: calc(var(--safe-top, 0px) + 1em); height: 2.7em; display: flex; align-items: center;
+           gap: .65em; padding: 0 1.1em 0 .35em; cursor: pointer; transition: transform .2s cubic-bezier(.2, .8, .2, 1); }
+  #shelf .badge { width: 2.05em; height: 2.05em; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+                  background: linear-gradient(160deg, var(--accent-hi, #8fb4ff), var(--accent, #4b6fd6)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .5), 0 .1em .3em rgba(0, 0, 0, .3); }
+  #shelf .badge img { width: 74%; height: 74%; object-fit: contain; }
+  #shelf .badge svg.g { width: 1.1em; height: 1.1em; }
+  #shelf .name { font-weight: 700; font-size: .95em; white-space: nowrap; line-height: 1.15; max-width: 14em; overflow: hidden; text-overflow: ellipsis; }
+  #shelf .count { font-size: .72em; opacity: .72; line-height: 1.2; }
+  #shelf .keys { display: flex; gap: .3em; margin-left: .3em; }
+  #shelf.focus { transform: scale(1.06); }
+  #shelf.focus::after { box-shadow: inset 0 1px 0 rgba(255, 255, 255, .6), inset 0 0 0 2px rgba(255, 255, 255, .7), 0 0 1.2em var(--accent-glow, rgba(120, 160, 255, .55)); }
+
+  #status { right: calc(var(--side, 0px) + 1.4em); top: calc(var(--safe-top, 0px) + 1em); height: 2.7em; display: flex; align-items: center; gap: .8em; padding: 0 1.2em; }
+  #status .time { font-weight: 700; font-size: 1.15em; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+  #status .batt { display: flex; align-items: center; gap: .3em; font-size: .78em; opacity: .9; }
+  #status .batt svg { width: 1.9em; height: 1em; }
+  #status .net svg.g { width: 1.15em; height: 1.15em; }
+  #status .net.off { opacity: .55; }
+  /* By touch, Mirmire shows its own Menu button in the top right corner for a while: the time moves clear of it. */
+  body.touch #status { right: calc(var(--side, 0px) + 9.2em); }
+
+  /* ---------------------------------------------------------------- The selected game: logo and facts */
+  #brand { position: absolute; z-index: 3; pointer-events: none; }
+  #brand .slot { position: absolute; left: 0; bottom: 0; width: 100%; height: 100%; display: flex; align-items: flex-end; }
+  #brand img { max-width: 100%; max-height: 100%; object-fit: contain; object-position: left bottom; filter: drop-shadow(0 .2em .6em rgba(0, 0, 0, .55)); }
+  #brand h1 { margin: 0; font-size: 2.6em; line-height: 1.05; font-weight: 800; letter-spacing: -.01em; text-shadow: 0 .06em .3em rgba(0, 0, 0, .65);
+              display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  #facts { height: 2.3em; display: flex; align-items: center; padding: 0 1.1em 0 .8em; gap: .55em; font-size: .9em; white-space: nowrap; max-width: calc(100% - 4em); z-index: 4; }
+  #facts .f { display: inline-flex; align-items: center; gap: .35em; }
+  #facts .f svg.g { width: 1.05em; height: 1.05em; }
+  #facts .dot { width: .26em; height: .26em; border-radius: 50%; background: rgba(255, 255, 255, .55); flex: none; }
+  #facts .ready { color: #9cf0bd; font-weight: 700; }
+  #facts .ready i { width: .55em; height: .55em; border-radius: 50%; background: var(--success, #4FD18B); box-shadow: 0 0 .5em var(--success, #4FD18B); }
+  #facts .get { color: #ffd88a; font-weight: 700; }
+  #facts .get svg.g { fill: #ffd88a; }
+  #facts .gold svg.g { fill: var(--gold, #FFC23D); }
+  #facts .heart svg.g { fill: var(--favorite, #FF6B8A); }
+  #facts .text { overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: .55em; }
+  #facts.swap { animation: rise .32s cubic-bezier(.2, .8, .2, 1); }
+  @keyframes rise { from { opacity: 0; transform: translateY(.35em); } }
+
+  /* ---------------------------------------------------------------- The row of games
+
+     The track slides so the selected game is always at the same place on the left; each tile is placed on the track
+     with a transform, and only the ones near the screen exist. */
+  #row { position: absolute; left: 0; right: 0; z-index: 4; }
+  #track { position: absolute; left: 0; top: 0; will-change: transform; transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+  .tile { position: absolute; left: 0; top: 0; width: var(--T); height: var(--T); will-change: transform; transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .3s; }
+  .tile .card { position: absolute; inset: 0; border-radius: 1.15em; overflow: hidden; background: rgba(255, 255, 255, .1);
+                box-shadow: 0 .45em 1.1em rgba(0, 0, 0, .45); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+  .tile .card img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .tile .card .none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: .8em; box-sizing: border-box; text-align: center;
+                      font-weight: 700; font-size: .85em; line-height: 1.2; background: linear-gradient(150deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, .04)); }
+  /* A game without a cover: a block of clear glass with its name on (see paintBlocks), lit along its rims. */
+  .tile .card.glassy { background: rgba(14, 18, 28, .28); }
+  .tile .card.glassy .none { flex-direction: column; gap: .45em; }
+  .tile .card.glassy .none img { position: static; width: 2.2em; height: 2.2em; object-fit: contain; opacity: .9; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+  .tile .card.glassy .none img.app { width: 3.2em; height: 3.2em; opacity: 1; }
+  .tile .card.glassy canvas.lensc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; }
+  .tile .card.glassy .none { background: linear-gradient(180deg, rgba(255, 255, 255, .06) 0%, rgba(255, 255, 255, 0) 45%, rgba(210, 225, 255, .07) 100%);
+                             text-shadow: 0 1px 2px rgba(0, 0, 0, .6), 0 0 .7em rgba(0, 0, 0, .4); }
+  .tile .card.glassy::after { box-shadow: inset 1px 1px 1px 0 rgba(255, 255, 255, .45), inset -1px -1px 1px 0 rgba(255, 255, 255, .22), inset 0 0 0 1px rgba(255, 255, 255, .12); }
+  /* Every tile is a little slab of glass: a bevel along its top edge and a fine rim. */
+  .tile .card::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+                       background: linear-gradient(160deg, rgba(255, 255, 255, .22) 0%, rgba(255, 255, 255, 0) 32%);
+                       box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .14); }
+  .tile .heart { position: absolute; right: .45em; top: .45em; width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; z-index: 2;
+                 background: rgba(10, 12, 20, .55); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+  .tile .heart svg.g { width: .95em; height: .95em; fill: var(--favorite, #FF6B8A); }
+  .tile .away { position: absolute; left: .45em; bottom: .45em; width: 1.5em; height: 1.5em; border-radius: 50%; display: grid; place-items: center; z-index: 2;
+                background: rgba(10, 12, 20, .6); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .25); }
+  .tile .away svg.g { width: 1em; height: 1em; }
+  .tile.dim .card img { filter: saturate(.55) brightness(.8); }
+  /* The selected game is lifted and larger, and sits in a lens of thick glass that stays in place while the row slides
+     through it (#frame, drawn like the panes but hollow), and a gleam crosses it as you reach it (see gleam). */
+  .tile .shine { position: absolute; inset: 0; border-radius: 1.15em; overflow: hidden; pointer-events: none; z-index: 3; }
+  .tile .shine i { position: absolute; top: -20%; bottom: -20%; left: 0; width: 45%; transform: translateX(-160%) skewX(-18deg);
+                   background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, .32), rgba(255, 255, 255, 0)); }
+  .tile.on .card { box-shadow: 0 0 0 1px rgba(255, 255, 255, .4), 0 .25em .7em rgba(0, 0, 0, .45); }
+  #frame { background: none; pointer-events: none; z-index: 5; transition: opacity .25s; box-shadow: none; }
+  #frameGlow { position: absolute; pointer-events: none; z-index: 4; transition: opacity .25s;
+               box-shadow: 0 0 1.6em .1em var(--accent-glow, rgba(120, 160, 255, .55)), 0 1em 2em rgba(0, 0, 0, .4); }
+  #frame::before { display: none; }
+  /* Where the glass meets the picture: light along the inner edge's lower side, shade along its upper side. */
+  #frame .inner { position: absolute; border-radius: var(--hole-r, 1.3em); pointer-events: none;
+                  box-shadow: 0 0 0 1px rgba(255, 255, 255, .28), inset 0 1.5px 2px rgba(0, 0, 0, .35), 0 1px 0 1px rgba(255, 255, 255, .16); }
+  body.away-row #frame, body.away-row #frameGlow { opacity: .45; }
+  #frame.none, #frame.none + #frameGlow { opacity: 0 !important; }
+
+  /* Live glass (see glassMode): the browser filters what's behind each pane as it draws, as the demos in CSS-Tricks'
+     Liquid Glass roundup do: blurred, bent at the edge by an SVG displacement map made for that pane, richer in color.
+     The panes' own canvases aren't drawn then. The frame is cut to a ring, so the game in it stays clear. */
+  body.live .glass > .frost { display: none; }
+  body.live #frame { -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+                     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); box-sizing: border-box; padding: var(--rim, 8px); }  .empty { position: absolute; left: 0; top: 0; height: var(--T); display: flex; flex-direction: column; justify-content: center; padding: 0 1.6em; border-radius: 1.3em; }
+  .empty b { font-size: 1.15em; }
+  .empty span { opacity: .75; font-size: .85em; margin-top: .3em; }
+
+  /* ---------------------------------------------------------------- The dock and the hints */
+  /* Centred by measure (left in pixels, not a transform), so its frost lines up. */
+  #dock { left: 50%; bottom: calc(var(--safe-bottom, 0px) + .9em); height: 3.3em; display: flex; align-items: center; gap: .35em; padding: 0 .55em; }
+  #dock button { all: unset; width: 2.6em; height: 2.6em; border-radius: 50%; display: grid; place-items: center; cursor: pointer; position: relative;
+                 transition: transform .2s cubic-bezier(.2, .8, .2, 1), background-color .2s; }
+  #dock button:active { transform: scale(.9); }
+  #dock button.focus { transform: scale(1.18); }      /* magnified under the lens */
+  /* One drop of glass that slides between the buttons, stretching as it goes, rather than a highlight on each. */
+  #dockLens { position: absolute; left: 0; top: 50%; width: 2.6em; height: 2.6em; margin-top: -1.3em; border-radius: 1.3em; pointer-events: none; opacity: 0;
+              background: radial-gradient(120% 90% at 30% 20%, rgba(255, 255, 255, .3), rgba(255, 255, 255, .08) 60%, rgba(255, 255, 255, .14));
+              box-shadow: inset 1.5px 1.5px 1px 0 rgba(255, 255, 255, .65), inset -1px -1px 1px 0 rgba(255, 255, 255, .35), 0 .2em .6em rgba(0, 0, 0, .3),
+                          0 0 1em var(--accent-glow, rgba(120, 160, 255, .5));
+              transition: opacity .2s; will-change: transform; }
+  body.dock-on #dockLens { opacity: 1; }
+  #dock button.on svg.g { fill: var(--favorite, #FF6B8A); }
+  #label { height: 2em; padding: 0 .95em; display: flex; align-items: center; font-size: .82em; font-weight: 700; white-space: nowrap; z-index: 6;
+           opacity: 0; transform: translateY(.4em); transition: opacity .18s, transform .18s; pointer-events: none; }
+  #label.show { opacity: 1; transform: none; }
+
+  .hint { bottom: calc(var(--safe-bottom, 0px) + 1.25em); height: 2.55em; display: flex; align-items: center; gap: .9em; padding: 0 1em 0 .4em; font-size: .86em; font-weight: 600; }
+  .hint.left { left: calc(var(--side, 0px) + 1.4em); }
+  .hint.right { right: calc(var(--side, 0px) + 1.4em); }
+  .hint span { display: inline-flex; align-items: center; gap: .42em; }
+  body.touch .hint { padding-left: 1em; }
+  /* A button's letter, centred in its circle (display is set here with .hint's own spans in mind, which are flex too). */
+  .hint .key, #shelf .key, .key { min-width: 1.75em; height: 1.75em; padding: 0 .3em; box-sizing: border-box; border-radius: 1em; display: inline-flex; align-items: center; justify-content: center;
+         line-height: 1; text-align: center; font-size: .82em; font-weight: 800;
+         background: rgba(255, 255, 255, .92); color: #111522; box-shadow: 0 .08em .2em rgba(0, 0, 0, .35); }
+  #shelf .key { min-width: 1.6em; height: 1.45em; font-size: .62em; background: rgba(255, 255, 255, .2); color: #fff; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+  /* Touch: what a finger does, and no button hints. */
+  .hint .touchonly, body.touch .hint .padonly { display: none; }
+  body.touch .hint .touchonly { display: inline-flex; }
+  body.crowded .hint { display: none; }     /* no room beside the dock (see roomForHints) */
+  body.touch #shelf .keys { display: none; }
+
+  /* ---------------------------------------------------------------- The shelf list (A on the shelf, or a tap on it) */
+  #shelves { left: calc(var(--side, 0px) + 1.4em); width: 17em; border-radius: 1.4em; padding: .45em; box-sizing: border-box; z-index: 8;
+             opacity: 0; transform: translateY(-.5em) scale(.97); transform-origin: top left; transition: opacity .2s, transform .22s cubic-bezier(.2, .8, .2, 1); pointer-events: none; }
+  #shelves.open { opacity: 1; transform: none; pointer-events: auto; }
+  #shelves .list { position: relative; overflow: hidden; }
+  #shelves .inner { transition: transform .22s cubic-bezier(.2, .8, .2, 1); }
+  #shelves .opt { height: 2.5em; display: flex; align-items: center; gap: .7em; padding: 0 .8em; border-radius: 1em; cursor: pointer; }
+  #shelves .opt .pic { width: 1.5em; height: 1.5em; display: grid; place-items: center; flex: none; }
+  #shelves .opt .pic img { width: 100%; height: 100%; object-fit: contain; }
+  #shelves .opt .nm { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: .92em; }
+  #shelves .opt .ct { opacity: .65; font-size: .8em; font-variant-numeric: tabular-nums; }
+  #shelves .opt.focus { background: rgba(255, 255, 255, .2); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .4), inset 0 0 0 1px rgba(255, 255, 255, .3); }
+  #shelves .opt.cur .nm::after { content: " •"; color: var(--accent-hi, #8fb4ff); }
+
+  @media (max-width: 520px) { #status .batt { display: none; } }
+
+  /* ---------------------------------------------------------------- Until the library has arrived
+
+     Panes of glass drifting over the theme's color with a light passing through them, so the screen doesn't appear and
+     then redraw itself as the games come in. It fades out once they (and the first picture) are there. */
+  #splash { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden;
+            background: radial-gradient(120% 90% at 30% 20%, var(--sp1, #34406a), var(--sp2, #161b30) 55%, #07080d); transition: opacity .55s ease, visibility 0s .55s; }
+  #splash.gone { opacity: 0; visibility: hidden; }
+  #splash .pane { position: absolute; border-radius: 3.5vh; background: linear-gradient(160deg, rgba(255, 255, 255, .2), rgba(255, 255, 255, .05));
+                  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .45), inset 0 0 0 1px rgba(255, 255, 255, .14), 0 2vh 5vh rgba(0, 0, 0, .35);
+                  animation: drift 6s ease-in-out infinite alternate; }
+  #splash .pane:nth-of-type(1) { width: 34vh; height: 34vh; left: calc(50% - 44vh); top: 16vh; }
+  #splash .pane:nth-of-type(2) { width: 26vh; height: 26vh; left: calc(50% + 16vh); top: 52vh; animation-delay: -2s; }
+  #splash .pane:nth-of-type(3) { width: 18vh; height: 18vh; left: calc(50% + 26vh); top: 12vh; animation-delay: -4s; border-radius: 50%; }
+  #splash .glow { position: absolute; width: 70vh; height: 70vh; border-radius: 50%; background: radial-gradient(closest-side, var(--sp-glow, rgba(140, 170, 255, .35)), transparent);
+                  animation: pulse 3.2s ease-in-out infinite; }
+  #splash .brand { position: relative; height: 15vh; color: #fff; filter: drop-shadow(0 .6vh 1.6vh rgba(0, 0, 0, .35)); }
+  #splash h2 { position: relative; margin: 3vh 0 .8vh; font-size: 4.6vh; font-weight: 800; letter-spacing: .04em; }
+  #splash p { position: relative; margin: 0; font-size: 2.2vh; opacity: .78; }
+  #splash .bar { position: relative; width: 22vh; height: .6vh; margin-top: 3vh; border-radius: 1vh; overflow: hidden; background: rgba(255, 255, 255, .16); }
+  #splash .bar i { position: absolute; inset: 0; width: 40%; border-radius: inherit; background: rgba(255, 255, 255, .85); animation: slide 1.3s ease-in-out infinite; }
+  @keyframes drift { from { transform: translate(0, 0) rotate(-4deg); } to { transform: translate(2vh, -3vh) rotate(5deg); } }
+  @keyframes pulse { 0%, 100% { transform: scale(.92); opacity: .75; } 50% { transform: scale(1.06); opacity: 1; } }
+  @keyframes slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+  @media (prefers-reduced-motion: reduce) {
+    #splash .pane, #splash .glow, #splash .bar i { animation: none; }
+    #track, .tile, .tile .card, .lay { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="hero lay l0" id="hero0"></div>
+  <div class="hero lay l1" id="hero1"></div>
+  <div id="scrim"></div>
+</div>
+
+<div id="brand"><div class="slot"></div></div>
+<div class="glass" id="facts"></div>
+<div id="row"><div id="track"></div></div>
+<div class="glass" id="frame"><div class="inner"></div></div>
+<div id="frameGlow"></div>
+<svg id="lenses" width="0" height="0" style="position:absolute" aria-hidden="true"></svg>
+
+<div class="glass" id="shelf" role="button" aria-label="Shelves">
+  <div class="badge"></div>
+  <div><div class="name"></div><div class="count"></div></div>
+  <div class="keys"><span class="key">L1</span><span class="key">R1</span></div>
+</div>
+<div class="glass" id="status">
+  <span class="net"></span>
+  <span class="batt" hidden></span>
+  <span class="time"></span>
+</div>
+<div class="glass" id="shelves"><div class="list"><div class="inner"></div></div></div>
+
+<div class="glass hint left">
+  <span class="padonly"><span class="key">Y</span>Details</span>
+  <span class="padonly"><span class="key">X</span>Favorite</span>
+  <span class="touchonly">Hold a game for details</span>
+</div>
+<div class="glass" id="dock"></div>
+<div class="glass" id="label"></div>
+<div class="glass hint right">
+  <span class="padonly" id="hintA"><span class="key">A</span><span>Play</span></span>
+  <span class="padonly"><span class="key"><svg class="g" viewBox="0 0 24 24" style="width:1.05em;height:1.05em;fill:currentColor"><path d="M4 6.5h16v2H4zm0 4.5h16v2H4zm0 4.5h16v2H4z"/></svg></span>Menu</span>
+  <span class="touchonly">Tap a game again to play</span>
+</div>
+
+<!-- Shown from the first moment, until the library has arrived. -->
+<div id="splash" role="status" aria-label="Loading Frost">
+  <div class="glow"></div>
+  <div class="pane"></div><div class="pane"></div><div class="pane"></div>
+  <svg class="brand" viewBox="104 30 112 112" aria-label="Mirmire"><g transform="translate(128 32)"><path fill="#FFD584" d="M30,4 H34 V10 H30 Z M10,14 L13,11 L18,16 L15,19 Z M46,16 L51,11 L54,14 L49,19 Z"/><path fill="#FFB84D" d="M12,35 A20,20 0 0,1 52,35 H45 L39,28 L31,36 L24,29 L18,35 Z"/><path fill="#FF795D" d="M10,40 H54 V44 H10 Z"/><path fill="#F25967" d="M21,49 H43 V53 H21 Z"/></g><path fill="currentColor" d="M109.74 137.0V117.68H114.55599999999998L119.98799999999999 129.272L125.41999999999999 117.68H130.236V137.0H126.204V124.792L121.66799999999999 134.48H118.30799999999999L113.77199999999999 124.792V137.0ZM134.46399999999997 119.78V116.0H138.49599999999998V119.78ZM134.54799999999997 137.0V122.216H138.41199999999998V137.0ZM142.33199999999997 137.0V124.12Q143.36799999999997 122.216 146.30799999999996 122.216H149.33199999999997L151.01199999999997 123.476V125.576H147.34399999999997Q146.50399999999996 125.576 146.19599999999997 125.996V137.0ZM153.75599999999997 137.0V122.216H170.61199999999997Q175.14799999999997 122.216 175.14799999999997 126.752V137.0H171.284V126.472Q171.284 125.576 170.38799999999998 125.576H166.384V137.0H162.51999999999998V125.576H157.61999999999998V137.0ZM178.98399999999998 119.78V116.0H183.016V119.78ZM179.06799999999998 137.0V122.216H182.932V137.0ZM186.85199999999998 137.0V124.12Q187.88799999999998 122.216 190.82799999999997 122.216H193.85199999999998L195.53199999999998 123.476V125.576H191.86399999999998Q191.02399999999997 125.576 190.71599999999998 125.996V137.0ZM198.052 132.464V126.752Q198.052 122.216 202.588 122.216H206.22799999999998Q210.76399999999998 122.216 210.76399999999998 126.752V131.036H201.916V132.744Q201.916 133.64 202.81199999999998 133.64H210.20399999999998V135.74L208.524 137.0H202.588Q198.052 137.0 198.052 132.464ZM201.916 128.068H206.89999999999998V126.472Q206.89999999999998 125.576 206.004 125.576H202.81199999999998Q201.916 125.576 201.916 126.472Z"/></svg>
+  <h2>Frost</h2>
+  <p>Polishing the glass…</p>
+  <div class="bar"><i></i></div>
+</div>
+<script>
+(function () {
+  var m = window.mirmire;
+  var $ = function (id) { return document.getElementById(id); };
+  var root = document.documentElement.style;
+
+  // Pictures for Mirmire's own places and the facts. Paths from Material Icons (Apache 2.0).
+  var GLYPHS = {
+    search: "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z",
+    info: "M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z",
+    heart: "M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z",
+    heartLine: "M16.5 3c-1.74 0-3.41.81-4.5 2.09C10.91 3.81 9.24 3 7.5 3 4.42 3 2 5.42 2 8.5c0 3.78 3.4 6.86 8.55 11.54L12 21.35l1.45-1.32C18.6 15.36 22 12.28 22 8.5 22 5.42 19.58 3 16.5 3zm-4.4 15.55l-.1.1-.1-.1C7.14 14.24 4 11.39 4 8.5 4 6.5 5.5 5 7.5 5c1.54 0 3.04.99 3.57 2.36h1.87C13.46 5.99 14.96 5 16.5 5c2 0 3.5 1.5 3.5 3.5 0 2.89-3.14 5.74-7.9 10.05z",
+    shelves: "M7 19h10V4H7v15zm-5-2h4V6H2v11zM18 6v11h4V6h-4z",
+    settings: "M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
+    tune: "M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
+    exit: "M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z",
+    glass: "M12 3 4 7v10l8 4 8-4V7l-8-4zm0 2.2 5.6 2.8L12 10.8 6.4 8 12 5.2zM6 9.6l5 2.5v6.6l-5-2.5V9.6zm7 9.1v-6.6l5-2.5v6.6l-5 2.5z",
+    clock: "M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z",
+    grid: "M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z",
+    star: "M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z",
+    download: "M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z",
+    wifi: "M1 9l2 2c4.97-4.97 13.03-4.97 18 0l2-2C16.93 2.93 7.08 2.93 1 9zm8 8l3 3 3-3c-1.65-1.66-4.34-1.66-6 0zm-4-4l2 2c2.76-2.76 7.24-2.76 10 0l2-2C15.14 9.14 8.87 9.14 5 13z",
+    offline: "M19.35 10.04C18.67 6.59 15.64 4 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46C10.21 6.23 11.08 6 12 6c3.04 0 5.5 2.46 5.5 5.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z"
+  };
+  function glyph(name) { return '<svg class="g" viewBox="0 0 24 24"><path d="' + GLYPHS[name] + '"/></svg>'; }
+  function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+
+  // ---------------------------------------------------------------- Shelves: the lists of games
+
+  var games = [], shelves = [], shelf = 0;
+  var place = {};                  // shelf id -> the game it's on
+  var lists = {};                  // shelf id -> its games, worked out when first shown
+
+  function load() {
+    var open = shelves[shelf] && shelves[shelf].id;
+    games = m.games.all().sort(function (a, b) { return a.title.localeCompare(b.title); });
+    shelves = [
+      { id: "recent", name: "Continue playing", glyph: "clock", mixed: true, games: function () {
+        return games.filter(function (g) { return g.lastPlayed; }).sort(function (a, b) { return b.lastPlayed - a.lastPlayed; }).slice(0, 40); } },
+      { id: "favorites", name: "Favorites", glyph: "heart", mixed: true, games: function () { return games.filter(function (g) { return g.favorite; }); } },
+      { id: "all", name: "All games", glyph: "grid", mixed: true, games: function () { return games; } }
+    ].concat(m.systems.all().map(function (s) {
+      return { id: "console:" + s.id, name: s.name, icon: m.systems.icon(s.id, 96),
+        games: function () { return games.filter(function (g) { return g.system === s.id; }); } };
+    }));
+    lists = {};
+    shelf = Math.max(0, shelves.findIndex(function (c) { return c.id === open; }));
+  }
+
+  function list() { var c = shelves[shelf]; return lists[c.id] || (lists[c.id] = c.games()); }
+  function at() { var l = list(); return Math.max(0, Math.min(l.length - 1, place[shelves[shelf].id] || 0)); }
+  function selected() { return list()[at()] || null; }
+
+  // ---------------------------------------------------------------- Measuring
+
+  var u = 1, W = 0, H = 0, em = 16, T = 100, step = 120, anchor = 0, brandH = 60, frameRim = 8;
+  var S = { top: 0, right: 0, bottom: 0, left: 0 };   // the edges to keep clear of: a camera cutout, the system bars
+
+  function measure() {
+    W = document.documentElement.clientWidth; H = document.documentElement.clientHeight;   // not innerWidth: see the note on body
+    var a = m.safeArea || S, side = Math.max(a.left || 0, a.right || 0);
+    S = { top: a.top || 0, bottom: a.bottom || 0, left: side, right: side };
+    root.setProperty("--side", side + "px");
+    // Everything scales with the room inside those edges: its height, or its width when that's the narrower (a phone held upright).
+    u = Math.max(.75, Math.min(1.7, (H - S.top - S.bottom) / 400, (W - S.left - S.right) / 600));
+    root.setProperty("--u", u);
+    root.setProperty("--W", W + "px");
+    root.setProperty("--H", H + "px");
+    em = 16 * u;
+    var room = H - S.top - S.bottom;
+    T = Math.round(Math.min(7.4 * em, room * .27, (W - S.left - S.right) / 3.4));
+    // The selected game is 1.1 times larger, in half an em of glass: the next game starts a clear .6 em past that.
+    step = Math.round(T * 1.05 + .5 * em + .6 * em);
+    anchor = S.left + 1.4 * em + .42 * em;
+    root.setProperty("--T", T + "px");
+
+    // From the bottom up: the dock, the row above it, the facts above the row, and the logo in what's left.
+    var dockTop = H - S.bottom - .9 * em - 3.3 * em;
+    var rowTop = dockTop - 1.5 * em - T;
+    $("row").style.top = rowTop + "px";
+    $("row").style.height = T + "px";
+    // The facts end .7 em above the glass around the selected game (lifted .55 em, 1.1 times larger, .5 em of glass).
+    var factsTop = rowTop - .55 * em - T * .05 - .5 * em - .7 * em - 2.3 * .9 * em;
+    var f = $("facts");
+    f.style.left = (S.left + 1.4 * em) + "px";
+    f.style.top = factsTop + "px";
+    var brandTop = S.top + 4.3 * em, brandBottom = factsTop - .9 * em;
+    var b = $("brand");
+    b.style.left = (S.left + 1.4 * em) + "px";
+    b.style.top = brandTop + "px";
+    b.style.width = Math.min(W * .46, 26 * em) + "px";
+    brandH = Math.max(1.6 * em, Math.min(11 * em, brandBottom - brandTop));
+    b.style.height = brandH + "px";
+    fitTitle(b.querySelector("h1"));
+    b.style.top = (brandBottom - parseFloat(b.style.height)) + "px";    // sits on the facts, however tall
+    $("shelves").style.top = (S.top + 4.1 * em) + "px";
+    $("shelves").style.maxHeight = (dockTop - S.top - 5 * em) + "px";     // over the row, which it's chosen for
+    $("dock").style.left = Math.round((W - $("dock").offsetWidth) / 2) + "px";
+    // The lens around the selected game: where that game comes to rest, lifted and 1.1 times larger, and half an em of glass around it.
+    var big = T * 1.1, rim = .5 * em, fr = $("frame"), holeR = 1.15 * em * 1.1;
+    fr.style.left = (anchor - T * .05 - rim) + "px";
+    fr.style.top = (rowTop - .55 * em - T * .05 - rim) + "px";
+    fr.style.width = fr.style.height = (big + 2 * rim) + "px";
+    fr.style.borderRadius = (holeR + rim) + "px";
+    var glow = $("frameGlow");
+    ["left", "top", "width", "height", "borderRadius"].forEach(function (k) { glow.style[k] = fr.style[k]; });
+    root.setProperty("--rim", rim + "px");
+    var inner = fr.querySelector(".inner");
+    inner.style.left = inner.style.top = rim + "px";
+    inner.style.width = inner.style.height = big + "px";
+    root.setProperty("--hole-r", holeR + "px");
+    frameRim = rim;
+    roomForHints();
+    draw();
+    align();
+  }
+
+  /** The hints in the bottom corners show only where they fit beside the dock. */
+  function roomForHints() {
+    var body = document.body, dock = $("dock"), hints = document.querySelectorAll(".hint");
+    body.classList.remove("crowded");
+    var gap = .6 * em, fits = Array.prototype.every.call(hints, function (h) {
+      var r = h.getBoundingClientRect(), d = dock.getBoundingClientRect();
+      return r.width === 0 || r.right + gap <= d.left || r.left >= d.right + gap;
+    });
+    body.classList.toggle("crowded", !fits);
+  }
+
+  // ---------------------------------------------------------------- Glass: lining the frost up with the picture
+
+  /**
+   * What the glass sees: the picture behind everything, about as sharp as on screen, with the same darkening as the
+   * screen around it, so clear glass shows what's beside it carrying on through it.
+   */
+  var seen = null;
+  function look(img) {
+    var sw = Math.min(1100, Math.round(W)), sh = Math.max(40, Math.round(sw * H / Math.max(1, W)));
+    var c = document.createElement("canvas");
+    c.width = sw; c.height = sh;
+    var ctx = c.getContext("2d", { willReadFrequently: true });
+    if (img) {
+      var mid = document.createElement("canvas");
+      mid.width = sw * 2; mid.height = sh * 2;
+      var mc = mid.getContext("2d");
+      mc.imageSmoothingQuality = "high";
+      cover(mc, img, mid.width, mid.height);
+      ctx.imageSmoothingQuality = "high";
+      ctx.filter = "saturate(1.1)";
+      ctx.drawImage(mid, -3, -3, sw + 6, sh + 6);    // a little past the edges, so the blur doesn't darken them
+      ctx.filter = "none";
+    } else themed(ctx, sw, sh);
+    // The same fade as #scrim, so what the glass bends matches the screen around it.
+    var g = ctx.createLinearGradient(0, sh, 0, 0);
+    [[0, .66], [.34, .4], [.62, .1], [1, .24]].forEach(function (s) { g.addColorStop(s[0], "rgba(6,8,14," + s[1] + ")"); });
+    ctx.fillStyle = g; ctx.fillRect(0, 0, sw, sh);
+    g = ctx.createLinearGradient(0, 0, sw, 0);
+    g.addColorStop(0, "rgba(6,8,14,.45)"); g.addColorStop(.58, "rgba(6,8,14,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, sw, sh);
+    // And a frosted copy, for the blocks of the games without a cover: through them, only color and light.
+    var fw = Math.max(8, Math.round(sw / 6)), fh = Math.max(8, Math.round(sh / 6)), f = document.createElement("canvas");
+    f.width = fw; f.height = fh;
+    var fc = f.getContext("2d", { willReadFrequently: true });
+    fc.filter = "blur(2px)";
+    fc.drawImage(c, -4, -4, fw + 8, fh + 8);
+    var soft = { w: fw, h: fh, data: fc.getImageData(0, 0, fw, fh).data, kx: fw / W, ky: fh / H, x0: 0, y0: 0 };
+    return { w: sw, h: sh, data: ctx.getImageData(0, 0, sw, sh).data, canvas: c, kx: sw / W, ky: sh / H, x0: 0, y0: 0, soft: soft };
+  }
+
+  /**
+   * What a pane at (x0, y0), w × h, sees when games are behind it: the picture, with those games' covers drawn on it
+   * where they are on screen, so the glass bends them too, as glass in front of them would. Just the picture where no
+   * game is behind the pane. [m]: how far past its edge the pane looks, as its rim bends what's just outside it.
+   */
+  function seenWithGames(from, x0, y0, w, h, m) {
+    var rx = x0 - m, ry = y0 - m, rw = w + 2 * m, rh = h + 2 * m, behind = [];
+    Array.prototype.forEach.call(document.querySelectorAll("#track .tile"), function (t) {
+      var op = parseFloat(getComputedStyle(t).opacity);
+      if (!(op > .01)) return;
+      var b = t.querySelector(".card").getBoundingClientRect();
+      if (b.right > rx && b.left < rx + rw && b.bottom > ry && b.top < ry + rh) behind.push({ t: t, b: b, op: op });
+    });
+    if (!behind.length || !from.canvas) return from;
+    var k = Math.min(1.5, window.devicePixelRatio || 1), cw = Math.ceil(rw * k), ch = Math.ceil(rh * k);
+    var c = document.createElement("canvas");
+    c.width = cw; c.height = ch;
+    var ctx = c.getContext("2d", { willReadFrequently: true });
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(from.canvas, rx * from.kx, ry * from.ky, rw * from.kx, rh * from.ky, 0, 0, cw, ch);
+    behind.forEach(function (g) {
+      var x = (g.b.left - rx) * k, y = (g.b.top - ry) * k, bw = g.b.width * k, bh = g.b.height * k, img = g.t.querySelector(".card > img");
+      ctx.save();
+      ctx.globalAlpha = g.op;
+      ctx.beginPath();
+      ctx.roundRect(x, y, bw, bh, 1.15 * em * k * g.b.width / T);
+      ctx.clip();
+      if (img && img.complete && img.naturalWidth) {
+        var s = Math.max(bw / img.naturalWidth, bh / img.naturalHeight);     // as object-fit: cover, from the top
+        ctx.drawImage(img, x + (bw - img.naturalWidth * s) / 2, y, img.naturalWidth * s, img.naturalHeight * s);
+      } else { ctx.fillStyle = "rgba(70, 74, 88, .9)"; ctx.fillRect(x, y, bw, bh); }
+      ctx.restore();
+    });
+    try { return { w: cw, h: ch, data: ctx.getImageData(0, 0, cw, ch).data, kx: k, ky: k, x0: rx, y0: ry }; }
+    catch (e) { return from; }     // a cover the page may not read: the picture alone
+  }
+
+  /**
+   * The shape of the glass, as in the CodePen demos' shader: for a point (lx, ly) from the middle of a w/2 × h/2 box
+   * with corners of radius r, where the glass makes you see. Like a slab with rounded edges: the middle a touch magnified,
+   * and toward the rounded edge the picture pulled in from further and further inside (the edge curves away as a
+   * lens's does), so near the rim you see a squeezed copy of what's deeper in. Returns the offset to look at, and how
+   * near the edge (0 deep inside, 1 at the rim) and which way out, for the light. [band]: how far in the edge's
+   * curve reaches.
+   */
+  function bendAt(lx, ly, hx, hy, r, band, out, pk, mk) {
+    if (pk == null) { pk = .95; mk = .03; }
+    var edge = roundBox(lx, ly, hx, hy, r);        // the pane's true edge, for its outline
+    // The bend follows corners at least [band] round, so it turns smoothly there rather than along a diagonal seam.
+    r = Math.max(r, Math.min(band, hx, hy));
+    var qx = Math.abs(lx) - (hx - r), qy = Math.abs(ly) - (hy - r);
+    var ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0, ol = Math.sqrt(ox * ox + oy * oy);
+    var d = ol + Math.min(Math.max(qx, qy), 0) - r, nx, ny;
+    if (ol > 0) { nx = ox / ol; ny = oy / ol; } else if (qx > qy) { nx = 1; ny = 0; } else { nx = 0; ny = 1; }
+    if (lx < 0) nx = -nx;
+    if (ly < 0) ny = -ny;
+    var t = 1 + d / band; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    var curve = 1 - Math.sqrt(1 - t * t);           // a quarter circle: flat inside, steep at the rim
+    var pull = band * pk * curve;                   // pk: how hard the edge pulls (a block of glass: harder)
+    out.dx = -nx * pull - lx * mk;                  // mk: how much the middle is magnified
+    out.dy = -ny * pull - ly * mk;
+    out.t = t; out.nx = nx; out.ny = ny; out.d = edge;
+    return out;
+  }
+  function roundBox(lx, ly, hx, hy, r) {
+    var qx = Math.abs(lx) - (hx - r), qy = Math.abs(ly) - (hy - r), ox = qx > 0 ? qx : 0, oy = qy > 0 ? qy : 0;
+    return Math.sqrt(ox * ox + oy * oy) + Math.min(Math.max(qx, qy), 0) - r;
+  }
+  /** How far in from the rim the glass curves: through the whole of a small pane, a rim of 2 em on a big one. */
+  function bandFor(pane, w, h) { return pane.id === "frame" ? frameRim : Math.min(Math.min(w, h) * .38, 1.4 * em); }
+
+  /**
+   * Draws into [cv] what a pane of glass at (x0, y0), w × h with corners of radius r, shows (see bendAt), each color
+   * bent a little differently near the rim as glass splits light, with a bright rim where light catches it: strongest
+   * facing the top left, softer opposite. [hole]: a frame of glass only [band] wide, clear in the middle. Drawn once
+   * per game, so it costs nothing per frame.
+   */
+  var BLOCK = { pk: .8, mk: .04 };     // a game without a cover: a solid block of glass, bent like the CodePen demo's cube
+  function lens(cv, from, x0, y0, w, h, r, band, hole, block) {
+    if (!from || w < 2 || h < 2) return;
+    var q = Math.min(1.5, window.devicePixelRatio || 1), cw = Math.max(2, Math.round(w * q)), ch = Math.max(2, Math.round(h * q));
+    if (cv.width !== cw) cv.width = cw;
+    if (cv.height !== ch) cv.height = ch;
+    var ctx = cv.getContext("2d"), out = ctx.createImageData(cw, ch), o = out.data, sd = from.data, sw = from.w, sh = from.h;
+    var kx = from.kx, ky = from.ky, fx0 = from.x0, fy0 = from.y0, hx = w / 2, hy = h / 2, cx = x0 + hx, cy = y0 + hy;
+    r = Math.min(r, hx, hy);
+    band = Math.max(1, Math.min(band, hx, hy));
+    var Lx = -.55, Ly = -.83, B = {};
+    function sample(x, y, c) {        // one color of the picture at screen point (x, y), smoothly between its pixels
+      x = (x - fx0) * kx - .5; y = (y - fy0) * ky - .5;
+      x = x < 0 ? 0 : x > sw - 1.001 ? sw - 1.001 : x;
+      y = y < 0 ? 0 : y > sh - 1.001 ? sh - 1.001 : y;
+      var x1 = x | 0, y1 = y | 0, fx = x - x1, fy = y - y1, a = (y1 * sw + x1) * 4 + c, b = a + sw * 4;
+      return (sd[a] * (1 - fx) + sd[a + 4] * fx) * (1 - fy) + (sd[b] * (1 - fx) + sd[b + 4] * fx) * fy;
+    }
+    for (var py = 0; py < ch; py++) {
+      var ly = (py + .5) / q - hy;
+      for (var px = 0; px < cw; px++) {
+        var lx = (px + .5) / q - hx, i = (py * cw + px) * 4;
+        if (block) bendAt(lx, ly, hx, hy, r, band, B, BLOCK.pk, BLOCK.mk); else bendAt(lx, ly, hx, hy, r, band, B);
+        var t = B.t;
+        if (hole && t <= 0) { o[i + 3] = 0; continue; }
+        var X = cx + lx, Y = cy + ly, s = 1 + .03 * t * t;     // red bent a little more, blue a little less
+        var facing = B.nx * Lx + B.ny * Ly, t2 = t * t, t8 = t2 * t2 * t2 * t2;
+        var light = t8 * t8 * (facing > 0 ? 60 + 120 * facing : 40 - 40 * facing) + t8 * 10;
+        if (block) light *= .5;                                  // a block's rim: just a glint
+        o[i] = sample(X + B.dx * s, Y + B.dy * s, 0) + light;
+        o[i + 1] = sample(X + B.dx, Y + B.dy, 1) + light;
+        o[i + 2] = sample(X + B.dx / s, Y + B.dy / s, 2) + light;
+        var edge = (-B.d) * q + .5;                              // smooth the outer edge
+        o[i + 3] = Math.max(0, Math.min(255, (hole ? Math.min(1, t * band * 2) : 1) * Math.min(1, edge) * 255));
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+  }
+
+  var seenFor = [null, null];          // what each layer's panes were drawn from
+  /** Draws [pane]'s glass on layer [n] (the one showing, by default). */
+  function paintPane(pane, n) {
+    if (n == null) n = layer;
+    var cv = pane.querySelector(":scope > canvas.frost.l" + n), from = seenFor[n];
+    if (!cv || !from || !pane.offsetWidth) return;
+    var w = pane.offsetWidth, h = pane.offsetHeight, rad = parseFloat(getComputedStyle(pane).borderTopLeftRadius) || 0, band = bandFor(pane, w, h);
+    var frame = pane.id === "frame", x0 = pane.offsetLeft, y0 = pane.offsetTop;
+    if (!frame) from = seenWithGames(from, x0, y0, w, h, band + Math.max(w, h) * .03 + 4);
+    lens(cv, from, x0, y0, w, h, rad, band, frame);
+  }
+  /**
+   * Live glass for [pane]: an SVG filter made for its size (once per size), whose map says, for every point, how far
+   * to look back inside the glass: nowhere in the middle, more and more toward the rounded edge. The browser applies it
+   * to whatever is behind the pane, with a blur and more color, on every frame (backdrop-filter).
+   */
+  var NS = "http://www.w3.org/2000/svg";
+  function liveLens(pane) {
+    var w = pane.offsetWidth, h = pane.offsetHeight;
+    if (!w || !h) return;
+    var key = w + "x" + h;
+    if (pane.dataset.lens === key) return;
+    pane.dataset.lens = key;
+    var id = "lens-" + (pane.id || (pane.id = "pane" + Math.random().toString(36).slice(2, 7)));
+    var rad = parseFloat(getComputedStyle(pane).borderTopLeftRadius) || 0;
+    var css = lensFilter(id, w, h, rad, bandFor(pane, w, h), null);
+    pane.style.backdropFilter = css;
+    pane.style.webkitBackdropFilter = css;
+  }
+  /** Makes the SVG filter [id] for glass w × h (see liveLens), and gives the backdrop-filter that uses it. */
+  function lensFilter(id, w, h, rad, band, block) {
+    var hx = w / 2, hy = h / 2, r = Math.min(rad, hx, hy);
+    band = Math.max(1, Math.min(band, hx, hy));
+    var pk = block ? block.pk : .95, mk = block ? block.mk : .03;
+    // The map (red: across, green: down, 128: stay), from the same shape as light glass, at most 1 pixel per 2.
+    var k = Math.max(1, Math.ceil(Math.max(w, h) / 256)), cw = Math.ceil(w / k), ch = Math.ceil(h / k);
+    var scale = 2 * (band * pk + Math.max(hx, hy) * mk) * 1.04 + 2, B = {};
+    var c = document.createElement("canvas");
+    c.width = cw; c.height = ch;
+    var ctx = c.getContext("2d"), img = ctx.createImageData(cw, ch), o = img.data;
+    for (var py = 0; py < ch; py++) for (var px = 0; px < cw; px++) {
+      bendAt((px + .5) * k - hx, (py + .5) * k - hy, hx, hy, r, band, B, pk, mk);
+      var i = (py * cw + px) * 4;
+      o[i] = 128 + B.dx / scale * 255; o[i + 1] = 128 + B.dy / scale * 255; o[i + 2] = 128; o[i + 3] = 255;
+    }
+    ctx.putImageData(img, 0, 0);
+    var old = document.getElementById(id);
+    if (old) old.remove();
+    function node(tag, at) {
+      var n = document.createElementNS(NS, tag);
+      for (var a in at) n.setAttribute(a, at[a]);
+      return n;
+    }
+    var f = node("filter", { id: id, x: 0, y: 0, width: w, height: h, filterUnits: "userSpaceOnUse", primitiveUnits: "userSpaceOnUse",
+                             "color-interpolation-filters": "sRGB" });
+    f.appendChild(node("feImage", { href: c.toDataURL(), x: 0, y: 0, width: w, height: h, preserveAspectRatio: "none", result: "map" }));
+    // Each color bent by a slightly different amount, as glass splits light, then put back together.
+    [["r", 1.03, "1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0"], ["g", 1, "0 0 0 0 0  0 1 0 0 0  0 0 0 0 0  0 0 0 1 0"],
+     ["b", 1 / 1.03, "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0"]].forEach(function (ch) {
+      f.appendChild(node("feDisplacementMap", { in: "SourceGraphic", in2: "map", scale: (scale * ch[1]).toFixed(1),
+                                                xChannelSelector: "R", yChannelSelector: "G", result: "d" + ch[0] }));
+      f.appendChild(node("feColorMatrix", { in: "d" + ch[0], type: "matrix", values: ch[2], result: ch[0] }));
+    });
+    f.appendChild(node("feComposite", { in: "r", in2: "g", operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0, result: "rg" }));
+    f.appendChild(node("feComposite", { in: "rg", in2: "b", operator: "arithmetic", k1: 0, k2: 1, k3: 1, k4: 0 }));
+    $("lenses").appendChild(f);
+    return "blur(.5px) url(#" + id + ") saturate(1.1)";
+  }
+
+  /**
+   * The games without a cover are blocks of glass with their name on: drawn like the panes, more strongly bent, once
+   * the row has come to rest (they move with it, so they're drawn again where they stop), and again for each new
+   * picture. With live glass the browser bends what's behind them as they move.
+   */
+  var blocksLater = 0, blockCss = null, blockFor = 0;
+  function blocksSoon(ms) { clearTimeout(blocksLater); blocksLater = setTimeout(paintBlocks, ms == null ? 340 : ms); }
+  function paintBlocks() {
+    var cards = document.querySelectorAll("#track .tile .card.glassy");
+    if (!cards.length) return;
+    var rad = 1.15 * em, band = Math.min(T * .16, 1.1 * em);      // a narrow, gentle curve along the edge
+    if (live && blockFor !== T) { blockFor = T; blockCss = lensFilter("lens-block", T, T, rad, band, BLOCK).replace("blur(.5px)", "blur(14px)"); }
+    Array.prototype.forEach.call(cards, function (card) {
+      var cv = card.querySelector("canvas.lensc");
+      card.style.backdropFilter = card.style.webkitBackdropFilter = live ? blockCss : "";
+      if (live || !cv || !seenFor[layer] || parseFloat(getComputedStyle(card.parentNode).opacity) < .01) return;
+      var b = card.getBoundingClientRect(), z = b.width / T;
+      lens(cv, seenFor[layer].soft || seenFor[layer], b.left, b.top, b.width, b.height, rad * z, band * z, false, true);
+    });
+  }
+  function unlive(pane) { pane.style.backdropFilter = pane.style.webkitBackdropFilter = ""; delete pane.dataset.lens; }
+
+  function alignOne(pane) { if (live) liveLens(pane); else paintPane(pane); }
+  function align(n) { Array.prototype.forEach.call(document.querySelectorAll(".glass"), function (p) { if (live) liveLens(p); else paintPane(p, n); }); }
+
+  /**
+   * Which glass: "live" (the browser filters what's behind each pane every frame: truest, but the most work for the
+   * graphics chip) or "light" (each pane drawn once per game: costs nothing per frame). Chosen in the options, or by
+   * default worked out on this device: live first, and light from then on if this device can't keep up (see probe).
+   */
+  var live = false, shownImg = null;
+  function glassMode(mode) {
+    live = mode === "live";
+    document.body.classList.toggle("live", live);
+    Array.prototype.forEach.call(document.querySelectorAll(".glass"), function (p) { if (!live) unlive(p); });
+    if (!live && heroReady && !seenFor[layer]) seenFor[layer] = look(shownImg);
+    align();
+    paintBlocks();
+  }
+  window.__frostGlass = glassMode;     // for trying both on a device (DevTools)
+  // A pane that changes size (the shelf list settling at its height, the facts for another game) is drawn again.
+  var resized = window.ResizeObserver && new ResizeObserver(function (all) {
+    all.forEach(function (e) {
+      var p = e.target, cv = p.querySelector(":scope > canvas.frost.l" + layer), q = Math.min(1.5, window.devicePixelRatio || 1);
+      if (live || !cv || Math.abs(cv.height - Math.round(p.offsetHeight * q)) > 1 || Math.abs(cv.width - Math.round(p.offsetWidth * q)) > 1) alignOne(p);
+    });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll(".glass"), function (pane) {
+    if (resized) resized.observe(pane);
+    if (pane.classList.contains("empty")) return;
+    pane.insertBefore(el("canvas", "frost lay l1"), pane.firstChild);
+    pane.insertBefore(el("canvas", "frost lay l0"), pane.firstChild);
+  });
+
+  // ---------------------------------------------------------------- The backdrop
+
+  var layer = 0, heroFor = undefined, heroToken = 0, heroReady = false;
+  var accent = { h: 220, s: 70 };
+
+  /** The picture, drawn to fill w × h as CSS "cover, centred" does, so the frost and the sharp picture line up. */
+  function cover(ctx, img, w, h) {
+    var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height, k = Math.max(w / iw, h / ih);
+    var dw = iw * k, dh = ih * k;
+    ctx.drawImage(img, (w - dw) / 2, (h - dh) / 2, dw, dh);
+  }
+
+  /**
+   * The frost: the picture shrunk to a few dozen pixels (smoothly, so it comes out soft rather than blocky), a little
+   * richer in color and darker, so white text on the glass reads over a bright picture too. Shown stretched to the
+   * whole screen inside each pane, it is the picture behind the glass, blurred, for the cost of one tiny image.
+   */
+  function frost(img) {
+    var fw = 40, fh = Math.max(12, Math.round(fw * H / Math.max(1, W)));
+    var small = document.createElement("canvas");
+    small.width = fw; small.height = fh;
+    var ctx = small.getContext("2d");
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    if (img) {
+      // In two steps, for a smoother shrink from a large picture.
+      var mid = document.createElement("canvas");
+      mid.width = fw * 6; mid.height = fh * 6;
+      var mc = mid.getContext("2d");
+      mc.imageSmoothingQuality = "high";
+      cover(mc, img, mid.width, mid.height);
+      ctx.filter = "saturate(1.45) brightness(.8)";
+      ctx.drawImage(mid, 0, 0, fw, fh);
+    } else themed(ctx, fw, fh);
+    return small.toDataURL("image/png");
+  }
+
+  /** No picture at all: the theme's color, as a soft gradient. */
+  function themed(ctx, w, h) {
+    var g = ctx.createLinearGradient(0, 0, w * .4, h);
+    g.addColorStop(0, "hsl(" + accent.h + "," + accent.s + "%,34%)");
+    g.addColorStop(.6, "hsl(" + (accent.h + 14) + "," + accent.s + "%,18%)");
+    g.addColorStop(1, "hsl(" + (accent.h + 28) + "," + (accent.s * .8) + "%,8%)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  /** Shows [img] (or the theme's color for null) behind everything, fading in over what was there. */
+  function backdrop(img, src) {
+    var next = 1 - layer, hero = $("hero" + next), soft = frost(img);
+    // A wide picture is shown sharp; a box cover or a square one, stretched to the screen, would only look coarse, so
+    // the soft copy stands in for it. A small, wide one (a screenshot of an old game) keeps its pixels square.
+    var wide = img && img.naturalWidth / img.naturalHeight >= 1;
+    hero.style.backgroundImage = 'url("' + (wide ? src : soft) + '")';
+    hero.classList.toggle("pixel", !!(wide && img.naturalWidth < 520));
+    shownImg = img;
+    if (!live) { seenFor[next] = look(img); align(next); }
+    else seenFor[next] = null;
+    setTimeout(function () { paintBlocks(); }, 0);      // once the new layer is the one showing
+    if (hero.animate && !reduced) hero.animate([{ transform: "scale(1.06)" }, { transform: "none" }], { duration: 1400, easing: "cubic-bezier(.2,.8,.2,1)" });
+    layer = next;
+    document.body.classList.toggle("l1", layer === 1);
+    heroReady = true;
+    if (waitingForHero) ready();
+  }
+
+  function showHero(g) {
+    var id = g ? g.id : null;
+    if (id === heroFor) return;
+    heroFor = id;
+    var token = ++heroToken;
+    if (!g) { backdrop(null); return; }
+    var img = new Image(), src = m.games.art(g.id, "fanart", Math.min(1600, Math.round(W * Math.min(2, window.devicePixelRatio || 1))));
+    img.onload = function () { if (token === heroToken) backdrop(img, src); };
+    img.onerror = function () { if (token === heroToken) backdrop(null); };
+    img.src = src;
+  }
+
+  // ---------------------------------------------------------------- The logo, or the name
+
+  var brandFor = undefined, brandToken = 0;
+  function showBrand(g) {
+    var id = g ? g.id : null;
+    if (id === brandFor) return;
+    brandFor = id;
+    var token = ++brandToken;
+    function put(node) {
+      if (token !== brandToken) return;
+      var box = $("brand"), slot = el("div", "slot");
+      if (node) slot.appendChild(node);
+      Array.prototype.forEach.call(box.children, function (old) {
+        if (old.dataset.leaving) return;
+        old.dataset.leaving = "1";
+        if (old.animate && !reduced) old.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-.4em)" }], { duration: 180, fill: "forwards" }).onfinish = function () { old.remove(); };
+        else old.remove();
+      });
+      box.appendChild(slot);
+      if (slot.animate && !reduced) slot.animate([{ opacity: 0, transform: "translateY(.5em)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: 60, fill: "backwards", easing: "cubic-bezier(.2,.8,.2,1)" });
+    }
+    if (!g) { put(null); return; }
+    var title = el("h1");
+    title.textContent = g.title;
+    fitTitle(title);
+    var logo = new Image();
+    logo.alt = g.title;
+    logo.onload = function () { put(logo); };
+    logo.onerror = function () { put(title); };
+    logo.src = m.games.art(g.id, "marquee", Math.round(Math.min(W * .46, 26 * em) * Math.min(2, window.devicePixelRatio || 1)));
+  }
+
+  /** A name in place of a logo: as large as two lines of it fit where the logo would be, or one line when that's short. */
+  function fitTitle(h) {
+    if (!h) return;
+    var two = brandH / 2.2 >= 1.25 * em, size = Math.min(2.6 * em, two ? brandH / 2.2 : brandH / 1.15);
+    h.style.fontSize = size + "px";
+    h.style.webkitLineClamp = two ? 2 : 1;
+  }
+
+  // ---------------------------------------------------------------- The facts line
+
+  function ago(t) {
+    if (t < 1e12) t *= 1000;               // seconds, not milliseconds
+    var s = (Date.now() - t) / 1000, n;
+    if (s < 90) return "just now";
+    if ((n = Math.round(s / 60)) < 60) return n + " minutes ago";
+    if ((n = Math.round(s / 3600)) < 24) return n === 1 ? "an hour ago" : n + " hours ago";
+    if ((n = Math.round(s / 86400)) < 2) return "yesterday";
+    if (n < 14) return n + " days ago";
+    if (n < 60) return Math.round(n / 7) + " weeks ago";
+    if (n < 365) return Math.round(n / 30) + " months ago";
+    return (n = Math.round(n / 365)) === 1 ? "a year ago" : n + " years ago";
+  }
+
+  function showFacts(g) {
+    var f = $("facts"), text = el("span", "text"), parts = [];
+    function part(html, cls, words) {
+      var p = el("span", "f" + (cls ? " " + cls : ""), html || "");
+      if (words) p.appendChild(document.createTextNode(words));
+      parts.push(p);
+    }
+    if (!g) {
+      var c = shelves[shelf];
+      part("", "", c && c.id === "favorites" ? "No favorites yet: press X on a game to add it" : c && c.id === "recent" ? "Games you play show up here" : "Nothing here yet");
+    } else {
+      var d = m.games.get(g.id) || g;
+      if (g.onDevice) part("<i></i>", "ready", "Ready to play"); else part(glyph("download"), "get", "Download to play");
+      if (g.lastPlayed) part("", "", "Played " + ago(g.lastPlayed)); else part("", "", "Not played yet");
+      var h = Math.floor(g.playTimeMinutes / 60), min = g.playTimeMinutes % 60;
+      if (g.playTimeMinutes) part(glyph("clock"), "", (h ? h + " h " : "") + (min || !h ? min + " min" : ""));
+      if (d.rating) part(glyph("star"), "gold", (Math.round(d.rating * 10) / 10).toFixed(1));
+      if (shelves[shelf].mixed) part("", "", g.systemName);
+      if (d.publisher || d.developer) part("", "", d.publisher || d.developer);
+      var year = /(\d{4})/.exec(d.released || "") || (g.year ? [0, g.year] : null);
+      if (year) part("", "", String(year[1]));
+    }
+    parts.forEach(function (p, i) { if (i) text.appendChild(el("span", "dot")); text.appendChild(p); });
+    f.replaceChildren(f.children[0], f.children[1], text);
+    alignOne(f);                       // its width changed: its rim is drawn again where it now is
+    f.classList.remove("swap");
+    void f.offsetWidth;
+    if (!reduced) f.classList.add("swap");
+  }
+
+  // ---------------------------------------------------------------- The row
+
+  var tiles = {}, empty = null;
+
+  /** What a tile shows, so a tile is built again only when that changes and a sync doesn't make the row blink. */
+  function signature(g) { return [g.title, g.favorite, g.onDevice].join("|"); }
+
+  function tile(g) {
+    var t = el("div", "tile");
+    t.sig = signature(g);
+    t.dataset.id = g.id;
+    var card = t.appendChild(el("div", "card"));
+    // No cover: a block of glass with the console's icon and the name. A streaming app: the same, with the app's own
+    // icon, rather than the icon stretched over the tile as if it were a box.
+    function block(icon, app) {
+      var n = el("div", "none");
+      if (icon) {
+        var ic = new Image();
+        ic.onerror = function () { ic.remove(); };
+        ic.src = icon;
+        if (app) ic.className = "app";
+        n.appendChild(ic);
+      }
+      n.appendChild(document.createTextNode(g.title));
+      card.classList.add("glassy");
+      card.replaceChildren(el("canvas", "lensc"), n);
+      blocksSoon(0);
+    }
+    var size = Math.round(T * 1.25 * Math.min(2, window.devicePixelRatio || 1));
+    if (g.system === "streaming") block(m.games.art(g.id, "box", size), true);
+    else {
+      var img = new Image();
+      img.decoding = "async";
+      img.onerror = function () { block(g.system ? m.systems.icon(g.system, 96) : null, false); };
+      img.src = m.games.art(g.id, "box", size);
+      card.appendChild(img);
+    }
+    if (g.favorite) t.appendChild(el("div", "heart", glyph("heart")));
+    if (!g.onDevice) { t.classList.add("dim"); t.appendChild(el("div", "away", glyph("download"))); }
+    t.appendChild(el("div", "shine", "<i></i>"));
+    return t;
+  }
+
+  var lastOn = null;
+  function draw() {
+    blocksSoon();
+    var l = list(), index = at(), track = $("track");
+    track.style.transform = "translateX(" + (anchor - index * step) + "px)";
+    var wanted = {}, first = Math.max(0, index - 2), last = Math.min(l.length - 1, index + Math.ceil(W / step) + 2);
+    for (var i = first; i <= last; i++) {
+      var g = l[i], key = String(g.id), t = tiles[key];
+      if (t && t.sig !== signature(g)) { t.remove(); t = null; }
+      if (!t) { t = tiles[key] = tile(g); track.appendChild(t); }
+      t.dataset.i = i;
+      var on = i === index;
+      if (t.classList.contains("on") !== on) t.classList.toggle("on", on);
+      // The selected game is lifted and larger; the games before it slip off to the left, faded.
+      t.style.transform = "translate(" + (i * step) + "px," + (on ? -.55 * em : 0) + "px) scale(" + (on ? 1.1 : 1) + ")";
+      t.style.opacity = i < index ? 0 : 1;
+      wanted[key] = true;
+    }
+    Object.keys(tiles).forEach(function (k) { if (!wanted[k]) { tiles[k].remove(); delete tiles[k]; } });
+
+    // An empty shelf says so where the games would be.
+    $("frame").classList.toggle("none", !l.length);
+    if (!l.length) {
+      if (!empty) { empty = el("div", "empty glass"); $("row").appendChild(empty); }
+      var c = shelves[shelf];
+      empty.innerHTML = c.id === "favorites" ? "<b>No favorites yet</b><span>Press X on a game, or the heart in the dock, to add it here.</span>"
+        : c.id === "recent" ? "<b>Nothing played yet</b><span>The games you play show up here, the last one first.</span>" : "<b>Nothing here yet</b>";
+      empty.style.left = (S.left + 1.4 * em) + "px";
+    } else if (empty) { empty.remove(); empty = null; }
+
+    var g0 = selected();
+    var onTile = g0 && tiles[String(g0.id)];
+    if (onTile && onTile !== lastOn) gleam(onTile);
+    lastOn = onTile;
+    shelfChip();
+    dockState();
+    if (zone === "row") $("hintA").lastChild.textContent = g0 && !g0.onDevice ? "Download" : "Play";
+    settle();
+  }
+
+  /** A light that crosses the selected tile once, as over glass turned in the light. */
+  function gleam(t) {
+    var i = t.querySelector(".shine i");
+    if (!i || !i.animate || reduced) return;
+    i.animate([{ transform: "translateX(-160%) skewX(-18deg)" }, { transform: "translateX(330%) skewX(-18deg)" }], { duration: 750, delay: 120, easing: "cubic-bezier(.3,.6,.3,1)" });
+  }
+
+  // The picture, the logo and the facts follow the selection once it stops for a moment, so holding the D-pad down
+  // the row doesn't ask Mirmire for every picture on the way.
+  var settling = 0, later = 0;
+  function settle() {
+    clearTimeout(settling);
+    settling = setTimeout(function () {
+      var g = selected();
+      showHero(g); showBrand(g); showFacts(g);
+      align();
+    }, heroFor === undefined ? 0 : 170);
+    // A handheld's second screen shows the game you're on; and coming back from a game's page, you're where you were.
+    clearTimeout(later);
+    later = setTimeout(function () {
+      var g = selected();
+      m.bigPicture.select(g ? g.id : null);
+      m.storage.set("place", JSON.stringify({ shelf: shelves[shelf].id, place: placeById() }));
+    }, 300);
+  }
+
+  /** Places are kept by game, not position, so a game added to a shelf doesn't move you off the one you were on. */
+  var ids = {};
+  function placeById() {
+    var out = {};
+    Object.keys(ids).forEach(function (k) { out[k] = ids[k]; });     // shelves not opened since the games arrived
+    Object.keys(place).forEach(function (k) { var l = lists[k]; if (l && l[place[k]]) out[k] = l[place[k]].id; });
+    return out;
+  }
+  function restore(id) {
+    var c = shelves[shelf], want = ids[c.id];
+    if (want == null) return;
+    var j = list().findIndex(function (g) { return g.id === want; });
+    if (j >= 0) place[c.id] = j;
+    delete ids[c.id];
+  }
+
+  // ---------------------------------------------------------------- The shelf chip and the shelf list
+
+  function shelfChip() {
+    var c = shelves[shelf], chip = $("shelf"), n = list().length;
+    var key = c.id + "|" + n;
+    if (chip.dataset.key === key) return;
+    chip.dataset.key = key;
+    chip.querySelector(".name").textContent = c.name;
+    chip.querySelector(".count").textContent = n === 1 ? "1 game" : n + " games";
+    var badge = chip.querySelector(".badge");
+    if (c.icon) {
+      var img = new Image();
+      img.onerror = function () { badge.innerHTML = glyph("shelves"); };
+      img.src = c.icon;
+      badge.replaceChildren(img);
+    } else badge.innerHTML = glyph(c.glyph);
+    requestAnimationFrame(function () { alignOne(chip); });
+  }
+
+  var menuAt = 0;
+  function openShelves(open) {
+    var box = $("shelves"), inner = box.querySelector(".inner");
+    if (open) {
+      menuAt = shelf;
+      inner.replaceChildren();
+      shelves.forEach(function (c, i) {
+        var o = el("div", "opt" + (i === shelf ? " cur" : ""));
+        o.dataset.i = i;
+        var pic = o.appendChild(el("span", "pic"));
+        if (c.icon) { var img = new Image(); img.onerror = function () { pic.innerHTML = glyph("shelves"); }; img.src = c.icon; pic.appendChild(img); }
+        else pic.innerHTML = glyph(c.glyph);
+        var nm = o.appendChild(el("span", "nm")); nm.textContent = c.name;
+        var ct = o.appendChild(el("span", "ct")); ct.textContent = (lists[c.id] || c.games()).length;
+        inner.appendChild(o);
+      });
+      box.classList.add("open");
+      zone = "shelves";
+      alignOne(box);
+      menuFocus();
+    } else {
+      box.classList.remove("open");
+      zone = "row";
+      focusZone();
+    }
+  }
+  function menuFocus() {
+    var box = $("shelves"), inner = box.querySelector(".inner"), opts = inner.children;
+    for (var i = 0; i < opts.length; i++) opts[i].classList.toggle("focus", i === menuAt);
+    var rowH = 2.5 * em, view = box.querySelector(".list"), room = Math.floor((parseFloat(box.style.maxHeight) - .9 * em) / rowH);
+    room = Math.max(3, Math.min(opts.length, room));
+    view.style.height = room * rowH + "px";
+    var top = Math.max(0, Math.min(opts.length - room, menuAt - Math.floor(room / 2)));
+    inner.style.transform = "translateY(" + (-top * rowH) + "px)";
+  }
+  function goShelf(i) {
+    i = Math.max(0, Math.min(shelves.length - 1, i));
+    if (i === shelf) return;
+    shelf = i;
+    restore();
+    // A new shelf: the row is built afresh, and comes in from the right.
+    Object.keys(tiles).forEach(function (k) { tiles[k].remove(); delete tiles[k]; });
+    lastOn = null;
+    var track = $("track");
+    track.style.transition = "none";
+    track.style.transform = "translateX(" + (anchor - at() * step + 3 * em) + "px)";
+    track.style.opacity = "0";
+    void track.offsetWidth;
+    track.style.transition = "";
+    track.style.opacity = "";
+    draw();
+    if (track.animate && !reduced) track.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+  }
+
+  // ---------------------------------------------------------------- The dock
+
+  var DOCK = [
+    { key: "search", label: "Search", glyph: "search", run: function () { m.bigPicture.search(); } },
+    { key: "info", label: "Game details", glyph: "info", run: function () { var g = selected(); if (g) m.games.open(g.id); } },
+    { key: "fav", label: "Favorite", glyph: "heartLine", run: function () { favorite(); } },
+    { key: "shelves", label: "Shelves", glyph: "shelves", run: function () { openShelves(true); } },
+    { key: "menu", label: "Quick settings", glyph: "tune", run: function () { m.bigPicture.menu(); } },
+    { key: "glass", label: "Frost options", glyph: "glass", run: function () { m.openSettings(); } },
+    { key: "settings", label: "Settings", glyph: "settings", run: function () { m.bigPicture.settings(); } },
+    { key: "exit", label: "Exit Big Picture", glyph: "exit", run: function () { m.bigPicture.exit(); } }
+  ];
+  var dockAt = 0, dockEls = [], dockLens = el("i");
+  dockLens.id = "dockLens";
+  $("dock").appendChild(dockLens);
+  DOCK.forEach(function (d, i) {
+    var b = el("button", "", glyph(d.glyph));
+    b.setAttribute("aria-label", d.label);
+    b.dataset.i = i;
+    dockEls.push(b);
+    $("dock").appendChild(b);
+  });
+  function dockState() {
+    var g = selected(), b = dockEls[2], fav = !!(g && g.favorite);
+    if (b.classList.contains("on") !== fav) { b.classList.toggle("on", fav); b.innerHTML = glyph(fav ? "heart" : "heartLine"); }
+    DOCK[2].label = fav ? "Remove from favorites" : "Add to favorites";
+  }
+  /**
+   * The lens slides to button [i], stretching along the way and settling with a little give, as a drop of liquid glass
+   * would; [jump] puts it there at once (the dock was just reached).
+   */
+  var lensAt = null, lensAnim = null;
+  function slideLens(i, jump) {
+    var b = dockEls[i], to = b.offsetLeft;
+    if (lensAt === to && !jump) return;
+    var from = lensAt == null ? to : lensAt;
+    lensAt = to;
+    var end = "translateX(" + to + "px)";
+    if (lensAnim) lensAnim.cancel();
+    dockLens.style.transform = end;
+    if (jump || reduced || !dockLens.animate || from === to) return;
+    var far = Math.min(1, Math.abs(to - from) / (b.offsetWidth * 3));
+    lensAnim = dockLens.animate([
+      { transform: "translateX(" + from + "px) scale(1, 1)" },
+      { transform: "translateX(" + (from + (to - from) * .55) + "px) scale(" + (1.25 + .25 * far) + ", " + (.86 - .06 * far) + ")", offset: .45 },
+      { transform: "translateX(" + (to + (to - from) * .04) + "px) scale(.94, 1.06)", offset: .8 },
+      { transform: end + " scale(1, 1)" }
+    ], { duration: 340, easing: "cubic-bezier(.3,.7,.3,1)" });
+  }
+
+  /** The name of the dock button you're on, on a little pane above it. */
+  var labelTimer = 0;
+  function showLabel(i, sticky) {
+    var lab = $("label");
+    clearTimeout(labelTimer);
+    if (i == null) { lab.classList.remove("show"); return; }
+    lab.textContent = DOCK[i].label;
+    lab.insertBefore(el("canvas", "frost lay l1"), lab.firstChild);
+    lab.insertBefore(el("canvas", "frost lay l0"), lab.firstChild);
+    var b = dockEls[i], dock = $("dock");
+    var x = dock.offsetLeft + b.offsetLeft + b.offsetWidth / 2;
+    lab.style.left = Math.round(x - lab.offsetWidth / 2) + "px";
+    lab.style.top = Math.round(dock.offsetTop - lab.offsetHeight - .55 * em) + "px";
+    alignOne(lab);
+    lab.classList.add("show");
+    if (!sticky) labelTimer = setTimeout(function () { lab.classList.remove("show"); }, 1200);
+  }
+
+  // ---------------------------------------------------------------- Where the controller is: the row, the dock, the shelf
+
+  var zone = "row";
+  function focusZone() {
+    document.body.classList.toggle("away-row", zone !== "row");
+    $("shelf").classList.toggle("focus", zone === "shelf");
+    dockEls.forEach(function (b, i) { b.classList.toggle("focus", zone === "dock" && i === dockAt); });
+    var on = zone === "dock";
+    if (on) slideLens(dockAt, !document.body.classList.contains("dock-on"));
+    document.body.classList.toggle("dock-on", on);
+    showLabel(zone === "dock" ? dockAt : null, true);
+    var a = $("hintA").lastChild;
+    a.textContent = zone === "row" ? (selected() && !selected().onDevice ? "Download" : "Play") : "Choose";
+  }
+
+  function favorite() {
+    var g = selected();
+    if (!g) return;
+    g.favorite = !g.favorite;
+    m.games.favorite(g.id, g.favorite);
+    delete lists.favorites;
+    if (shelves[shelf].id === "favorites") { lists.favorites = list(); }
+    draw();
+    showFacts(g);
+    if (zone === "dock") showLabel(dockAt, true);
+  }
+
+  function move(by) {
+    var l = list(); if (!l.length) return;
+    var to = Math.max(0, Math.min(l.length - 1, at() + by));
+    if (to === at()) return;
+    place[shelves[shelf].id] = to;
+    draw();
+    focusZone();
+  }
+
+  function play() {
+    var g = selected();
+    if (g) m.games.play(g.id);         // a game not on the device yet opens its page, to download it
+  }
+
+  window.addEventListener("mirmire:button", function (e) {
+    var b = e.detail.button;
+    touching(false);
+    if (zone === "shelves") {
+      if (b === "up") { menuAt = Math.max(0, menuAt - 1); menuFocus(); }
+      else if (b === "down") { menuAt = Math.min(shelves.length - 1, menuAt + 1); menuFocus(); }
+      else if (b === "l1" || b === "l2") { menuAt = Math.max(0, menuAt - 6); menuFocus(); }
+      else if (b === "r1" || b === "r2") { menuAt = Math.min(shelves.length - 1, menuAt + 6); menuFocus(); }
+      else if (b === "a") { openShelves(false); goShelf(menuAt); }
+      else if (b === "b" || b === "left" || b === "right") openShelves(false);
+      e.preventDefault();
+      return;
+    }
+    if (zone === "dock") {
+      if (b === "left") dockAt = Math.max(0, dockAt - 1);
+      else if (b === "right") dockAt = Math.min(DOCK.length - 1, dockAt + 1);
+      else if (b === "up" || b === "b") zone = "row";
+      else if (b === "a") { DOCK[dockAt].run(); }
+      else if (b === "x") favorite();
+      else if (b === "y") { var gg = selected(); if (gg) m.games.open(gg.id); }
+      else if (b === "l1") goShelf(shelf - 1);
+      else if (b === "r1") goShelf(shelf + 1);
+      if (zone !== "shelves") focusZone();
+      e.preventDefault();
+      return;
+    }
+    if (zone === "shelf") {
+      if (b === "left" || b === "l1") goShelf(shelf - 1);
+      else if (b === "right" || b === "r1") goShelf(shelf + 1);
+      else if (b === "a") { openShelves(true); e.preventDefault(); return; }
+      else if (b === "down" || b === "b") zone = "row";
+      focusZone();
+      e.preventDefault();
+      return;
+    }
+    // The row.
+    var g = selected();
+    if (b === "left") move(-1);
+    else if (b === "right") move(1);
+    else if (b === "up") { zone = "shelf"; focusZone(); }
+    else if (b === "down") { zone = "dock"; focusZone(); }
+    else if (b === "l1") goShelf(shelf - 1);
+    else if (b === "r1") goShelf(shelf + 1);
+    else if (b === "l2") move(-10);
+    else if (b === "r2") move(10);
+    else if (b === "a") play();
+    else if (b === "y") { if (g) m.games.open(g.id); }
+    else if (b === "x") favorite();
+    else if (b === "select") m.bigPicture.search();
+    else if (b === "b") {
+      // Back to the start of the row. Already there: B is left alone, and Mirmire opens its menu.
+      if (at() > 0) move(-at()); else return;
+    }
+    e.preventDefault();
+  });
+
+  // ---------------------------------------------------------------- Touch
+
+  // Drag along the row to move through it (a flick keeps going for a while); tap a game to go to it and tap it again to
+  // play; hold one for its page. The shelf chip opens the shelf list, and the dock's buttons do what they say.
+  var finger = null, holding = 0, gliding = 0, swallow = false;
+
+  /** The hints say what a finger does once the screen is touched, and what the buttons do once one is pressed. */
+  function touching(on) {
+    if (document.body.classList.contains("touch") === on) return;
+    document.body.classList.toggle("touch", on);
+    if (on && zone !== "shelves") { zone = "row"; focusZone(); }
+    roomForHints();
+    align();
+  }
+
+  document.addEventListener("pointerdown", function (e) {
+    if (e.pointerType === "mouse" && e.button !== 0) return;
+    if (e.pointerType !== "mouse") touching(true);
+    clearInterval(gliding);
+    var t = e.target.closest(".tile");
+    finger = { x: e.clientX, y: e.clientY, axis: null, at: at(), lastX: e.clientX, lastT: e.timeStamp, speed: 0, row: !!e.target.closest("#row") };
+    clearTimeout(holding);
+    holding = setTimeout(function () {
+      if (!finger || finger.axis || !t) return;
+      finger.held = true;
+      var j = Number(t.dataset.i);
+      if (j !== at()) move(j - at());
+      var g = selected();
+      if (g) m.games.open(g.id);
+    }, 550);
+  });
+
+  document.addEventListener("pointermove", function (e) {
+    if (!finger) return;
+    var dx = e.clientX - finger.x, dy = e.clientY - finger.y;
+    if (!finger.axis) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) < 12) return;
+      finger.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+      clearTimeout(holding);
+    }
+    if (finger.axis === "x" && zone !== "shelves") {
+      // A game for every three quarters of a tile the finger travels, counted from where it came down.
+      var go = Math.max(0, Math.min(list().length - 1, finger.at + Math.round(-dx / (step * .75))));
+      if (go !== at()) move(go - at());
+      var dt = e.timeStamp - finger.lastT;
+      if (dt > 0) { finger.speed = (e.clientX - finger.lastX) / dt; finger.lastX = e.clientX; finger.lastT = e.timeStamp; }
+    }
+  });
+
+  function lift(e) {
+    clearTimeout(holding);
+    var f = finger;
+    finger = null;
+    if (!f || (!f.axis && !f.held)) return;
+    swallow = true;                      // the click that follows a drag or a hold isn't a tap
+    setTimeout(function () { swallow = false; }, 80);
+    // A flick: carry on along the row, slowing until it stops.
+    if (e.type === "pointerup" && f.axis === "x" && Math.abs(f.speed) > .5 && e.timeStamp - f.lastT < 80) {
+      var left = Math.min(30, Math.round(Math.abs(f.speed) * 7)), dir = f.speed < 0 ? 1 : -1, wait = 0, gap = 55;
+      gliding = setInterval(function () {
+        if ((wait += 15) < gap) return;
+        wait = 0; gap *= 1.14;
+        var before = at();
+        move(dir);
+        if (--left <= 0 || at() === before) clearInterval(gliding);
+      }, 15);
+    }
+  }
+  document.addEventListener("pointerup", lift);
+  document.addEventListener("pointercancel", lift);
+
+  document.addEventListener("click", function (e) {
+    if (swallow) return;
+    var t = e.target.closest(".tile"), d = e.target.closest("#dock button"), o = e.target.closest("#shelves .opt");
+    if (zone === "shelves") {
+      if (o) { openShelves(false); goShelf(Number(o.dataset.i)); }
+      else if (!e.target.closest("#shelves")) openShelves(false);
+      return;
+    }
+    if (e.target.closest("#shelf")) openShelves(true);
+    else if (d) { var i = Number(d.dataset.i); dockAt = i; slideLens(i, !document.body.classList.contains("dock-on")); showLabel(i); DOCK[i].run(); }
+    else if (t) { var j = Number(t.dataset.i); if (j === at()) play(); else move(j - at()); }
+  });
+
+  // ---------------------------------------------------------------- The time, the network and the battery
+
+  function tick() {
+    $("status").querySelector(".time").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  }
+  function net() {
+    var n = $("status").querySelector(".net"), on = navigator.onLine !== false;
+    n.className = "net" + (on ? "" : " off");
+    n.innerHTML = glyph(on ? "wifi" : "offline");
+  }
+  function battery(b) {
+    var box = $("status").querySelector(".batt"), pct = Math.round(b.level * 100);
+    var fill = Math.max(1.5, 17 * b.level), color = b.charging ? "#7ee2a8" : pct <= 15 ? "#ff7a7a" : "#fff";
+    box.hidden = false;
+    box.innerHTML = '<svg viewBox="0 0 24 12"><rect x=".75" y=".75" width="20" height="10.5" rx="2.6" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.3"/>' +
+      '<rect x="21.8" y="4" width="1.6" height="4" rx=".8" fill="rgba(255,255,255,.75)"/>' +
+      '<rect x="2.3" y="2.3" width="' + fill + '" height="7.4" rx="1.4" fill="' + color + '"/>' +
+      (b.charging ? '<path d="M12.2 1.8l-3.6 4.9h2.7l-1.1 3.5 3.6-4.9h-2.7z" fill="#0c0e14"/>' : "") + "</svg>";
+    box.appendChild(document.createTextNode(pct + "%"));
+    alignOne($("status"));
+  }
+  setInterval(tick, 15000); tick(); net();
+  window.addEventListener("online", net); window.addEventListener("offline", net);
+  // Where the web view offers it; without it the pane simply shows no battery.
+  if (navigator.getBattery) navigator.getBattery().then(function (b) {
+    battery(b);
+    b.addEventListener("levelchange", function () { battery(b); });
+    b.addEventListener("chargingchange", function () { battery(b); });
+  }).catch(function () {});
+
+  // ---------------------------------------------------------------- The theme's color: the glow and the splash
+
+  function tint() {
+    var hex = (m.theme && m.theme.colors && m.theme.colors.primary) || "#4B6FD6";
+    var r = parseInt(hex.substr(1, 2), 16) / 255, g = parseInt(hex.substr(3, 2), 16) / 255, b = parseInt(hex.substr(5, 2), 16) / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d > .04) {
+      accent.h = (max === r ? ((g - b) / d) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60;
+      accent.s = Math.max(45, Math.min(85, d / (1 - Math.abs(max + min - 1)) * 100));
+    } else { accent.h = 220; accent.s = 10; }
+    var h = accent.h, s = accent.s;
+    root.setProperty("--accent", "hsl(" + h + "," + s + "%,52%)");
+    root.setProperty("--accent-hi", "hsl(" + h + "," + s + "%,72%)");
+    root.setProperty("--accent-glow", "hsla(" + h + "," + s + "%,66%,.6)");
+    root.setProperty("--sp1", "hsl(" + h + "," + s * .8 + "%,30%)");
+    root.setProperty("--sp2", "hsl(" + (h + 14) + "," + s * .8 + "%,13%)");
+    root.setProperty("--sp-glow", "hsla(" + h + "," + s + "%,70%,.35)");
+    if (heroFor === null) { heroFor = undefined; showHero(null); }    // the theme's color is the backdrop: draw it again
+  }
+  window.addEventListener("mirmire:theme", tint);
+
+  // ---------------------------------------------------------------- Live or light glass on this device
+
+  function stored(key) { try { return JSON.parse(m.storage.get(key) || "null"); } catch (e) { return null; } }
+  function chooseGlass() {
+    var mode = m.storage.get("glass") || "auto", found = stored("glass-probe");
+    if (mode === "auto") {
+      if (found && found.mode) mode = found.mode;
+      else { mode = "live"; probe(); }
+    }
+    glassMode(mode);
+  }
+
+  /**
+   * Automatic, the first time on a device: with live glass on, watch the frames while you browse (a moment after each
+   * press or touch, from a couple of seconds after the opening, while pictures are still loading), and once there are
+   * enough of them decide for good: keep live glass if
+   * this device draws it smoothly, else light glass from now on. The options page shows what was found and can ask
+   * for it again.
+   */
+  var probing = null;
+  function probe() {
+    var times = [], last = 0, until = 0;
+    var from = performance.now() + 2500;          // not while the opening is still loading pictures
+    probing = function () { var now = performance.now(); if (shown && now > from) until = now + 900; };
+    function frame(now) {
+      if (!probing) return;
+      if (last && now < until && !document.hidden) times.push(now - last);
+      last = now;
+      if (times.length >= 240) return decide();
+      requestAnimationFrame(frame);
+    }
+    function decide() {
+      var fps = Math.round(1000 * times.length / times.reduce(function (a, b) { return a + b; }, 0));
+      var slow = times.filter(function (t) { return t > 22; }).length / times.length;
+      var keep = fps >= 50 && slow <= .12;
+      m.storage.set("glass-probe", JSON.stringify({ mode: keep ? "live" : "light", fps: fps, slow: Math.round(slow * 100) / 100, at: Date.now() }));
+      probing = null;
+      if (!keep) glassMode("light");
+    }
+    requestAnimationFrame(frame);
+  }
+  function busy() { if (probing) probing(); }
+  window.addEventListener("mirmire:button", busy, true);
+  document.addEventListener("pointermove", busy, true);
+  document.addEventListener("pointerdown", busy, true);
+
+  var reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------------------------------------------------------------- Start
+
+  window.addEventListener("mirmire:safearea", measure);
+  window.addEventListener("resize", measure);
+  window.addEventListener("mirmire:library", function () {
+    var g = selected(), id = shelves[shelf] && shelves[shelf].id;
+    if (g) ids[id] = g.id;
+    load();
+    // The first time the games arrive, go back to the shelf you were on last time, which wasn't there before them.
+    if (!shown && saved.shelf) { var back = shelves.findIndex(function (c) { return c.id === saved.shelf; }); if (back >= 0) shelf = back; }
+    if (!shown && !saved.shelf) firstShelf();
+    // Stay on the same game if the list moved under it.
+    restore();
+    // Tiles still showing the same thing stay as they are (see draw), so a sync doesn't make the row blink.
+    draw();
+    focusZone();
+    arrived = true;
+    ready();
+  });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { tick(); net(); } });   // back from a game
+
+  function firstShelf() {
+    var r = shelves.findIndex(function (c) { return c.id === "recent" && c.games().length; });
+    shelf = r >= 0 ? r : Math.min(2, shelves.length - 1);       // what you played last, or all games
+  }
+
+  var saved = {};
+  try { saved = JSON.parse(m.storage.get("place")) || {}; } catch (e) {}
+  ids = saved.place || {};
+  load();
+  shelf = shelves.findIndex(function (c) { return c.id === saved.shelf; });
+  if (shelf < 0) firstShelf();
+  restore();
+  tint();
+  measure();
+  focusZone();
+  chooseGlass();
+
+  // Mirmire tells the page when the library is there ("mirmire:library", once it has stopped changing after Big Picture
+  // opens). The splash waits for that, and then for the first game's picture (a moment at most), so nothing appears and
+  // then redraws itself in front of you; but never more than a few seconds.
+  var shown = false, arrived = false, waitingForHero = false;
+  function ready(force) {
+    if (shown) return;
+    if (!force) {
+      if (!arrived) return;
+      if (!heroReady) {
+        waitingForHero = true;
+        setTimeout(function () { ready(true); }, 900);
+        return;
+      }
+    }
+    shown = true;
+    align();
+    requestAnimationFrame(function () { $("splash").classList.add("gone"); });
+  }
+  setTimeout(function () { ready(true); }, 4000);
+})();
+</script>
+</body>
+</html>
