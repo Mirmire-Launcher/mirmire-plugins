@@ -218,6 +218,45 @@ class Build(unittest.TestCase):
             bad.write_text(json.dumps({"package": "com.other", "roms": [{"md5": "XYZ"}], "files": {"mode": "folder"}, "colour": 1}))
             self.assertEqual(len(bp.check_override(bad)), 4)
 
+    def test_build_recipe_checks(self):
+        recipe = {
+            "version": "v1",
+            "platforms": {"macos-arm64": [{"id": "port", "url": "https://e/p.zip", "sha256": "ab" * 32, "unpack": "zip", "path": "recomp"},
+                                          {"id": "python", "url": "https://e/py.tar.gz", "sha256": "cd" * 32, "unpack": "tar", "strip": 1, "path": "bin/python3"}],
+                          "windows-x64": [{"id": "port", "url": "https://e/w.zip", "sha256": "ef" * 32, "unpack": "zip"},
+                                          {"id": "python", "url": "https://e/py.zip", "sha256": "01" * 32, "unpack": "zip", "path": "python.exe"}]},
+            "steps": [{"run": ["{python}", "{port}/build.py", "--setup", "{cache}/kit"], "once": True},
+                      {"run": ["{python}", "{port}/build.py", "--dump", "{game}", "--user", "{work}", "--jobs", "{jobs}", "--v", "{version}"]}],
+            "output": "{work}/out", "minutes": 5, "then": ["Choose {game}, then {output}."]}
+        with tempfile.TemporaryDirectory() as d:
+            good = Path(d, "com.a.albw.json")
+            good.write_text(json.dumps({"files": {"mode": "pc", "steps": ["By hand."], "build": recipe}}))
+            self.assertEqual(bp.check_override(good), [])
+        bad = json.loads(json.dumps(recipe))
+        bad["platforms"]["windows-x64"][0]["sha256"] = "AB" * 32           # not lowercase: every download is checked
+        bad["platforms"]["windows-x64"][1]["url"] = "http://e/py.zip"      # not https
+        bad["platforms"]["solaris"] = []                                     # unknown, and empty
+        bad["steps"].append({"run": ["python3", "x.py"]})                    # a program the computer happens to have
+        bad["steps"].append({"run": ["{python}", "{zig}"]})                  # not downloaded
+        bad["output"] = "/tmp/out"
+        bad["then"] = ["Choose {work}."]
+        self.assertEqual(len(bp.check_build(bad)), 8)
+        missing = json.loads(json.dumps(recipe))
+        del missing["platforms"]["windows-x64"][1]                          # a step's program one platform lacks
+        self.assertTrue(any("{python}" in p for p in bp.check_build(missing)))
+        with tempfile.TemporaryDirectory() as d:
+            picker = Path(d, "com.a.x.json")
+            picker.write_text(json.dumps({"files": {"mode": "picker", "build": recipe}}))
+            self.assertEqual(len(bp.check_override(picker)), 1)
+        self.assertEqual(bp.check_override(Path(__file__).parent.parent / "ports" / "overrides" / "io.github.gminustwo.albw.json"), [])
+        # Built for the release it names; a later release found for the port goes without it.
+        def built(version):
+            override = {"version": "v1", "apk": "https://e/1.apk", "updated": "2098-01-01", "files": {"mode": "pc", "steps": ["x"], "build": recipe}}
+            listed = {"com.a.banjo": {"package": "com.a.banjo", "title": "Banjo-Kazooie", "version": version, "apk": "https://e/2.apk", "updated": "2099-01-01" if version != "v1" else "2026-01-01"}}
+            return {p["package"]: p for p in bp.build(self.CATALOG, self.PACKAGES, {}, {}, {"com.a.banjo": override}, stores={}, recompa=listed)}["com.a.banjo"]
+        self.assertEqual(built("v1")["files"]["build"]["version"], "v1")
+        self.assertEqual(built("v2")["files"], {"mode": "pc", "steps": ["x"]})
+
     def test_an_override_release_gives_way_to_a_later_one(self):
         listed = {"com.a.banjo": {"package": "com.a.banjo", "title": "Banjo-Kazooie", "version": "v2", "apk": "https://e/2.apk",
                                   "updated": "2026-12-01"}}

@@ -16,6 +16,150 @@
       "Copy that recomp-android folder to this device, for example into Download, by USB cable, SD card or a network share.",
       "Open the port here. On its GAME tab, press Browse... and choose your game file, then Import the native code... and choose the recomp-android folder.",
       "Play: the port has both."
-    ]
+    ],
+    "build": {
+      "version": "v0.0.7",
+      "platforms": {
+        "macos-arm64": [
+          {
+            "id": "port",
+            "url": "https://github.com/gminustwo/albs/releases/download/v0.0.7/alinkbetweenscreens-0.0.7-macos-arm64.zip",
+            "sha256": "c25a3651fd6caa77a5b4f629911a1cb9d77957c83655f2dac3c9f3fedac437b3",
+            "size": 6754676,
+            "unpack": "zip",
+            "path": "alinkbetweenscreens.app/Contents/Resources/recomp"
+          },
+          {
+            "id": "python",
+            "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.12.15%2B20261009-aarch64-apple-darwin-install_only_stripped.tar.gz",
+            "sha256": "233f8e15255b3e1d1fd47ea5dd5230dfed803f371138e896e54d98c60ae19f6f",
+            "unpack": "tar",
+            "path": "bin/python3",
+            "size": 25030095,
+            "strip": 1
+          },
+          {
+            "id": "zig",
+            "url": "https://ziglang.org/download/0.15.2/zig-aarch64-macos-0.15.2.tar.xz",
+            "sha256": "3cc2bab367e185cdfb27501c4b30b1b0653c28d9f73df8dc91488e66ece5fa6b",
+            "size": 50635984
+          },
+          {
+            "id": "capstone",
+            "url": "https://files.pythonhosted.org/packages/42/9a/4eecfbc94961cda70301fd13de69042be1943bee456e37bc1369840601b1/capstone-5.0.9-py3-none-macosx_11_0_arm64.whl",
+            "sha256": "fc269c5082e17d7f9f265cd6980e2fdc6ab572df913951d76db0357e06b8001d",
+            "size": 1202361
+          }
+        ],
+        "windows-x64": [
+          {
+            "id": "port",
+            "url": "https://github.com/gminustwo/albs/releases/download/v0.0.7/alinkbetweenscreens-0.0.7-windows-x64.zip",
+            "sha256": "e27751b26ca975830ca387100deb33fd33dbaaf960b4bb75e2e38c283670bf6c",
+            "size": 10279365,
+            "unpack": "zip",
+            "path": "alinkbetweenscreens-0.0.7-windows-x64/recomp"
+          },
+          {
+            "id": "python",
+            "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip",
+            "sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
+            "unpack": "zip",
+            "path": "python.exe",
+            "size": 11133606
+          },
+          {
+            "id": "zig",
+            "url": "https://ziglang.org/download/0.15.2/zig-x86_64-windows-0.15.2.zip",
+            "sha256": "3a0ed1e8799a2f8ce2a6e6290a9ff22e6906f8227865911fb7ddedc3cc14cb0c",
+            "size": 92614574
+          },
+          {
+            "id": "capstone",
+            "url": "https://files.pythonhosted.org/packages/50/e6/6f06fdb6a9ed32b2f7cd9c036b92d5324112c3ef7080f2c71efc367d40dd/capstone-5.0.9-py3-none-win_amd64.whl",
+            "sha256": "732cedbbb56d42e723f14d7af6387f1454194a820b4b96b56d1e53f865ef85d0",
+            "size": 1273459
+          }
+        ],
+        "linux-x64": [
+          {
+            "id": "port",
+            "url": "https://github.com/gminustwo/albs/releases/download/v0.0.7/alinkbetweenscreens-0.0.7-x86_64.AppImage",
+            "sha256": "6ef677fb19b780fa8f68735cf60535b8979cbcd230df334766226aa04a09f1c1",
+            "size": 5126648,
+            "unpack": "appimage",
+            "path": "usr/share/alinkbetweenscreens/recomp"
+          },
+          {
+            "id": "python",
+            "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.12.15%2B20261009-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+            "sha256": "ffa8f85f1b56e88b687f08d743d817015524b86a9365fd921243132b80f1a36d",
+            "unpack": "tar",
+            "path": "bin/python3",
+            "strip": 1
+          },
+          {
+            "id": "zig",
+            "url": "https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz",
+            "sha256": "02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239",
+            "size": 53733924
+          },
+          {
+            "id": "capstone",
+            "url": "https://files.pythonhosted.org/packages/d1/39/17747862222bb062e86b501f1f148d5ff589b77908b080d30f7f085cbfb7/capstone-5.0.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+            "sha256": "273fd8d747d2e35c88f91450be51a603ecfaafb00d96d9f315dcb8689c86193e",
+            "size": 1485316
+          }
+        ]
+      },
+      "steps": [
+        {
+          "label": "Unpacking the build tools",
+          "once": true,
+          "run": [
+            "{python}",
+            "-I",
+            "-B",
+            "{port}/tools/albw/recomp/build_module.py",
+            "--setup-kit",
+            "{cache}/kit",
+            "--zig-archive",
+            "{zig}",
+            "--wheel",
+            "{capstone}"
+          ]
+        },
+        {
+          "label": "Building the game's native code",
+          "run": [
+            "{python}",
+            "-I",
+            "-B",
+            "{port}/tools/albw/recomp/build_module.py",
+            "--dump",
+            "{game}",
+            "--user",
+            "{work}",
+            "--kit",
+            "{cache}/kit",
+            "--jobs",
+            "{jobs}",
+            "--port-version",
+            "{version}",
+            "--target",
+            "android-arm64"
+          ]
+        }
+      ],
+      "output": "{work}/albw/recomp-android",
+      "game": true,
+      "to": "downloads",
+      "minutes": 5,
+      "then": [
+        "Open A Link Between Screens. On its GAME tab, press Browse... and choose {game}.",
+        "Press Import the native code... and choose the {output} folder.",
+        "Play: the port has both."
+      ]
+    }
   }
 }

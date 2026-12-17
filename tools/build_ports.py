@@ -93,7 +93,18 @@ SYSTEM = re.compile(r"^[a-z0-9]{2,20}$")
 MD5 = re.compile(r"^[0-9a-f]{32}$")
 FILE_MODES = {"picker", "folder", "none", "pc"}
 # "pc": the port is set up from a computer first ("steps" says how); Mirmire can't do it for the player.
-FILE_FIELDS = {"mode", "path", "steps"}
+FILE_FIELDS = {"mode", "path", "steps", "build"}
+# "build", for a "pc" port: how Mirmire Dock does the computer's part for the player (README, "Built on a computer").
+BUILD_FIELDS = {"version", "platforms", "steps", "output", "game", "to", "minutes", "then"}
+BUILD_PLATFORMS = {"macos-arm64", "macos-x64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64"}
+BUILD_DOWNLOAD = {"id", "url", "sha256", "size", "unpack", "strip", "path"}
+BUILD_UNPACK = {"zip", "tar", "appimage"}
+BUILD_STEP = {"run", "once", "label"}
+BUILD_TO = {"downloads"}
+BUILD_ID = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
+# What Dock fills in besides the downloads' ids.
+BUILD_WORDS = {"game", "work", "cache", "jobs", "version"}
+BUILD_PLACEHOLDER = re.compile(r"\{([^{}]*)\}")
 # The releases a port takes, as No-Intro names regions.
 REGIONS_OK = {"USA", "Europe", "Japan", "World", "Australia", "Brazil", "Korea", "China", "Asia"}
 # How a port takes texture packs: through its own import (Mirmire leaves the pack in Downloads) or from a folder.
@@ -476,6 +487,11 @@ def build(catalog, packages, readmes, dats, overrides, guessed=frozenset(), stor
         ports[pkg] = {k: v for k, v in merged.items() if v is not None and v != []}
         if isinstance(ports[pkg].get("packs"), dict):
             ports[pkg]["packs"] = packs_of(ports[pkg]["packs"], stores or {})
+        # A build recipe is for one release: what it makes may not suit another, so a later one goes without it.
+        files = ports[pkg].get("files")
+        if isinstance(files, dict) and isinstance(files.get("build"), dict) and files["build"].get("version") != ports[pkg].get("version"):
+            print(f"  {pkg:<44} build   for {files['build'].get('version')}, not {ports[pkg].get('version')}: left out")
+            ports[pkg]["files"] = {k: v for k, v in files.items() if k != "build"}
     return [ports[p] for p in sorted(ports) if ports[p].get("title")]
 
 
@@ -648,6 +664,95 @@ def update_releases(ports, releases, facts_of=download_facts, limit=MAX_NEW_RELE
 
 # --- Overrides -----------------------------------------------------------------------------------------------------
 
+def check_build(build):
+    """Problems with a "files.build" recipe, as messages: Dock downloads and runs what it says, so it's checked closely."""
+    if not isinstance(build, dict):
+        return ["must be an object"]
+    problems = []
+    if set(build) - BUILD_FIELDS:
+        problems.append(f"may only have {sorted(BUILD_FIELDS)}")
+    if not isinstance(build.get("version"), str) or not build["version"]:
+        problems.append("\"version\" must be the port release it builds for (\"v0.0.7\"): another release drops it")
+    platforms = build.get("platforms")
+    if not isinstance(platforms, dict) or not platforms:
+        problems.append("\"platforms\" must name at least one computer it builds on")
+        platforms = {}
+    ids_everywhere = None
+    for name, downloads in platforms.items():
+        if name not in BUILD_PLATFORMS:
+            problems.append(f"\"{name}\" isn't one of {sorted(BUILD_PLATFORMS)}")
+        if not isinstance(downloads, list) or not downloads:
+            problems.append(f"{name}: needs a list of downloads")
+            continue
+        ids = set()
+        for d in downloads:
+            if not isinstance(d, dict) or set(d) - BUILD_DOWNLOAD:
+                problems.append(f"{name}: each download may only have {sorted(BUILD_DOWNLOAD)}")
+                continue
+            what = d.get("id")
+            if not isinstance(what, str) or not BUILD_ID.match(what) or what in BUILD_WORDS:
+                problems.append(f"{name}: a download's \"id\" must be a short lowercase name, not one of {sorted(BUILD_WORDS)}")
+            elif what in ids:
+                problems.append(f"{name}: \"{what}\" is downloaded twice")
+            ids.add(what)
+            if not isinstance(d.get("url"), str) or not d["url"].startswith("https://"):
+                problems.append(f"{name}: {what}: \"url\" must be an https address")
+            if not HEX64.match(str(d.get("sha256", ""))):
+                problems.append(f"{name}: {what}: \"sha256\" must be 64 lowercase hex digits: every download is checked")
+            if "size" in d and (not isinstance(d["size"], int) or d["size"] <= 0):
+                problems.append(f"{name}: {what}: \"size\" must be a number of bytes")
+            if d.get("unpack") is not None and d["unpack"] not in BUILD_UNPACK:
+                problems.append(f"{name}: {what}: \"unpack\" must be one of {sorted(BUILD_UNPACK)}")
+            if "strip" in d and (not isinstance(d["strip"], int) or not 0 <= d["strip"] <= 4 or d.get("unpack") != "tar"):
+                problems.append(f"{name}: {what}: \"strip\" is a number of folders, for \"unpack\" tar")
+            sub = d.get("path")
+            if sub is not None and (not isinstance(sub, str) or not sub or sub.startswith("/") or ".." in sub.split("/") or "\\" in sub
+                                    or d.get("unpack") is None):
+                problems.append(f"{name}: {what}: \"path\" must be a relative path inside what's unpacked")
+        if ids_everywhere is None:
+            ids_everywhere = ids
+        else:
+            ids_everywhere &= ids
+    ids_everywhere = ids_everywhere or set()
+    def words(text, where):
+        for word in BUILD_PLACEHOLDER.findall(text):
+            if word not in ids_everywhere and word not in BUILD_WORDS:
+                problems.append(f"{where}: {{{word}}} is neither a download every platform has nor one of {sorted(BUILD_WORDS)}")
+    steps = build.get("steps")
+    if not isinstance(steps, list) or not steps:
+        problems.append("\"steps\" must list the commands to run")
+        steps = []
+    for i, step in enumerate(steps, 1):
+        if not isinstance(step, dict) or set(step) - BUILD_STEP or not isinstance(step.get("run"), list) or not step["run"] \
+                or not all(isinstance(w, str) and w for w in step["run"]):
+            problems.append(f"step {i}: needs \"run\", a program and its arguments as a list of words (and only {sorted(BUILD_STEP)})")
+            continue
+        if not BUILD_PLACEHOLDER.fullmatch(step["run"][0]) or BUILD_PLACEHOLDER.fullmatch(step["run"][0]).group(1) not in ids_everywhere:
+            problems.append(f"step {i}: the program must be one of the downloads, as {{id}}, never one the computer happens to have")
+        for w in step["run"]:
+            words(w, f"step {i}")
+        if "once" in step and not isinstance(step["once"], bool):
+            problems.append(f"step {i}: \"once\" is true or false")
+    output = build.get("output")
+    if not isinstance(output, str) or not output.startswith("{work}/") or ".." in output.split("/"):
+        problems.append("\"output\" must be a folder inside {work}")
+    if "game" in build and not isinstance(build["game"], bool):
+        problems.append("\"game\" is true or false")
+    if build.get("to", "downloads") not in BUILD_TO:
+        problems.append(f"\"to\" must be one of {sorted(BUILD_TO)}")
+    if "minutes" in build and (not isinstance(build["minutes"], int) or build["minutes"] <= 0):
+        problems.append("\"minutes\" is a whole number")
+    then = build.get("then", [])
+    if not isinstance(then, list) or not all(isinstance(x, str) and x.strip() for x in then):
+        problems.append("\"then\" must be a list of sentences")
+    else:
+        for x in then:
+            for word in BUILD_PLACEHOLDER.findall(x):
+                if word not in ("game", "output"):
+                    problems.append(f"then: only {{game}} and {{output}} are filled in, not {{{word}}}")
+    return problems
+
+
 def check_override(path):
     """Problems with one override file, as messages; none when it's fine."""
     problems = []
@@ -685,6 +790,10 @@ def check_override(path):
             problems.append(f"{path.name}: \"files.steps\" must be a list of sentences")
         if files.get("mode") == "pc" and not steps:
             problems.append(f"{path.name}: \"files.mode\" pc needs \"files.steps\"")
+        if "build" in files:
+            if files.get("mode") != "pc":
+                problems.append(f"{path.name}: \"files.build\" is only for \"files.mode\" pc")
+            problems += [f"{path.name}: files.build: {p}" for p in check_build(files["build"])]
     regions = data.get("regions")
     if isinstance(regions, list) and (not regions or not all(r in REGIONS_OK for r in regions)):
         problems.append(f"{path.name}: \"regions\" must list some of {sorted(REGIONS_OK)}")
