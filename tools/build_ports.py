@@ -557,6 +557,7 @@ def apk_facts(path):
     signer = build_tool("apksigner")
     out = subprocess.run([signer, "verify", "--print-certs", path], capture_output=True, text=True, timeout=300)
     if out.returncode != 0:
+        print(f"    apksigner: {(out.stderr or out.stdout).strip()[:300]}", file=sys.stderr)
         return None  # not signed properly
     m = re.search(r"Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})", out.stdout)
     if not m or "Signer #2" in out.stdout:
@@ -568,6 +569,7 @@ def apk_facts(path):
     badging = subprocess.run([aapt, "dump", "badging", path], capture_output=True, text=True, timeout=300).stdout
     package = re.search(r"^package: name='([^']+)'", badging, re.M)
     if not package:
+        print(f"    aapt2 couldn't read the package: {badging[:200]!r}", file=sys.stderr)
         return None
     facts["package"] = package.group(1)
     sdk = re.search(r"minSdkVersion:'(\d+)'", badging)
@@ -594,7 +596,8 @@ def download_facts(url, size):
                         return None
                     digest.update(chunk)
                     f.write(chunk)
-        except Exception:
+        except Exception as e:
+            print(f"    download failed: {e}", file=sys.stderr)
             return None
         facts = apk_facts(path)
         return facts and {**facts, "sha256": digest.hexdigest()}
