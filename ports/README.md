@@ -40,7 +40,8 @@ package name. Use one to:
 | `version` | The release tag the APK comes from. |
 | `needs` | The game files the port needs, as players read it. |
 | `roms` | The releases the port takes: `md5` as Mirmire hashes ROMs (No-Intro's; N64 in .z64 byte order) and the release's No-Intro `name`. `[]` turns the automatic hashes off. |
-| `files` | How the port gets its files: `{"mode": "picker"}` (it asks on first run), `{"mode": "folder", "path": "..."}` (it reads a fixed folder) or `{"mode": "none"}`. |
+| `regions` | The releases the port takes, as No-Intro names regions (`["USA", "Europe"]`). Mirmire offers a port that takes the player's copy before one that doesn't, and says so when it doesn't. |
+| `files` | How the port gets its files: `{"mode": "picker"}` (it asks on first run), `{"mode": "folder", "path": "..."}` (it reads a fixed folder), `{"mode": "pc", "steps": ["...", "..."]}` (it's set up from a computer first: Mirmire shows the steps before it's played the first time) or `{"mode": "none"}`. |
 | `saves` | The folder the port keeps saves in. |
 | `fps`, `controller`, `minSdk`, `abi` | Frame-rate target, whether it plays with a controller, lowest Android API level, CPU types. |
 | `updated` | When the port last changed, as `YYYY-MM-DD`. |

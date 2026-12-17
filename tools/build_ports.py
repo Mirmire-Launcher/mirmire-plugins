@@ -85,7 +85,11 @@ NOT_A_PORT = {"dev.nxnative.android", "dev.nxnative.android.peanuts", "dev.banan
 PACKAGE = re.compile(r"^[A-Za-z][\w]*(\.[A-Za-z_][\w]*)+$")
 SYSTEM = re.compile(r"^[a-z0-9]{2,20}$")
 MD5 = re.compile(r"^[0-9a-f]{32}$")
-FILE_MODES = {"picker", "folder", "none"}
+FILE_MODES = {"picker", "folder", "none", "pc"}
+# "pc": the port is set up from a computer first ("steps" says how); Mirmire can't do it for the player.
+FILE_FIELDS = {"mode", "path", "steps"}
+# The releases a port takes, as No-Intro names regions.
+REGIONS_OK = {"USA", "Europe", "Japan", "World", "Australia", "Brazil", "Korea", "China", "Asia"}
 # How a port takes texture packs: through its own import (Mirmire leaves the pack in Downloads) or from a folder.
 PACK_HOWS = {"import", "folder"}
 PACK_FIELDS = {"how", "path", "formats", "kind", "root", "skip", "thunderstore", "match", "list", "note", "then"}
@@ -102,7 +106,8 @@ MAX_PACKS = 12
 # Fields an override may set, and what each must be.
 FIELDS = {"package": str, "title": str, "system": str, "repo": str, "apk": str, "cover": str, "version": str, "needs": str,
           "roms": list, "files": dict, "saves": str, "fps": int, "controller": bool, "minSdk": int, "abi": list, "updated": str,
-          "packs": dict, "sha256": str, "signer": str, "emulator": bool, "dumps": list}
+          "packs": dict, "sha256": str, "signer": str, "emulator": bool, "dumps": list,
+          "regions": list}
 # What Recompa knows better than DroidRecomp, for a port both list from the same repository: its latest release.
 RELEASE_FIELDS = ("apk", "version", "sha256", "signer", "abi", "minSdk", "updated")
 HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -496,6 +501,16 @@ def check_override(path):
             problems.append(f"{path.name}: \"files.mode\" must be one of {sorted(FILE_MODES)}")
         if files.get("mode") == "folder" and not isinstance(files.get("path"), str):
             problems.append(f"{path.name}: \"files.mode\" folder needs a \"files.path\"")
+        if set(files) - FILE_FIELDS:
+            problems.append(f"{path.name}: \"files\" may only have {sorted(FILE_FIELDS)}")
+        steps = files.get("steps")
+        if steps is not None and (not isinstance(steps, list) or not all(isinstance(x, str) and x.strip() for x in steps)):
+            problems.append(f"{path.name}: \"files.steps\" must be a list of sentences")
+        if files.get("mode") == "pc" and not steps:
+            problems.append(f"{path.name}: \"files.mode\" pc needs \"files.steps\"")
+    regions = data.get("regions")
+    if isinstance(regions, list) and (not regions or not all(r in REGIONS_OK for r in regions)):
+        problems.append(f"{path.name}: \"regions\" must list some of {sorted(REGIONS_OK)}")
     for d in data.get("dumps") or []:
         if not isinstance(d, dict) or set(d) - DUMP_ENTRY or not isinstance(d.get("name"), str) \
                 or not isinstance(d.get("size"), int) or d["size"] <= 0 or d.get("part", "file") not in DUMP_PARTS \

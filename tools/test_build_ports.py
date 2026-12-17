@@ -218,6 +218,16 @@ class Build(unittest.TestCase):
             bad.write_text(json.dumps({"package": "com.other", "roms": [{"md5": "XYZ"}], "files": {"mode": "folder"}, "colour": 1}))
             self.assertEqual(len(bp.check_override(bad)), 4)
 
+    def test_regions_and_pc_setup_checks(self):
+        with tempfile.TemporaryDirectory() as d:
+            good = Path(d, "com.a.albw.json")
+            good.write_text(json.dumps({"regions": ["USA", "Europe"], "files": {"mode": "pc", "steps": ["Build it.", "Copy it."]}}))
+            self.assertEqual(bp.check_override(good), [])
+            bad = Path(d, "com.a.bad.json")
+            # A region No-Intro doesn't name, a pc setup with no steps, and a field files doesn't have.
+            bad.write_text(json.dumps({"regions": ["Hyrule"], "files": {"mode": "pc", "how": "usb"}}))
+            self.assertEqual(len(bp.check_override(bad)), 3)
+
 
 class Recompa(unittest.TestCase):
     SHA = "a" * 64
