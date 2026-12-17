@@ -8,7 +8,7 @@ offer the port as a way to play that game.
 (MIT) and [Recompa's](https://recompa.app/) ([kalasyan/recompa](https://github.com/kalasyan/recompa), GPL-3.0), and
 each port's own repository. Recompa lists many more ports, each with its package, its latest release, the APK's
 SHA-256 and the app's signing certificate, which Mirmire checks before installing a port. A port both list takes its
-release from Recompa and its ROM hashes, box art and details from DroidRecomp. The publish workflow runs it on every push and once a week, and Mirmire
+release from Recompa and its ROM hashes, box art and details from DroidRecomp. The publish workflow runs it on every push and once a day, and Mirmire
 downloads it from the `dist` branch. Nothing here is hosted: no APKs and no game files, only where to find them.
 
 ## Overrides

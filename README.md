@@ -1,6 +1,6 @@
 # Mirmire plugins
 
-The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Settings › Plugins › Available plugins**. Most add a widget to the Home page; a **Big Picture** plugin is a whole Big Picture of its own, picked in **Settings › Layout › Big Picture style**. Anyone can add a plugin here with a pull request.
+The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Settings › Plugins › Store**. Most add a widget to the Home page; a **Big Picture** plugin is a whole Big Picture of its own, picked in **Settings › Layout › Big Picture style**. Anyone can add a plugin here with a pull request.
 
 <p align="center">
   <a href="#game-wall" title="Game Wall"><img src="plugins/game-wall/icon.png" width="64" height="64" alt="Game Wall"></a>
@@ -40,7 +40,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
-**Install one** in Mirmire: **Settings › Plugins › Available plugins**, then **Install**. [More on installing](#install-a-plugin) · [Add your own](#add-your-plugin) · [Browse them on the website](https://mirmire-launcher.github.io/mirmire/catalog.html)
+**Install one** in Mirmire: **Settings › Plugins › Store**, then **Install**. [More on installing](#install-a-plugin) · [Add your own](#add-your-plugin) · [Browse them on the website](https://mirmire-launcher.github.io/mirmire/catalog.html)
 
 ## Big Picture
 
@@ -639,7 +639,7 @@ Each feed, and each article you open, is read from its own site. Your library ne
 
 In Mirmire, open **Settings › Plugins**. Under **Available plugins**, pick one and press **Install**. Mirmire shows what the plugin can do before it installs. Then put a widget on Home with **Edit › Add widget › Plugins**, or choose a Big Picture in **Settings › Layout › Big Picture style** and turn on **Big Picture**.
 
-In **Mirmire Dashboard**, press **Settings › Browse plugins** (or **Add widget › Plugins › Browse plugins**) and pick one: it asks for its permissions, then goes straight onto the board. Plugins that need Mirmire's game library are listed under **Only in Mirmire**.
+In **Mirmire Dashboard**, press **Settings › Store** (or **Add widget › Plugins › Store**) and pick one: it asks for its permissions, then goes straight onto the board. Plugins that need Mirmire's game library are listed under **Only in Mirmire**.
 
 In a Big Picture plugin, **Start** always opens Mirmire's own menu, with **Use Mirmire's Big Picture** and **Exit Big Picture**. By touch, tap the **Menu** button that appears in the top right corner when you touch the screen.
 
@@ -673,7 +673,7 @@ The check on every pull request runs `tools/build.py --check`. It passes when:
 - `plugin.json` has an `id`, `name`, `author` and `description`, and names only fields Mirmire knows.
 - The folder is named after the `id`: lowercase letters, numbers and dashes.
 - `sizes`, `defaultSize`, `permissions` and `kind` use Mirmire's own values (the sizes are `small`, `wide`, `medium`, `large`, and `tall` and `full`, which take every row of a page of widgets). A Big Picture (`"kind": "bigpicture"`) has `"api": 4` or more and no `sizes`.
-- Every file is one a web page uses (HTML, CSS, JavaScript, JSON, images, fonts, sounds, or a README), and the folder is under 20 MB.
+- Every file is one a web page uses (HTML, CSS, JavaScript, JSON, images, fonts, sounds, 3D models (`.glb`), or a README or text file), and the folder is under 20 MB.
 - `entry`, and `settings` if you have one, name pages that are in the folder.
 - A Big Picture's `sounds` and `music`, if it has them, name WAV, OGG or MP3 files in the folder, and the sounds use a theme's names (`move`, `select`, `back`, `tab`, `menu`, `favorite`, `launch`, `edge`).
 
@@ -698,7 +698,7 @@ These go with the fields in [Make plugins](https://github.com/Mirmire-Launcher/m
 | `version` | A whole number. Raise it with every update, so Mirmire offers it to players. |
 | `icon` | A square picture of the plugin, shown beside its name: a PNG, JPEG or WebP in its folder, 192×192 pixels and under 256 KB. |
 | `sites` | Host names the plugin may open inside Mirmire, such as `["example.com"]`. Needs the `internet` permission. |
-| `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`; `mirmire.system` needs `5`; `mirmire.http()` needs `6`; `mirmire.socket()` and `selfSigned` need `7`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
+| `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`; `mirmire.system` needs `5`; `mirmire.http()` needs `6`; `mirmire.socket()` and `selfSigned` need `7`; `mirmire.games.video()`, and the `spine` and `back` art, need `8`; `mirmire.games.manual()` needs `9`; `mirmire.bigPicture.screenEffect()` needs `10`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
 | `kind` | `"widget"` (the default) or `"bigpicture"`. |
 | `category` | For a widget: the heading Mirmire lists it under, 30 characters at most, such as `"Emulators"` or `"Play stats"`. Use one of the catalog's categories above if it fits. A Big Picture has none: it is listed under Big Picture. |
 
@@ -706,7 +706,7 @@ These go with the fields in [Make plugins](https://github.com/Mirmire-Launcher/m
 
 - `plugins/` holds each plugin's files.
 - `tools/build.py` checks them and builds `dist/index.json` and one ZIP per plugin.
-- On every push to `main` (and once a week, for the ports catalog), the **Publish catalog** workflow puts those on the `dist` branch. Mirmire reads `index.json` from there and downloads a plugin's ZIP when a player installs it, checking it against the checksum in the index.
+- On every push to `main` (and once a day, for the ports catalog), the **Publish catalog** workflow puts those on the `dist` branch. Mirmire reads `index.json` from there and downloads a plugin's ZIP when a player installs it, checking it against the checksum in the index.
 
 Plugins run in a locked-down web view: they see only their own files and what their permissions name, never the player's files, saves or settings.
 
@@ -715,7 +715,7 @@ Plugins run in a locked-down web view: they see only their own files and what th
 This repository also publishes `dist/ports.json`: Mirmire's list of **ports**, games rebuilt as Android apps of their
 own. It isn't a plugin. Mirmire reads it to fill the Ports console and to know which ROM each port takes.
 `tools/build_ports.py` builds it from DroidRecomp's and Recompa's catalogs, each port's repository and No-Intro's lists. The publish
-workflow also runs it once a week. Fixes and additions go in `ports/overrides/`: see [ports/README.md](ports/README.md).
+workflow also runs it once a day. Fixes and additions go in `ports/overrides/`: see [ports/README.md](ports/README.md).
 
 ## The Mirmire family
 
