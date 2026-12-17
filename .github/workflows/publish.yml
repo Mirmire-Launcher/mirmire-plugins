@@ -1,12 +1,13 @@
 name: Publish catalog
 
 # Builds dist/index.json, the plugin ZIPs and dist/ports.json and puts them on the "dist" branch, which Mirmire reads.
-# Also weekly: the ports catalog follows DroidRecomp's, which changes without a push here.
+# Also daily: the ports catalog follows DroidRecomp's, Recompa's and each port's own releases, which change without a
+# push here.
 on:
   push:
     branches: [main]
   schedule:
-    - cron: "17 6 * * 1"
+    - cron: "17 6 * * *"
   workflow_dispatch:
 
 permissions:
@@ -23,8 +24,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: python3 tools/build.py
       # Keeps the published ports.json when the catalog can't be built, so this step doesn't stop the plugins.
+      # GITHUB_TOKEN asks each port's repository for a newer release; the runner's Android SDK checks its APK.
       - run: python3 tools/build_ports.py
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Push dist
         run: |
           cd dist

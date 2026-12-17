@@ -291,3 +291,41 @@ class Recompa(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NewerReleases(unittest.TestCase):
+    PORT = {"package": "io.github.gminustwo.albw", "repo": "gminustwo/albs", "version": "v0.0.6", "updated": "2026-12-14",
+            "apk": "https://github.com/gminustwo/albs/releases/download/v0.0.6/alinkbetweenscreens-0.0.6-android-arm64.apk",
+            "sha256": "a" * 64, "signer": "b" * 64, "minSdk": 24}
+
+    def release(self, tag="v0.0.7", published="2026-12-17", names=("alinkbetweenscreens-0.0.7-android-arm64.apk",
+                                                                     "alinkbetweenscreens-0.0.7-windows-x64.zip")):
+        return {"tag": tag, "published": published, "assets": {n: (f"https://github.com/x/{n}", 1) for n in names}}
+
+    def test_the_same_apk_of_a_newer_release(self):
+        self.assertEqual(bp.github_repo(self.PORT), "gminustwo/albs")
+        self.assertEqual(bp.newer_asset(self.PORT, self.release())[0], "alinkbetweenscreens-0.0.7-android-arm64.apk")
+        # Several APKs: the one named as before; none of them so named: no telling which.
+        two = self.release(names=("alinkbetweenscreens-0.0.7-android-arm64.apk", "alinkbetweenscreens-0.0.7-android-x86_64.apk"))
+        self.assertEqual(bp.newer_asset(self.PORT, two)[0], "alinkbetweenscreens-0.0.7-android-arm64.apk")
+        self.assertIsNone(bp.newer_asset(self.PORT, self.release(names=("a.apk", "b.apk"))))
+        # The release it has, or an older one, isn't newer.
+        self.assertIsNone(bp.newer_asset(self.PORT, self.release(tag="v0.0.6")))
+        self.assertIsNone(bp.newer_asset(self.PORT, self.release(published="2026-12-01")))
+
+    def test_a_newer_release_is_taken_only_when_it_checks_out(self):
+        good = {"signer": "b" * 64, "sha256": "c" * 64, "minSdk": 29, "abi": ["arm64-v8a"], "package": "io.github.gminustwo.albw"}
+        port = bp.update_releases([dict(self.PORT)], {"gminustwo/albs": self.release()}, lambda url, size: good)[0]
+        self.assertEqual((port["version"], port["sha256"], port["minSdk"], port["updated"]), ("v0.0.7", "c" * 64, 29, "2026-12-17"))
+        self.assertTrue(port["apk"].endswith("0.0.7-android-arm64.apk"))
+        # Another certificate, or an APK that couldn't be checked: the release before stays.
+        other = bp.update_releases([dict(self.PORT)], {"gminustwo/albs": self.release()}, lambda url, size: {**good, "signer": "d" * 64})[0]
+        self.assertEqual(other["version"], "v0.0.6")
+        failed = bp.update_releases([dict(self.PORT)], {"gminustwo/albs": self.release()}, lambda url, size: None)[0]
+        self.assertEqual(failed["sha256"], "a" * 64)
+        # Another app released from the same repository (one developer's several ports), even signed alike: kept.
+        another = bp.update_releases([dict(self.PORT)], {"gminustwo/albs": self.release()}, lambda url, size: {**good, "package": "io.x.other"})[0]
+        self.assertEqual(another["version"], "v0.0.6")
+        # Past the build's limit, a port waits.
+        waited = bp.update_releases([dict(self.PORT)], {"gminustwo/albs": self.release()}, lambda url, size: good, limit=0)[0]
+        self.assertEqual(waited["version"], "v0.0.6")

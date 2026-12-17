@@ -30,10 +30,16 @@ A wrong hash costs little: the app still matches the game by name.
 """
 import argparse
 import concurrent.futures
+import glob
+import hashlib
 import html
 import json
+import os
 import re
+import shutil
+import subprocess
 import sys
+import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -473,6 +479,161 @@ def build(catalog, packages, readmes, dats, overrides, guessed=frozenset(), stor
     return [ports[p] for p in sorted(ports) if ports[p].get("title")]
 
 
+# --- Newer releases, from GitHub ---------------------------------------------------------------------------------
+#
+# The catalogs follow ports' releases a while after they're out (Recompa listed one port's last release three days
+# late), so each port's own repository is asked for its latest release too. A newer one is taken only when it can be
+# checked as Recompa's are: its APK is downloaded, hashed, and signed with the same certificate as the release before
+# (a port whose certificate changed keeps its old release, as Mirmire would refuse that update anyway).
+
+GRAPHQL = "https://api.github.com/graphql"
+GH_BATCH = 50          # repositories per GraphQL query
+MAX_NEW_RELEASES = 30  # APKs downloaded per build, at most: the rest wait for the next build
+MAX_APK = 400 * 1024 * 1024
+
+
+def github_repo(port):
+    """owner/name of the GitHub repository a port's APK is released from, or None."""
+    m = re.match(r"^https://github\.com/([\w.-]+/[\w.-]+)/releases/download/", port.get("apk") or "")
+    return m.group(1) if m else None
+
+
+def latest_releases(repos, token):
+    """Each repository's latest release ({tag, published, assets: {name: url}}), by owner/name; a repository with none,
+    or that GitHub didn't answer for, is left out."""
+    out = {}
+    repos = sorted(set(repos))
+    for i in range(0, len(repos), GH_BATCH):
+        batch = repos[i:i + GH_BATCH]
+        fields = "\n".join(
+            f'r{n}: repository(owner: {json.dumps(r.split("/")[0])}, name: {json.dumps(r.split("/")[1])}) '
+            '{ nameWithOwner latestRelease { tagName publishedAt releaseAssets(first: 40) { nodes { name downloadUrl size } } } }'
+            for n, r in enumerate(batch))
+        body = json.dumps({"query": "query {\n" + fields + "\n}"}).encode()
+        req = urllib.request.Request(GRAPHQL, data=body, headers={"Authorization": "bearer " + token, "User-Agent": "mirmire-ports-catalog"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                data = json.loads(r.read().decode()).get("data") or {}
+        except Exception as e:
+            print(f"GitHub didn't list releases for {len(batch)} repositories: {e}", file=sys.stderr)
+            continue
+        for n, r in enumerate(batch):
+            rel = ((data.get(f"r{n}") or {}).get("latestRelease")) or None
+            if rel and rel.get("tagName"):
+                out[r] = {"tag": rel["tagName"], "published": (rel.get("publishedAt") or "")[:10],
+                          "assets": {a["name"]: (a["downloadUrl"], a.get("size") or 0) for a in (rel.get("releaseAssets") or {}).get("nodes") or []}}
+    return out
+
+
+def newer_asset(port, release):
+    """The APK of [release] that's the same build as [port]'s: its file name with the version changed, else the only
+    APK there is. None when there's no newer release, or no telling which APK is the one."""
+    if release["tag"] == port.get("version") or release["published"] <= (port.get("updated") or ""):
+        return None
+    apks = {n: u for n, u in release["assets"].items() if n.lower().endswith(".apk")}
+    old = urllib.parse.unquote((port.get("apk") or "").rsplit("/", 1)[-1])
+    was, now = (port.get("version") or "").lstrip("vV"), release["tag"].lstrip("vV")
+    if was and was in old and old.replace(was, now) in apks:
+        return old.replace(was, now), apks[old.replace(was, now)]
+    if len(apks) == 1:
+        return next(iter(apks.items()))
+    return None
+
+
+def build_tool(name):
+    """An Android SDK build tool (apksigner, aapt2), newest first, or None when there's no SDK here."""
+    for home in (os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT"), str(Path.home() / "Library/Android/sdk")):
+        if home:
+            found = sorted(glob.glob(os.path.join(home, "build-tools", "*", name)))
+            if found:
+                return found[-1]
+    return shutil.which(name)
+
+
+def apk_facts(path):
+    """What an APK says of itself: its signing certificate's SHA-256, its package, lowest Android API level and CPU
+    types. None when it isn't signed properly or can't be read."""
+    facts = {}
+    signer = build_tool("apksigner")
+    out = subprocess.run([signer, "verify", "--print-certs", path], capture_output=True, text=True, timeout=300)
+    if out.returncode != 0:
+        return None  # not signed properly
+    m = re.search(r"Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})", out.stdout)
+    if not m or "Signer #2" in out.stdout:
+        return None  # several signers: not what Mirmire checks
+    facts["signer"] = m.group(1)
+    aapt = build_tool("aapt2")
+    if not aapt:
+        return None  # which app it is can't be told
+    badging = subprocess.run([aapt, "dump", "badging", path], capture_output=True, text=True, timeout=300).stdout
+    package = re.search(r"^package: name='([^']+)'", badging, re.M)
+    if not package:
+        return None
+    facts["package"] = package.group(1)
+    sdk = re.search(r"minSdkVersion:'(\d+)'", badging)
+    abi = re.search(r"native-code: (.*)", badging)
+    facts["minSdk"] = int(sdk.group(1)) if sdk else None
+    facts["abi"] = re.findall(r"'([^']+)'", abi.group(1)) if abi else None
+    return facts
+
+
+def download_facts(url, size):
+    """Downloads an APK and returns its sha256 with [apk_facts], or None when it can't be had or checked."""
+    if size and size > MAX_APK:
+        return None
+    with tempfile.TemporaryDirectory() as d:
+        path = os.path.join(d, "port.apk")
+        digest = hashlib.sha256()
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "mirmire-ports-catalog"})
+            with urllib.request.urlopen(req, timeout=300) as r, open(path, "wb") as f:
+                got = 0
+                while chunk := r.read(1 << 20):
+                    got += len(chunk)
+                    if got > MAX_APK:
+                        return None
+                    digest.update(chunk)
+                    f.write(chunk)
+        except Exception:
+            return None
+        facts = apk_facts(path)
+        return facts and {**facts, "sha256": digest.hexdigest()}
+
+
+def update_releases(ports, releases, facts_of=download_facts, limit=MAX_NEW_RELEASES):
+    """[ports] with the newer releases in [releases] (by repository) that check out (see the section's note); what
+    changed is printed. [facts_of](url, size) downloads and checks an APK."""
+    taken = 0
+    for port in ports:
+        repo = github_repo(port)
+        release = releases.get(repo) if repo else None
+        asset = newer_asset(port, release) if release else None
+        if not asset:
+            continue
+        if taken >= limit:
+            print(f"  {port['package']:<44} newer   {release['tag']} waits for the next build")
+            continue
+        taken += 1
+        name, (url, size) = asset
+        facts = facts_of(url, size)
+        if not facts:
+            print(f"  {port['package']:<44} newer   {release['tag']} couldn't be checked, kept {port.get('version')}")
+            continue
+        if facts.get("package") != port["package"]:
+            print(f"  {port['package']:<44} newer   {release['tag']}'s APK is another app ({facts.get('package')}), kept {port.get('version')}")
+            continue
+        if port.get("signer") and facts["signer"] != port["signer"]:
+            print(f"  {port['package']:<44} newer   {release['tag']} is signed by another certificate, kept {port.get('version')}")
+            continue
+        print(f"  {port['package']:<44} newer   {port.get('version')} -> {release['tag']}")
+        port.update({"apk": url, "version": release["tag"], "sha256": facts["sha256"], "signer": facts["signer"],
+                     "updated": release["published"]})
+        for k in ("minSdk", "abi"):
+            if facts.get(k):
+                port[k] = facts[k]
+    return ports
+
+
 # --- Overrides -----------------------------------------------------------------------------------------------------
 
 def check_override(path):
@@ -640,6 +801,11 @@ def main():
         if missing:
             print("No-Intro lists that didn't load (those consoles get no hashes this time): " + ", ".join(missing), file=sys.stderr)
         ports = build(catalog, packages, readmes, dats, overrides, guessed, stores, recompa)
+        token = os.environ.get("GITHUB_TOKEN")
+        if token and build_tool("apksigner") and build_tool("aapt2"):
+            update_releases(ports, latest_releases([r for r in map(github_repo, ports) if r], token))
+        else:
+            print("Newer releases weren't looked for: that needs GITHUB_TOKEN and the Android SDK's apksigner and aapt2", file=sys.stderr)
     except Exception as e:  # anything at all: the published list stays
         return keep_published(opts.out, e)
     if not ports:
