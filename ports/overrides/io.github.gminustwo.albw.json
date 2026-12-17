@@ -1,14 +1,21 @@
 {
-  "needs": "A decrypted dump of the USA or European release (.3ds, .cci or .cxi), and a computer to set it up: the app can't build the game's code itself. A 64-bit device with Vulkan 1.3 and a controller. Experimental.",
+  "needs": "A decrypted dump of the USA or European release (.3ds, .cci or .cxi), and a computer to build the game's code: the app can't build it itself. Android 10 or newer, a 64-bit device with Vulkan 1.3, and a controller. Experimental.",
   "regions": ["USA", "Europe"],
+  "version": "v0.0.7",
+  "apk": "https://github.com/gminustwo/albs/releases/download/v0.0.7/alinkbetweenscreens-0.0.7-android-arm64.apk",
+  "sha256": "5cf51707adb5f5068f840231de7b72ca468d08642ccca817851e05b43726c9fb",
+  "signer": "8686e7695f9447a6ac366cf6d3e879192538f8d27aa30bf840d224fe7677c3df",
+  "minSdk": 29,
+  "updated": "2026-12-17",
   "files": {
     "mode": "pc",
     "steps": [
+      "Use version 0.0.7 or newer of the port: it has the Browse... and Import buttons. An older one offers the update when it opens.",
       "On a Windows, Linux or Mac computer, get A Link Between Screens from its release page, open it and choose your decrypted dump of the game.",
-      "On its GAME tab, press Build for Android. It takes a few minutes.",
-      "Open the port once on this device, so it makes its folder, then close it.",
-      "Connect this device to the computer by USB. In Android/data/io.github.gminustwo.albw/files/user on this device, put your game file, and copy the computer's user/albw/recomp-android folder into user/albw there.",
-      "Play: the port finds both."
+      "On its GAME tab, press Build for Android. It takes a few minutes, and makes the folder user/albw/recomp-android.",
+      "Copy that recomp-android folder to this device, for example into Download, by USB cable, SD card or a network share.",
+      "Open the port here. On its GAME tab, press Browse... and choose your game file, then Import the native code... and choose the recomp-android folder.",
+      "Play: the port has both."
     ]
   }
 }

@@ -461,7 +461,11 @@ def build(catalog, packages, readmes, dats, overrides, guessed=frozenset(), stor
             ports[pkg] = port_of(pkg, entries[0], readmes.get(entries[0]["repo"], ""), dats)
     ports = merge(ports, recompa or {})
     for pkg, override in overrides.items():
-        merged = {**ports.get(pkg, {}), **override, "package": pkg}
+        found = ports.get(pkg, {})
+        # An override's release (a newer one than the catalogs knew) gives way once they list a later one.
+        if override.get("version") and (found.get("updated") or "") > (override.get("updated") or ""):
+            override = {k: v for k, v in override.items() if k not in RELEASE_FIELDS}
+        merged = {**found, **override, "package": pkg}
         # "roms": [] turns the automatic hashes off; any other field set to null removes it.
         ports[pkg] = {k: v for k, v in merged.items() if v is not None and v != []}
         if isinstance(ports[pkg].get("packs"), dict):

@@ -218,6 +218,18 @@ class Build(unittest.TestCase):
             bad.write_text(json.dumps({"package": "com.other", "roms": [{"md5": "XYZ"}], "files": {"mode": "folder"}, "colour": 1}))
             self.assertEqual(len(bp.check_override(bad)), 4)
 
+    def test_an_override_release_gives_way_to_a_later_one(self):
+        listed = {"com.a.banjo": {"package": "com.a.banjo", "title": "Banjo-Kazooie", "version": "v2", "apk": "https://e/2.apk",
+                                  "updated": "2026-12-01"}}
+        def built(override):
+            return {p["package"]: p for p in bp.build(self.CATALOG, self.PACKAGES, {}, {}, {"com.a.banjo": override},
+                                                       stores={}, recompa=listed)}["com.a.banjo"]
+        port = built({"version": "v9", "apk": "https://e/9.apk", "updated": "2099-01-01", "needs": "x"})
+        self.assertEqual((port["version"], port["apk"], port["needs"]), ("v9", "https://e/9.apk", "x"))
+        found = built({"needs": "x"})
+        port = built({"version": "v0", "apk": "https://e/0.apk", "updated": "2000-01-01", "needs": "x"})
+        self.assertEqual((port["version"], port["apk"], port["needs"]), (found["version"], found["apk"], "x"))
+
     def test_regions_and_pc_setup_checks(self):
         with tempfile.TemporaryDirectory() as d:
             good = Path(d, "com.a.albw.json")
