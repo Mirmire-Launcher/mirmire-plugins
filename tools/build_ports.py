@@ -95,12 +95,16 @@ FILE_MODES = {"picker", "folder", "none", "pc"}
 # "pc": the port is set up from a computer first ("steps" says how); Mirmire can't do it for the player.
 FILE_FIELDS = {"mode", "path", "steps", "build"}
 # "build", for a "pc" port: how Mirmire Dock does the computer's part for the player (README, "Built on a computer").
-BUILD_FIELDS = {"version", "platforms", "steps", "output", "game", "to", "minutes", "then"}
+BUILD_FIELDS = {"version", "platforms", "steps", "output", "game", "to", "into", "minutes", "then"}
 BUILD_PLATFORMS = {"macos-arm64", "macos-x64", "windows-x64", "windows-arm64", "linux-x64", "linux-arm64"}
 BUILD_DOWNLOAD = {"id", "url", "sha256", "size", "unpack", "strip", "path"}
 BUILD_UNPACK = {"zip", "tar", "appimage"}
 BUILD_STEP = {"run", "once", "label"}
-BUILD_TO = {"downloads"}
+# "downloads": Download/Mirmire/Ports/<package>/, which Mirmire writes itself. "data": the port's own
+# Android/data/<package>/files/, which only shell access reaches ("into" says where the game and the output go there).
+BUILD_TO = {"downloads", "data"}
+BUILD_INTO = {"game", "output"}
+BUILD_INTO_PATH = re.compile(r"^[A-Za-z0-9_.+-]+(/[A-Za-z0-9_.+-]+){0,3}$")
 BUILD_ID = re.compile(r"^[a-z][a-z0-9_]{0,23}$")
 # What Dock fills in besides the downloads' ids.
 BUILD_WORDS = {"game", "work", "cache", "jobs", "version"}
@@ -740,6 +744,14 @@ def check_build(build):
         problems.append("\"game\" is true or false")
     if build.get("to", "downloads") not in BUILD_TO:
         problems.append(f"\"to\" must be one of {sorted(BUILD_TO)}")
+    into = build.get("into")
+    if into is not None:
+        if build.get("to") != "data":
+            problems.append("\"into\" is only for \"to\" data: in Download everything goes in the port's folder")
+        elif not isinstance(into, dict) or not into or set(into) - BUILD_INTO or not all(
+                isinstance(v, str) and (v == "" or (BUILD_INTO_PATH.match(v) and "." not in v.split("/") and ".." not in v.split("/")))
+                for v in into.values()):
+            problems.append(f"\"into\" names folders inside the port's files folder for {sorted(BUILD_INTO)}, as \"user/msr/recomp-android\"")
     if "minutes" in build and (not isinstance(build["minutes"], int) or build["minutes"] <= 0):
         problems.append("\"minutes\" is a whole number")
     then = build.get("then", [])

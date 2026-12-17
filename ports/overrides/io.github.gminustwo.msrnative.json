@@ -1,0 +1,171 @@
+{
+  "title": "Metroid: Samus Returns",
+  "needs": "A decrypted dump of the USA, European or Japanese release (.3ds, .cci or .cxi), and a computer to build the game's code: the app can't build it itself. Android 10 or newer, a 64-bit device with Vulkan 1.1, and a controller is best. Experimental.",
+  "regions": [
+    "USA",
+    "Europe",
+    "Japan"
+  ],
+  "version": "v2.5.8",
+  "apk": "https://github.com/gminustwo/msr2ds/releases/download/v2.5.8/msr2ds-2.5.8-android-arm64.apk",
+  "sha256": "721617ab3667c2496ce58aff5514e97b413fd998919b0b14424422f0b7048abf",
+  "signer": "328ac3958227b8e15aa187e61305f2bcd87650602c4ba6a230767c9fbc771ac6",
+  "minSdk": 29,
+  "updated": "2026-12-12",
+  "files": {
+    "mode": "pc",
+    "steps": [
+      "Install the port here and open it once, so it makes its folder.",
+      "On a Windows, Linux or Mac computer, get msr-native 2.5.8 from its release page, open it and choose your decrypted dump of the game.",
+      "On its Game tab, press Build for Android. It takes a few minutes, and makes the folder user/msr/recomp-android.",
+      "Connect this device to the computer by USB and open its storage. In Android/data/io.github.gminustwo.msrnative/files/user, put your game file, and copy the recomp-android folder into the user/msr folder there.",
+      "Open the port: its launcher finds both. Play."
+    ],
+    "build": {
+      "version": "v2.5.8",
+      "platforms": {
+        "macos-arm64": [
+          {
+            "id": "port",
+            "url": "https://github.com/gminustwo/msr2ds/releases/download/v2.5.8/msr2ds-2.5.8-macos-arm64.zip",
+            "sha256": "823c383a8e4a86798ebd378bbe68c7b891370bf5d1b00c91b5d0862567e7dca4",
+            "size": 7074904,
+            "unpack": "zip",
+            "path": "msr-native.app/Contents/Resources/recomp"
+          },
+          {
+            "id": "python",
+            "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.12.15%2B20261009-aarch64-apple-darwin-install_only_stripped.tar.gz",
+            "sha256": "233f8e15255b3e1d1fd47ea5dd5230dfed803f371138e896e54d98c60ae19f6f",
+            "unpack": "tar",
+            "path": "bin/python3",
+            "size": 25030095,
+            "strip": 1
+          },
+          {
+            "id": "zig",
+            "url": "https://ziglang.org/download/0.15.2/zig-aarch64-macos-0.15.2.tar.xz",
+            "sha256": "3cc2bab367e185cdfb27501c4b30b1b0653c28d9f73df8dc91488e66ece5fa6b",
+            "size": 50635984
+          },
+          {
+            "id": "capstone",
+            "url": "https://files.pythonhosted.org/packages/42/9a/4eecfbc94961cda70301fd13de69042be1943bee456e37bc1369840601b1/capstone-5.0.9-py3-none-macosx_11_0_arm64.whl",
+            "sha256": "fc269c5082e17d7f9f265cd6980e2fdc6ab572df913951d76db0357e06b8001d",
+            "size": 1202361
+          }
+        ],
+        "windows-x64": [
+          {
+            "id": "port",
+            "url": "https://github.com/gminustwo/msr2ds/releases/download/v2.5.8/msr2ds-2.5.8-windows-x64.zip",
+            "sha256": "fa8422ec8573b9e4a60b738f8a680740a4a670d9b215958cd4da6f6a2fcab9fb",
+            "size": 10621771,
+            "unpack": "zip",
+            "path": "msr-native-2.5.8-windows-x64/recomp"
+          },
+          {
+            "id": "python",
+            "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip",
+            "sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
+            "unpack": "zip",
+            "path": "python.exe",
+            "size": 11133606
+          },
+          {
+            "id": "zig",
+            "url": "https://ziglang.org/download/0.15.2/zig-x86_64-windows-0.15.2.zip",
+            "sha256": "3a0ed1e8799a2f8ce2a6e6290a9ff22e6906f8227865911fb7ddedc3cc14cb0c",
+            "size": 92614574
+          },
+          {
+            "id": "capstone",
+            "url": "https://files.pythonhosted.org/packages/50/e6/6f06fdb6a9ed32b2f7cd9c036b92d5324112c3ef7080f2c71efc367d40dd/capstone-5.0.9-py3-none-win_amd64.whl",
+            "sha256": "732cedbbb56d42e723f14d7af6387f1454194a820b4b96b56d1e53f865ef85d0",
+            "size": 1273459
+          }
+        ],
+        "linux-x64": [
+          {
+            "id": "port",
+            "url": "https://github.com/gminustwo/msr2ds/releases/download/v2.5.8/msr2ds-2.5.8-x86_64.AppImage",
+            "sha256": "6975176e1cd90b72f473b4fd9704d0dbd7da921a5c8161f939961567b5c47fa4",
+            "size": 4585976,
+            "unpack": "appimage",
+            "path": "usr/share/msr-native/recomp"
+          },
+          {
+            "id": "python",
+            "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.12.15%2B20261009-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+            "sha256": "ffa8f85f1b56e88b687f08d743d817015524b86a9365fd921243132b80f1a36d",
+            "unpack": "tar",
+            "path": "bin/python3",
+            "strip": 1
+          },
+          {
+            "id": "zig",
+            "url": "https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz",
+            "sha256": "02aa270f183da276e5b5920b1dac44a63f1a49e55050ebde3aecc9eb82f93239",
+            "size": 53733924
+          },
+          {
+            "id": "capstone",
+            "url": "https://files.pythonhosted.org/packages/d1/39/17747862222bb062e86b501f1f148d5ff589b77908b080d30f7f085cbfb7/capstone-5.0.9-py3-none-manylinux_2_17_x86_64.manylinux2014_x86_64.whl",
+            "sha256": "273fd8d747d2e35c88f91450be51a603ecfaafb00d96d9f315dcb8689c86193e",
+            "size": 1485316
+          }
+        ]
+      },
+      "steps": [
+        {
+          "label": "Unpacking the build tools",
+          "once": true,
+          "run": [
+            "{python}",
+            "-I",
+            "-B",
+            "{port}/tools/msr/recomp/build_module.py",
+            "--setup-kit",
+            "{cache}/kit",
+            "--zig-archive",
+            "{zig}",
+            "--wheel",
+            "{capstone}"
+          ]
+        },
+        {
+          "label": "Building the game's native code",
+          "run": [
+            "{python}",
+            "-I",
+            "-B",
+            "{port}/tools/msr/recomp/build_module.py",
+            "--dump",
+            "{game}",
+            "--user",
+            "{work}",
+            "--kit",
+            "{cache}/kit",
+            "--jobs",
+            "{jobs}",
+            "--port-version",
+            "{version}",
+            "--target",
+            "android-arm64"
+          ]
+        }
+      ],
+      "output": "{work}/msr/recomp-android",
+      "game": true,
+      "to": "data",
+      "minutes": 5,
+      "then": [
+        "Open Metroid: Samus Returns. Its launcher finds {game} and the native code Dock built: press Play."
+      ],
+      "into": {
+        "game": "user",
+        "output": "user/msr/recomp-android"
+      }
+    }
+  }
+}

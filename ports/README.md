@@ -54,7 +54,7 @@ Some ports can't make what they need on the device: A Link Between Screens recom
 player's dump on a computer. For such a port (`files.mode` `pc`), `files.build` tells Mirmire Dock how to do the
 computer's part: it downloads what the recipe lists for the computer it runs on, checks each download's SHA-256, runs
 the steps with the player's own copy of the game, and sends what they make, with the game file, to a paired device's
-`Download/Mirmire/Ports/<package>/`. Mirmire then tells the player what to choose in the port. Nothing here or in Dock
+`Download/Mirmire/Ports/<package>/` (or, with `to` `data`, the port's own folder). Mirmire then tells the player what to choose in the port. Nothing here or in Dock
 holds a game file.
 
 ```json
@@ -87,7 +87,8 @@ holds a game file.
 | `steps` | The commands, in order: `run` is the program and its arguments, the program always one of the downloads. A step that's `once` sets up tools in `{cache}` and isn't run again for this release. `label` says what it does. |
 | `output` | The folder the steps make, inside `{work}`. It's sent to the device. |
 | `game` | Whether the game file is sent too (default yes). |
-| `to` | Where on the device: `downloads` (default), `Download/Mirmire/Ports/<package>/`, where the port's own file picker reaches. Android keeps Mirmire out of the port's own folder. |
+| `to` | Where on the device: `downloads` (default), `Download/Mirmire/Ports/<package>/`, where the port's own file picker reaches; or `data`, the port's own `Android/data/<package>/files/`, for a port that only reads its own folder (Metroid: Samus Returns). Android keeps other apps out of that folder, so Mirmire puts them there only with its shell access (Settings › Device: Wireless debugging or Shizuku), and the port must be installed and opened once (in a folder the shell made, the port can't read what the shell puts there); otherwise it refuses before anything is sent. |
+| `into` | With `to` `data`: the folders, inside `files/`, where the `game` goes and where the files of the `output` folder go (`{"game": "user", "output": "user/msr/recomp-android"}`); each is the files folder itself when left out. Files of the same names there are replaced, and nothing else is touched (the port keeps its settings and saves there). |
 | `minutes` | About how long a build takes. |
 | `then` | What the player does in the port afterwards. `{game}` and `{output}` are the names Dock gave them. |
 

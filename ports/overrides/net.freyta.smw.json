@@ -1,0 +1,137 @@
+{
+  "needs": "Super Mario World (USA), the unmodified cartridge, made into the port's smw_assets.dat on a computer or with Pydroid on the device. Android 7 or newer, 64-bit, and a controller.",
+  "regions": [
+    "USA"
+  ],
+  "dumps": [
+    {
+      "name": "Super Mario World (USA)",
+      "size": 524288,
+      "sha1": "6b47bb75d16514b6a476aa0c73a683a2a4c18765"
+    }
+  ],
+  "files": {
+    "mode": "pc",
+    "steps": [
+      "Install the port here and open it once, so it makes its folder.",
+      "On a computer with Python 3, get the port's assets folder (app/jni/SMW_SRC/assets in its repository) and put your Super Mario World (USA) ROM there as smw.sfc.",
+      "In that folder, run: python3 restool.py --extract-from-rom. It makes smw_assets.dat.",
+      "Copy smw_assets.dat into Android/data/net.freyta.smw/files on this device, by USB cable.",
+      "Open the port and play."
+    ],
+    "build": {
+      "version": "v110",
+      "platforms": {
+        "macos-arm64": [
+          {
+            "id": "restool",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/restool.py",
+            "sha256": "e8d5275c11a69f639e88dc8863bc2eff368ef7ea8fc085b3ea1c510a72dbd13f",
+            "size": 1038
+          },
+          {
+            "id": "util",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/util.py",
+            "sha256": "e974de07b87d0e9299ff725f6fff004d8ac9f663ed456e106d48c848a0418deb",
+            "size": 11567
+          },
+          {
+            "id": "resources",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/compile_resources.py",
+            "sha256": "db7060de4ca8463ede2cf7e9d5da13cfce926deb36c710f8f30cbb8963f4c56a",
+            "size": 35006
+          },
+          {
+            "id": "python",
+            "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.12.15%2B20261009-aarch64-apple-darwin-install_only_stripped.tar.gz",
+            "sha256": "233f8e15255b3e1d1fd47ea5dd5230dfed803f371138e896e54d98c60ae19f6f",
+            "unpack": "tar",
+            "path": "bin/python3",
+            "size": 25030095,
+            "strip": 1
+          }
+        ],
+        "windows-x64": [
+          {
+            "id": "restool",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/restool.py",
+            "sha256": "e8d5275c11a69f639e88dc8863bc2eff368ef7ea8fc085b3ea1c510a72dbd13f",
+            "size": 1038
+          },
+          {
+            "id": "util",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/util.py",
+            "sha256": "e974de07b87d0e9299ff725f6fff004d8ac9f663ed456e106d48c848a0418deb",
+            "size": 11567
+          },
+          {
+            "id": "resources",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/compile_resources.py",
+            "sha256": "db7060de4ca8463ede2cf7e9d5da13cfce926deb36c710f8f30cbb8963f4c56a",
+            "size": 35006
+          },
+          {
+            "id": "python",
+            "url": "https://www.python.org/ftp/python/3.12.10/python-3.12.10-embed-amd64.zip",
+            "sha256": "4acbed6dd1c744b0376e3b1cf57ce906f9dc9e95e68824584c8099a63025a3c3",
+            "unpack": "zip",
+            "path": "python.exe",
+            "size": 11133606
+          }
+        ],
+        "linux-x64": [
+          {
+            "id": "restool",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/restool.py",
+            "sha256": "e8d5275c11a69f639e88dc8863bc2eff368ef7ea8fc085b3ea1c510a72dbd13f",
+            "size": 1038
+          },
+          {
+            "id": "util",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/util.py",
+            "sha256": "e974de07b87d0e9299ff725f6fff004d8ac9f663ed456e106d48c848a0418deb",
+            "size": 11567
+          },
+          {
+            "id": "resources",
+            "url": "https://raw.githubusercontent.com/yeticarus/smw-android/v110/app/jni/SMW_SRC/assets/compile_resources.py",
+            "sha256": "db7060de4ca8463ede2cf7e9d5da13cfce926deb36c710f8f30cbb8963f4c56a",
+            "size": 35006
+          },
+          {
+            "id": "python",
+            "url": "https://github.com/astral-sh/python-build-standalone/releases/download/20261009/cpython-3.12.15%2B20261009-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz",
+            "sha256": "ffa8f85f1b56e88b687f08d743d817015524b86a9365fd921243132b80f1a36d",
+            "unpack": "tar",
+            "path": "bin/python3",
+            "strip": 1
+          }
+        ]
+      },
+      "steps": [
+        {
+          "label": "Making smw_assets.dat from your ROM",
+          "run": [
+            "{python}",
+            "-I",
+            "-B",
+            "-c",
+            "import os, runpy, sys; tool, out, rom = sys.argv[1], sys.argv[4], sys.argv[5]; sys.path[:0] = [os.path.dirname(f) for f in sys.argv[1:4]]; os.makedirs(out, exist_ok=True); os.chdir(out); sys.argv = [tool, '--extract-from-rom', '--rom', rom]; runpy.run_path(tool, run_name='__main__')",
+            "{restool}",
+            "{util}",
+            "{resources}",
+            "{work}/assets",
+            "{game}"
+          ]
+        }
+      ],
+      "output": "{work}/assets",
+      "game": false,
+      "to": "data",
+      "minutes": 1,
+      "then": [
+        "Open Super Mario World: it finds smw_assets.dat in its folder. Play."
+      ]
+    }
+  }
+}

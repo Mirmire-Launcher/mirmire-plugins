@@ -248,7 +248,16 @@ class Build(unittest.TestCase):
             picker = Path(d, "com.a.x.json")
             picker.write_text(json.dumps({"files": {"mode": "picker", "build": recipe}}))
             self.assertEqual(len(bp.check_override(picker)), 1)
-        self.assertEqual(bp.check_override(Path(__file__).parent.parent / "ports" / "overrides" / "io.github.gminustwo.albw.json"), [])
+        for listed in ("io.github.gminustwo.albw", "io.github.gminustwo.msrnative"):
+            self.assertEqual(bp.check_override(Path(__file__).parent.parent / "ports" / "overrides" / f"{listed}.json"), [])
+        # Into the port's own folder: "into" places the game and the output there, inside it.
+        data = dict(recipe, to="data", into={"game": "user", "output": "user/msr/recomp-android"})
+        self.assertEqual(bp.check_build(data), [])
+        self.assertEqual(bp.check_build(dict(recipe, to="data")), [])
+        self.assertEqual(len(bp.check_build(dict(recipe, into={"game": "user"}))), 1)          # into is only for data
+        self.assertEqual(len(bp.check_build(dict(recipe, to="obb"))), 1)
+        for wrong in ({"game": "../x"}, {"game": "/sdcard"}, {"saves": "user"}, {"game": "a/./b"}, {}):
+            self.assertEqual(len(bp.check_build(dict(recipe, to="data", into=wrong))), 1, wrong)
         # Built for the release it names; a later release found for the port goes without it.
         def built(version):
             override = {"version": "v1", "apk": "https://e/1.apk", "updated": "2098-01-01", "files": {"mode": "pc", "steps": ["x"], "build": recipe}}
