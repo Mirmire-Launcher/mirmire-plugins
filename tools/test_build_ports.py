@@ -313,6 +313,13 @@ class NewerReleases(unittest.TestCase):
         self.assertIsNone(bp.newer_asset(self.PORT, self.release(tag="v0.0.6")))
         self.assertIsNone(bp.newer_asset(self.PORT, self.release(published="2026-12-01")))
 
+    def test_signers_as_each_apksigner_prints_them(self):
+        new = "Signer #1 certificate DN: CN=x\nSigner #1 certificate SHA-256 digest: " + "a" * 64 + "\n"
+        old = "V2 Signer: certificate DN: CN=x\nV2 Signer: certificate SHA-256 digest: " + "a" * 64 + "\nV3 Signer: certificate SHA-256 digest: " + "a" * 64
+        self.assertEqual(bp.signers_of(new), {"a" * 64})
+        self.assertEqual(bp.signers_of(old), {"a" * 64})
+        self.assertEqual(len(bp.signers_of(new + "Signer #2 certificate SHA-256 digest: " + "b" * 64)), 2)
+
     def test_a_newer_release_is_taken_only_when_it_checks_out(self):
         good = {"signer": "b" * 64, "sha256": "c" * 64, "minSdk": 29, "abi": ["arm64-v8a"], "package": "io.github.gminustwo.albw"}
         port = bp.update_releases([dict(self.PORT)], {"gminustwo/albs": self.release()}, lambda url, size: good)[0]

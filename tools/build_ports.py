@@ -550,6 +550,12 @@ def build_tool(name):
     return shutil.which(name)
 
 
+def signers_of(printed):
+    """The signing certificates' SHA-256 digests apksigner --print-certs gives, however its version words them
+    ("Signer #1 certificate SHA-256 digest", older "V2 Signer: certificate SHA-256 digest")."""
+    return set(re.findall(r"certificate SHA-256 digest: ([0-9a-f]{64})", printed))
+
+
 def apk_facts(path):
     """What an APK says of itself: its signing certificate's SHA-256, its package, lowest Android API level and CPU
     types. None when it isn't signed properly or can't be read."""
@@ -559,11 +565,11 @@ def apk_facts(path):
     if out.returncode != 0:
         print(f"    apksigner: {(out.stderr or out.stdout).strip()[:300]}", file=sys.stderr)
         return None  # not signed properly
-    m = re.search(r"Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})", out.stdout)
-    if not m or "Signer #2" in out.stdout:
+    signers = signers_of(out.stdout)
+    if len(signers) != 1:
         print(f"    apksigner gave no single signer: {out.stdout.strip()[:300]!r}", file=sys.stderr)
         return None  # several signers: not what Mirmire checks
-    facts["signer"] = m.group(1)
+    facts["signer"] = signers.pop()
     aapt = build_tool("aapt2")
     if not aapt:
         print("    no aapt2", file=sys.stderr)
