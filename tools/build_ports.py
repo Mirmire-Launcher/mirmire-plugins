@@ -561,10 +561,12 @@ def apk_facts(path):
         return None  # not signed properly
     m = re.search(r"Signer #1 certificate SHA-256 digest: ([0-9a-f]{64})", out.stdout)
     if not m or "Signer #2" in out.stdout:
+        print(f"    apksigner gave no single signer: {out.stdout.strip()[:300]!r}", file=sys.stderr)
         return None  # several signers: not what Mirmire checks
     facts["signer"] = m.group(1)
     aapt = build_tool("aapt2")
     if not aapt:
+        print("    no aapt2", file=sys.stderr)
         return None  # which app it is can't be told
     badging = subprocess.run([aapt, "dump", "badging", path], capture_output=True, text=True, timeout=300).stdout
     package = re.search(r"^package: name='([^']+)'", badging, re.M)
@@ -582,6 +584,7 @@ def apk_facts(path):
 def download_facts(url, size):
     """Downloads an APK and returns its sha256 with [apk_facts], or None when it can't be had or checked."""
     if size and size > MAX_APK:
+        print(f"    too big to check ({size} bytes)", file=sys.stderr)
         return None
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, "port.apk")
@@ -805,6 +808,7 @@ def main():
             print("No-Intro lists that didn't load (those consoles get no hashes this time): " + ", ".join(missing), file=sys.stderr)
         ports = build(catalog, packages, readmes, dats, overrides, guessed, stores, recompa)
         token = os.environ.get("GITHUB_TOKEN")
+        print(f"Android tools: {build_tool('apksigner')}, {build_tool('aapt2')}", file=sys.stderr)
         if token and build_tool("apksigner") and build_tool("aapt2"):
             update_releases(ports, latest_releases([r for r in map(github_repo, ports) if r], token))
         else:
