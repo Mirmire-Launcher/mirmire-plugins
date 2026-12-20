@@ -213,7 +213,10 @@ const NEWS = (function () {
     const size = () => JSON.stringify(items).length;
     for (let k = items.length - 1; size() > BUDGET && k >= 0; k--) { items[k].x = ""; items[k].a = ""; items[k].c = ""; }
     while (size() > BUDGET && items.length) items.pop();
-    const out = { at: Date.now(), items, failed };
+    // Nothing could be reached: that isn't "no news", and isn't fresh either, so the next look tries again.
+    const none = on.length > 0 && Object.keys(failed).length === on.length;
+    if (none && !items.length) throw new Error("Can't reach the news");
+    const out = { at: none ? (kept && kept.at) || 0 : Date.now(), items, failed };
     put("cache", out);
     return out;
   }

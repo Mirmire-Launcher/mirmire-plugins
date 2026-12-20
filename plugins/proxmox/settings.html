@@ -101,7 +101,7 @@ $("token").addEventListener("input", () => {
 });
 $("save").addEventListener("click", save);
 $("secret").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); save(); } });
-$("change").addEventListener("click", () => { editing = true; $("server").value = S.server.replace(/^https:\/\//, "").replace(/:8006$/, ""); $("token").value = S.token; $("secret").value = ""; show(); $("save").focus(); });
+$("change").addEventListener("click", () => { editing = true; $("server").value = /^https:\/\/[^\/]+:8006$/.test(S.server) ? S.server.replace(/^https:\/\//, "").replace(/:8006$/, "") : S.server; $("token").value = S.token; $("secret").value = ""; show(); $("save").focus(); });
 $("forget").addEventListener("click", () => { PVE.saveSettings({ server: "", token: "", secret: "" }); mirmire.storage.set("cache", null); S = PVE.settings(); editing = true; show(); $("save").focus(); });
 $("done").addEventListener("click", () => mirmire.close());
 

@@ -541,7 +541,7 @@ function clearRows() { [...rows.values()].forEach(dropRow); }
 // ---------------------------------------------------------------- A box
 function makeBox(r, row, i) {
   const g = r.games[i], s = row.s, group = new THREE.Group();
-  const box = { group, i, shape: s.w / s.h, cur: null, grow: 0.3, hidden: false };
+  const box = { group, i, gid: g.id, shape: s.w / s.h, cur: null, grow: 0.3, hidden: false };
   let contact = null;
   const tex = sleeve(g, row, box);
   box.tex = tex;
@@ -606,6 +606,9 @@ function sync(jump) {
     row.boxes.forEach((b) => { if (b.i < lo || b.i > hi) dropBox(b); });
     const far = Math.abs(sel - from) > s.left + s.right;
     for (let k = lo; k <= hi; k++) {
+      // A game added, hidden or renamed moves the rest along: a box made for another game is made again.
+      const had = row.boxes.get(k);
+      if (had && had.gid !== r.games[k].id) dropBox(had);
       const b = row.boxes.get(k) || makeBox(r, row, k);
       b.goal = pose(s, k - sel, lit);
       if (jump || far) b.cur = { ...b.goal };

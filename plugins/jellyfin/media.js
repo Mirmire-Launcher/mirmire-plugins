@@ -16,9 +16,11 @@ const MEDIA = (() => {
     let a = String(address || "").trim().replace(/\/+$/, "").replace(/\/web(\/index\.html)?(#.*)?$/, "");
     if (!a) return "";
     if (!/^https?:\/\//i.test(a)) a = "http://" + a;
+    // A port that was typed is kept, 80 included (which the URL itself reads back as none).
+    const typed = /^https?:\/\/(\[[^\]]+\]|[^\/:]+):\d+/i.test(a);
     try {
       const u = new URL(a);
-      if (!u.port && port && u.protocol === "http:" && !/\.(com|net|org|tv|app|io|dev)$/i.test(u.hostname)) u.port = port;
+      if (!typed && !u.port && port && u.protocol === "http:" && !/\.(com|net|org|tv|app|io|dev)$/i.test(u.hostname)) u.port = port;
       return u.origin + u.pathname.replace(/\/+$/, "");
     } catch (e) { return ""; }
   }

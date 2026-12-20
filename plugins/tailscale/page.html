@@ -81,11 +81,11 @@ function render() {
   html += '<h2>Devices</h2><div class="grid">' + data.devices.map((d) => {
     const rows = [
       ["Address", (d.ips || []).join("  ")],
-      d.os || d.version ? ["System", [d.os, d.version ? "Tailscale " + d.version : ""].filter(Boolean).join(" · ") + (d.update ? ' <span class="warn">· update available</span>' : "")] : null,
+      d.os || d.version ? ["System", [esc(d.os || ""), d.version ? "Tailscale " + esc(d.version) : ""].filter(Boolean).join(" · ") + (d.update ? ' <span class="warn">· update available</span>' : "")] : null,
       ["Seen", d.online ? "Connected now" : NET.ago(d.lastSeen)],
       ["Key", d.expires ? '<span class="' + (d.expired ? "bad" : d.expiring ? "warn" : "") + '">' + esc(NET.until(d.expires).replace(/^key /, "")) + " · " + esc(new Date(d.expires).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })) + "</span>" : "Doesn't expire"],
       d.routes.length || d.exit ? ["Routes", esc([d.exit ? "Exit node" : "", d.routes.join(", ")].filter(Boolean).join(" · "))] : null,
-      d.waiting ? ["Waiting", '<span class="warn">' + d.waiting + " for approval</span>"] : null,
+      d.waiting ? ["Waiting", '<span class="warn">' + esc(d.waiting) + " for approval</span>"] : null,
     ].filter(Boolean);
     return '<div class="dev' + (d.online ? "" : " off") + '"><div class="top"><div class="badge">' + NET.art(d) + '</div><div class="n"><b>' + esc(d.name) +
       "</b><span>" + esc(d.user || "") + "</span></div>" + '<div class="st">' + (d.online ? "Online" : "Offline") + "</div></div>" +

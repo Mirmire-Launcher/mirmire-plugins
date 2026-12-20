@@ -140,7 +140,7 @@ SDKS = {"5": 21, "5.1": 22, "6": 23, "7": 24, "7.1": 25, "8": 26, "8.1": 27, "9"
 NOT_RETAIL = re.compile(r"\((?:[^)]*\b)?(?:Beta|Proto|Demo|Sample|Kiosk|LodgeNet|Virtual Console|Switch Online|"
                         r"Collection|Aftermarket|Pirate|Unl|GameCube|Video|NES Conversion|Limited Run|Debug|Hack)\b", re.I)
 REGIONS = ["USA", "World", "Europe", "Japan"]
-HEX40 = re.compile(r"\b[0-9a-fA-F]{40}\b")
+HEX40_IN_TEXT = re.compile(r"\b[0-9a-fA-F]{40}\b")
 HEX32 = re.compile(r"(?<![0-9a-fA-F])[0-9a-fA-F]{32}(?![0-9a-fA-F])")
 
 
@@ -240,7 +240,7 @@ def pick(rows, needs, game):
 
 def stated(rows, text):
     """No-Intro rows whose SHA-1 or MD5 [text] mentions: the ROMs a port lists in its README."""
-    sha1s = {h.lower() for h in HEX40.findall(text or "")}
+    sha1s = {h.lower() for h in HEX40_IN_TEXT.findall(text or "")}
     md5s = {h.lower() for h in HEX32.findall(text or "")}
     if not sha1s and not md5s:
         return []
@@ -663,6 +663,11 @@ def update_releases(ports, releases, facts_of=download_facts, limit=MAX_NEW_RELE
         for k in ("minSdk", "abi"):
             if facts.get(k):
                 port[k] = facts[k]
+        # As in build(): a recipe is for one release, so the newer one goes without it.
+        files = port.get("files")
+        if isinstance(files, dict) and isinstance(files.get("build"), dict) and files["build"].get("version") != release["tag"]:
+            print(f"  {port['package']:<44} build   for {files['build'].get('version')}, not {release['tag']}: left out")
+            port["files"] = {k: v for k, v in files.items() if k != "build"}
     return ports
 
 

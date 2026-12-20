@@ -269,7 +269,12 @@
     var firstFrom = function (y) { var n = groups.findIndex(function (g) { return !g.year || g.year >= y; }); return groups[n < 0 ? groups.length - 1 : n]; };
     var opens = firstFrom(start);                       // the first of your games from this decade
     if (by > 0) go(firstFrom(start + 10).first);
-    else go((index === opens.first ? firstFrom(start - 10) : opens).first);
+    else if (index !== opens.first) go(opens.first);
+    else {
+      // The decade of the game before this one, which may be more than ten years back.
+      var before = groups[groups.indexOf(opens) - 1];
+      if (before) go((before.year ? firstFrom(Math.floor(before.year / 10) * 10) : before).first);
+    }
   }
 
   window.addEventListener("mirmire:button", function (e) {

@@ -2,7 +2,7 @@
   "id": "newsstand",
   "name": "Newsstand",
   "author": "Mirmire",
-  "version": 1,
+  "version": 2,
   "category": "News",
   "description": "Retro and gaming news on your Home page, with the stories about games you own first, marked with their box art. Stories several sites tell are put together. Select it for a front page and a reader you can use with a controller. Choose from 18 sources or add any RSS or Atom feed. Feeds are read from their own sites, and nothing about your library leaves your device.",
   "entry": "index.html",

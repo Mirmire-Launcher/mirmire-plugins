@@ -432,11 +432,13 @@
   }
 
   // ---------------------------------------------------------------- Buttons and touch
+  var launching = false;
   function play() {
     var g = game();
-    if (!g) return;
+    if (!g || launching) return;
+    launching = true;   // a second press while the set goes dark would start the game twice
     // The set goes dark as the game starts, and comes back on when you return.
-    power(false, function () { m.games.play(g.id); setTimeout(function () { power(true); }, 1500); });
+    power(false, function () { m.games.play(g.id); setTimeout(function () { launching = false; power(true); }, 1500); });
   }
   function favorite() {
     var g = game();
