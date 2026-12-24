@@ -10,6 +10,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#shelves" title="Shelves"><img src="plugins/shelves/icon.png" width="64" height="64" alt="Shelves"></a>
   <a href="#channel-3" title="Channel 3"><img src="plugins/channel-3/icon.png" width="64" height="64" alt="Channel 3"></a>
   <a href="#frost" title="Frost"><img src="plugins/frost/icon.png" width="64" height="64" alt="Frost"></a>
+  <a href="#homestead" title="Homestead"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="64" alt="Homestead"></a>
   <a href="#romm" title="RomM"><img src="plugins/romm/icon.png" width="64" height="64" alt="RomM"></a>
   <a href="#ad-blocker" title="Ad blocker"><img src="plugins/ad-blocker/icon.png" width="64" height="64" alt="Ad blocker"></a>
   <a href="#home-assistant" title="Home Assistant"><img src="plugins/home-assistant/icon.png" width="64" height="64" alt="Home Assistant"></a>
@@ -36,7 +37,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | ![Crossbar, a Big Picture in the style of 2000s console menus](screenshots/crossbar-all-games.jpg) | ![Shelves, a Big Picture of games in their boxes on wooden shelves](screenshots/shelves-shelf.jpg) |
 | ![The Home Assistant widget: lights, sensors and climate](screenshots/home-assistant-large.jpg) | ![The Proxmox widget: CPU, memory, storage and guests](screenshots/proxmox-large.jpg) |
 
-26 plugins in 7 categories: [Big Picture](#big-picture) (7), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+26 plugins in 7 categories, and one of [Mirmire's special ones](#homestead): [Big Picture](#big-picture) (7, and Homestead), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
@@ -55,6 +56,7 @@ A whole Big Picture of your own, picked in **Settings › Layout › Big Picture
 | <img src="plugins/shelves/icon.png" width="36" height="36" alt=""><br>**[Shelves](#shelves)** | A room of shelves, one for each console, with the console at its end and your games standing on it in their boxes. Take a box down and open it: disc or cartridge on one side, details, pictures and video on the other, and its manual to read when it has one. | Read your library |
 | <img src="plugins/channel-3/icon.png" width="36" height="36" alt=""><br>**[Channel 3](#channel-3)** | An old television: a pixel menu on a tube with scanlines, each console on its own channel, snow between channels and its own chip sounds. RetroArch games can start with the CRT effect too. | Read your library |
 | <img src="plugins/frost/icon.png" width="36" height="36" alt=""><br>**[Frost](#frost)** | Frosted glass over the selected game's artwork and logo: your games in a row of rounded tiles, with the shelf, the time and a dock of shortcuts on panes of glass tinted by the art. | Read your library |
+| <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="36" alt=""><br>**[Homestead](#homestead)** | A living pixel-art farm: consoles and games are garden plots, a farmer walks to the one you choose, and the season, light, weather and music follow yours. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see how busy the device is · see your player and Home weather · use the internet |
 
 <a id="game-wall"></a>
 
@@ -175,6 +177,24 @@ The glass costs next to nothing to draw: rather than filtering the screen behind
 Frost's options (the cube in the dock, or the plugin's settings) choose between that **Light** glass and **Live** glass, where the browser blurs and bends what's behind each pane on every frame (`backdrop-filter` with an SVG displacement map, as the CodePen demos do). **Automatic**, the default, tries Live the first time it opens on a device, watches the frame rate while you browse, and keeps Live only if the device stays smooth.
 
 Mirmire's own popups over Frost, such as Quick settings and search, are glass too (`"dialogs": "glass"` in its `plugin.json`): see-through, with the screen behind them softly blurred, on a Mirmire new enough to offer it. Until the library has arrived it shows panes of glass drifting over your theme's color, so the screen doesn't appear and then redraw itself. The [Frost theme](https://github.com/Mirmire-Launcher/mirmire-themes#frost) is made to go with it, and offers it when you choose the theme. [tools/frost_icon.py](tools/frost_icon.py) draws the icon.
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="homestead"></a>
+
+### <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="32" alt=""> Homestead
+
+`Big Picture` · Can: Read your library, see how busy the device is, see your player and Home weather, use the internet · [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials)
+
+Your library on a farm of its own. Consoles are plots of soil with a carved controller in each; open one and its games are the plots. A farmer walks the path to the plot you're on, the trees turn with your seasons, lanterns light at dusk, and when it rains outside, it rains on the farm. **A** opens and plays, **B** goes back, **X** marks a favorite, **Y** opens the game's page, **L1** and **R1** turn the page, and **Select** opens the farm's own menu, where a character from OpenPets can take the farmer's place. The internet is used only for those characters. It has an 18-track score that follows the season, the hour and the holidays.
+
+The Homestead theme goes with it. From Mirmire 1.6.25, installing one from its store asks whether to get the other too, before anything is downloaded.
+
+It's about 36 MB and needs Mirmire 1.6.24 or later. Install it from **Settings › Plugins › Store** like any plugin here. It comes from [mirmire-specials](https://github.com/Mirmire-Launcher/mirmire-specials), which has its downloads; its source isn't public, so it can't be changed with a pull request.
+
+| **Winter** | **Night** |
+|---|---|
+| ![Homestead in winter: snow on the cottage, the trees and the fences](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-snow.jpg) | ![Homestead at night: lanterns and lit windows in the dark](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-night.jpg) |
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 
@@ -731,5 +751,6 @@ workflow also runs it once a day. Fixes and additions go in `ports/overrides/`: 
 | **[mirmire](https://github.com/Mirmire-Launcher/mirmire)** | The launcher: releases, the user guide and the website |
 | **[mirmire-plugins](https://github.com/Mirmire-Launcher/mirmire-plugins)** | This catalog |
 | **[mirmire-themes](https://github.com/Mirmire-Launcher/mirmire-themes)** | The catalog of themes and console icon packs |
+| **[mirmire-specials](https://github.com/Mirmire-Launcher/mirmire-specials)** | Downloads of Mirmire's own special themes and plugins, such as Homestead, whose sources aren't public |
 | **[mirmire-dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)** | The Home page and its plugins as a light dashboard app, without the games |
 | **[mirmire-cartouche](https://github.com/Mirmire-Launcher/mirmire-cartouche)** | The 3D Big Picture, an open-source fork of Cartouche |
