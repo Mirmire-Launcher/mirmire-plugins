@@ -166,6 +166,8 @@ The sounds are its own, made of square waves and noise as a console's sound chip
 
 Big Picture made of frosted glass. The selected game's artwork fills the screen (its fan art, or a screenshot shown with its pixels square), with the game's logo large on the left, or its name when it has none. Under it a pane says what's worth knowing: whether it's ready to play or still to download, when you last played it, the time played, its rating, its console, publisher and year. Your games are in a row of rounded tiles that slide through a lens of thick glass glowing in your theme's color; the game in it is lifted, and a gleam crosses it as you reach it. The shelf you're on, the time and battery, a dock of shortcuts and the button hints float over the picture on panes of liquid glass: the art shows through them softened, bent at their rounded edges as thick glass bends what's behind it, with light catching the rim. In the dock a drop of glass slides from button to button, stretching as it goes.
 
+![Frost: games in rounded tiles on panes of clear glass over the selected game's artwork](screenshots/frost.jpg)
+
 The shelves are **Continue playing** (the games you played last, newest first), **Favorites**, **All games**, then one for each console. **Left** and **right** move along the row, **L2** and **R2** ten games at a time, and **L1** and **R1** change shelf; **up** goes to the shelf, where **A** lists them all. **Down** goes to the dock: Search, the game's details, Favorite, Shelves, Quick settings, Settings and Exit. **A** plays (a game not on the device yet opens its page to download it), **X** marks a favorite, **Y** opens the game's page, **Select** searches, and **B** goes back to the start of the row. By touch: tap a game to choose it and again to play, hold it for its page, drag or flick the row, and tap the shelf or the dock.
 
 The glass costs next to nothing to draw: rather than filtering the screen behind each pane every frame (with a CSS `backdrop-filter`), Frost draws each pane's glass once, into a canvas of its own, when you choose a game, softened and bent at the edge by the same rounded-box lens a shader would use. So it keeps a steady frame rate on a handheld.
@@ -629,6 +631,10 @@ The latest news from retro and gaming sites, on your Home page. Stories that nam
 
 Select it for the front page: the stories about your games on a shelf of their boxes, the top story, then the rest, with tabs for your games, what you haven't read, what you saved and each kind of source. Choose a story to read it in Newsstand's own reader, without the site's menus and adverts, with the D-pad scrolling through it. From there, save it, read another site's take on the same news, or open the game it's about in your library.
 
+![Newsstand on Home: a lead story about a game in the library, with three headlines beside it](screenshots/newsstand-large.jpg)
+
+![Newsstand's front page: tabs for each kind of story, and stories about games in the library with their pictures](screenshots/newsstand-page.jpg)
+
 It comes with 18 sources you can turn on or off in its options: Time Extension, Retro Dodo, RetroRGB, RetroAchievements and Hackaday for retro; Retro Handhelds; the Libretro blog, RetroArch and PPSSPP releases and Dolphin for emulators; and Nintendo Life, Push Square, Pure Xbox, GamingOnLinux, VGC, Eurogamer, Polygon and PC Gamer. Add any other site with an RSS or Atom feed by typing its address, and hide stories with words you'd rather not see.
 
 Each feed, and each article you open, is read from its own site. Your library never leaves your device: stories are matched with your games there. Only the sources above open full screen inside Mirmire; the reader shows the stories of your own feeds. Needs Mirmire with plugin API 4, and it isn't in Mirmire Dashboard, which has no game library.
@@ -663,6 +669,7 @@ A plugin is a folder with a `plugin.json` and a small web page: a widget, or wit
 
    The ZIP is `dist/<your-plugin-id>.zip`.
 5. **Open a pull request** against `main`. Say what the plugin does and why it needs each permission, and add it to the catalog above: a row in its category's table, with `<img src="plugins/<your-plugin-id>/icon.png" width="36" height="36" alt=""><br>` before its name for its logo, its logo in the row of logos at the top, and a section under the table. Its category is **Big Picture** for a Big Picture, or for a widget the `category` in its `plugin.json`, which is one of the categories already there (or a new one, if none fits). A screenshot of the widget or Big Picture in `screenshots/` is welcome.
+6. **Add screenshots** in that pull request, as `screenshots/<your-plugin-id>.jpg` or `<your-plugin-id>-something.jpg`, and show them in your section. Mirmire shows the first six, in the order your section has them, before a player installs the plugin.
 
 When the pull request is merged, the plugin appears in Mirmire within a few minutes. To update it, change its files, raise `version` in `plugin.json`, and open another pull request. Players who have it see **Update**.
 
