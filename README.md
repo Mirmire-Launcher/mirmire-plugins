@@ -11,6 +11,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#channel-3" title="Channel 3"><img src="plugins/channel-3/icon.png" width="64" height="64" alt="Channel 3"></a>
   <a href="#frost" title="Frost"><img src="plugins/frost/icon.png" width="64" height="64" alt="Frost"></a>
   <a href="#homestead" title="Homestead"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="64" alt="Homestead"></a>
+  <a href="#paper-tiger" title="Paper Tiger"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-icon.png" width="64" height="64" alt="Paper Tiger"></a>
   <a href="#romm" title="RomM"><img src="plugins/romm/icon.png" width="64" height="64" alt="RomM"></a>
   <a href="#ad-blocker" title="Ad blocker"><img src="plugins/ad-blocker/icon.png" width="64" height="64" alt="Ad blocker"></a>
   <a href="#home-assistant" title="Home Assistant"><img src="plugins/home-assistant/icon.png" width="64" height="64" alt="Home Assistant"></a>
@@ -37,7 +38,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | ![Crossbar, a Big Picture in the style of 2000s console menus](screenshots/crossbar-all-games.jpg) | ![Shelves, a Big Picture of games in their boxes on wooden shelves](screenshots/shelves-shelf.jpg) |
 | ![The Home Assistant widget: lights, sensors and climate](screenshots/home-assistant-large.jpg) | ![The Proxmox widget: CPU, memory, storage and guests](screenshots/proxmox-large.jpg) |
 
-26 plugins in 7 categories, and one of [Mirmire's special ones](#homestead): [Big Picture](#big-picture) (7, and Homestead), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+26 plugins in 7 categories, and two of Mirmire's special ones, [Homestead](#homestead) and [Paper Tiger](#paper-tiger): [Big Picture](#big-picture) (7, and those two), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
@@ -57,6 +58,7 @@ A whole Big Picture of your own, picked in **Settings › Layout › Big Picture
 | <img src="plugins/channel-3/icon.png" width="36" height="36" alt=""><br>**[Channel 3](#channel-3)** | An old television: a pixel menu on a tube with scanlines, each console on its own channel, snow between channels and its own chip sounds. RetroArch games can start with the CRT effect too. | Read your library |
 | <img src="plugins/frost/icon.png" width="36" height="36" alt=""><br>**[Frost](#frost)** | Frosted glass over the selected game's artwork and logo: your games in a row of rounded tiles, with the shelf, the time and a dock of shortcuts on panes of glass tinted by the art. | Read your library |
 | <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="36" alt=""><br>**[Homestead](#homestead)** | A living pixel-art farm: consoles and games are garden plots, a farmer walks to the one you choose, and the season, light, weather and music follow yours. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see how busy the device is · see your player and Home weather · use the internet |
+| <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-icon.png" width="36" alt=""><br>**[Paper Tiger](#paper-tiger)** | A side-scrolling fighter: every console is a shop on a neon street, its games are posters on the wall, and a game starts with a strike that brings the wall down. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see how busy the device is · see your player and Home weather |
 
 <a id="game-wall"></a>
 
@@ -195,6 +197,24 @@ It's about 36 MB and needs Mirmire 1.6.24 or later. Install it from **Settings �
 | **Winter** | **Night** |
 |---|---|
 | ![Homestead in winter: snow on the cottage, the trees and the fences](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-snow.jpg) | ![Homestead at night: lanterns and lit windows in the dark](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-night.jpg) |
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="paper-tiger"></a>
+
+### <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-icon.png" width="32" alt=""> Paper Tiger
+
+`Big Picture` · Can: Read your library, see how busy the device is, see your player and Home weather · [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials)
+
+Your library as a side-scrolling fighter. You run down a neon street where every console is a shop, with a cinema for all your games, a shrine for favorites and a newsstand for the ones you played last. Thugs get in the way, and don't stay standing for long. **A** kicks a shop's door in to show its games as posters, and starts one by going through the wall; a game that's only on your storage downloads first. **B** goes back, **X** marks a favorite, **Y** shows the details, **L1** and **R1** move a screen, and **Select** opens the street's own menu. The rain or snow follows your Weather widget, and it has its own music.
+
+The Paper Tiger theme goes with it, and installing one from its store asks whether to get the other too, before anything is downloaded.
+
+It's about 16 MB. Get Mirmire 1.6.27 or later for all of it; from 1.6.24 it works without the shouts and crashes, and a game that isn't on the device opens its page instead of downloading. Install it from **Settings › Plugins › Store** like any plugin here. It comes from [mirmire-specials](https://github.com/Mirmire-Launcher/mirmire-specials), which has its downloads; its source isn't public, so it can't be changed with a pull request.
+
+| **The street** | **The poster wall** |
+|---|---|
+| ![Paper Tiger: console shops on a wet neon street](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-rain.jpg) | ![Paper Tiger: Genesis games as posters on a brick wall](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-wall.jpg) |
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 
@@ -702,7 +722,7 @@ The check on every pull request runs `tools/build.py --check`. It passes when:
 - `sizes`, `defaultSize`, `permissions` and `kind` use Mirmire's own values (the sizes are `small`, `wide`, `medium`, `large`, and `tall` and `full`, which take every row of a page of widgets). A Big Picture (`"kind": "bigpicture"`) has `"api": 4` or more and no `sizes`.
 - Every file is one a web page uses (HTML, CSS, JavaScript, JSON, images, fonts, sounds, 3D models (`.glb`), or a README or text file), and the folder is under 20 MB.
 - `entry`, and `settings` if you have one, name pages that are in the folder.
-- A Big Picture's `sounds` and `music`, if it has them, name WAV, OGG or MP3 files in the folder, and the sounds use a theme's names (`move`, `select`, `back`, `tab`, `menu`, `favorite`, `launch`, `edge`).
+- A Big Picture's `sounds` and `music`, if it has them, name WAV, OGG or MP3 files in the folder, and the sounds use a theme's names (`move`, `select`, `back`, `tab`, `menu`, `favorite`, `launch`, `edge`). Up to 8 more, under names of your own, are effects you play with `mirmire.bigPicture.sound(name)`, and `mirmire.bigPicture.pauseMusic(true)` holds the music until you call it with `false` (both from API 13).
 
 A maintainer then reads the plugin. These are the rules:
 
@@ -725,7 +745,7 @@ These go with the fields in [Make plugins](https://github.com/Mirmire-Launcher/m
 | `version` | A whole number. Raise it with every update, so Mirmire offers it to players. |
 | `icon` | A square picture of the plugin, shown beside its name: a PNG, JPEG or WebP in its folder, 192×192 pixels and under 256 KB. |
 | `sites` | Host names the plugin may open inside Mirmire, such as `["example.com"]`. Needs the `internet` permission. |
-| `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`; `mirmire.system` needs `5`; `mirmire.http()` needs `6`; `mirmire.socket()` and `selfSigned` need `7`; `mirmire.games.video()`, and the `spine` and `back` art, need `8`; `mirmire.games.manual()` needs `9`; `mirmire.bigPicture.screenEffect()` needs `10`. A Mirmire that's too old for a plugin says so instead of offering to install it. |
+| `api` | The `window.mirmire` version the plugin needs. Leave it out unless you use something new: `mirmire.openSite()` needs `2`; a Big Picture, and `mirmire.games.art()`, need `4`; `mirmire.system` needs `5`; `mirmire.http()` needs `6`; `mirmire.socket()` and `selfSigned` need `7`; `mirmire.games.video()`, and the `spine` and `back` art, need `8`; `mirmire.games.manual()` needs `9`; `mirmire.bigPicture.screenEffect()` needs `10`; `mirmire.bigPicture.sound()` and `pauseMusic()`, and `mirmire.games.download()`, `downloading()` and `cancelDownload()`, need `13` (or call them only where they exist, `mirmire.bigPicture.sound?.('hit')`, and leave `api` as it is). A Mirmire that's too old for a plugin says so instead of offering to install it. |
 | `kind` | `"widget"` (the default) or `"bigpicture"`. |
 | `category` | For a widget: the heading Mirmire lists it under, 30 characters at most, such as `"Emulators"` or `"Play stats"`. Use one of the catalog's categories above if it fits. A Big Picture has none: it is listed under Big Picture. |
 
@@ -751,6 +771,6 @@ workflow also runs it once a day. Fixes and additions go in `ports/overrides/`: 
 | **[mirmire](https://github.com/Mirmire-Launcher/mirmire)** | The launcher: releases, the user guide and the website |
 | **[mirmire-plugins](https://github.com/Mirmire-Launcher/mirmire-plugins)** | This catalog |
 | **[mirmire-themes](https://github.com/Mirmire-Launcher/mirmire-themes)** | The catalog of themes and console icon packs |
-| **[mirmire-specials](https://github.com/Mirmire-Launcher/mirmire-specials)** | Downloads of Mirmire's own special themes and plugins, such as Homestead, whose sources aren't public |
+| **[mirmire-specials](https://github.com/Mirmire-Launcher/mirmire-specials)** | Downloads of Mirmire's own special themes and plugins, such as Homestead and Paper Tiger, whose sources aren't public |
 | **[mirmire-dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)** | The Home page and its plugins as a light dashboard app, without the games |
 | **[mirmire-cartouche](https://github.com/Mirmire-Launcher/mirmire-cartouche)** | The 3D Big Picture, an open-source fork of Cartouche |

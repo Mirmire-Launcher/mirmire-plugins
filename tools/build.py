@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGINS = ROOT / "plugins"
 DIST = ROOT / "dist"
 
-API = 12                      # the newest window.mirmire API a released Mirmire offers
+API = 13                      # the newest window.mirmire API a released Mirmire offers
 MAX_BYTES = 20 * 1024 * 1024  # Base budget, plus up to this much for scene music
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 HOST = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
@@ -130,13 +130,16 @@ def check(folder: Path):
     if not isinstance(soundtrack, dict) or not all(isinstance(v, str) for v in soundtrack.values()):
         problems.append('"soundtrack" must map scene names or dates to audio files')
         soundtrack = {}
-    if soundtrack and m.get("api", 1) != 12:
+    if soundtrack and m.get("api", 1) < 12:
         problems.append('Scene soundtracks require API 12')
     if (sounds or music or soundtrack) and kind != "bigpicture":
         problems.append('"sounds" and "music" are for a Big Picture; a widget has none')
     for name in sounds:
-        if name not in SOUNDS:
-            problems.append(f'"sounds" has "{name}"; use {", ".join(sorted(SOUNDS))}')
+        # Any other name is an effect the plugin plays itself, with mirmire.bigPicture.sound(name) (API 13).
+        if name not in SOUNDS and not re.fullmatch(r"[a-z][a-z0-9-]{0,31}", name):
+            problems.append(f'"sounds" has "{name}"; use {", ".join(sorted(SOUNDS))}, or an effect name in lowercase')
+    if len(set(sounds) - SOUNDS) > 8:
+        problems.append('"sounds" may have up to 8 effects of the plugin\'s own')
     for path in list(sounds.values()) + music + list(set(soundtrack.values())):
         if not AUDIO.match(path) or ".." in path:
             problems.append(f'{path}: sounds and music are WAV, OGG or MP3 files in the folder')
