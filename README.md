@@ -12,6 +12,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#frost" title="Frost"><img src="plugins/frost/icon.png" width="64" height="64" alt="Frost"></a>
   <a href="#homestead" title="Homestead"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="64" alt="Homestead"></a>
   <a href="#paper-tiger" title="Paper Tiger"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-icon.png" width="64" height="64" alt="Paper Tiger"></a>
+  <a href="#seaglass" title="Seaglass"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/seaglass-icon.png" width="64" height="64" alt="Seaglass"></a>
   <a href="#romm" title="RomM"><img src="plugins/romm/icon.png" width="64" height="64" alt="RomM"></a>
   <a href="#ad-blocker" title="Ad blocker"><img src="plugins/ad-blocker/icon.png" width="64" height="64" alt="Ad blocker"></a>
   <a href="#home-assistant" title="Home Assistant"><img src="plugins/home-assistant/icon.png" width="64" height="64" alt="Home Assistant"></a>
@@ -38,7 +39,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
 | ![Crossbar, a Big Picture in the style of 2000s console menus](screenshots/crossbar-all-games.jpg) | ![Shelves, a Big Picture of games in their boxes on wooden shelves](screenshots/shelves-shelf.jpg) |
 | ![The Home Assistant widget: lights, sensors and climate](screenshots/home-assistant-large.jpg) | ![The Proxmox widget: CPU, memory, storage and guests](screenshots/proxmox-large.jpg) |
 
-26 plugins in 7 categories, and two of Mirmire's special ones, [Homestead](#homestead) and [Paper Tiger](#paper-tiger): [Big Picture](#big-picture) (7, and those two), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
+26 plugins in 7 categories, and three of Mirmire's special ones, [Homestead](#homestead), [Paper Tiger](#paper-tiger) and [Seaglass](#seaglass): [Big Picture](#big-picture) (7, and those three), [Home server](#home-server) (11), [Play stats](#play-stats) (3), [Emulators](#emulators) (2), [Device](#device) (1), [Clock and weather](#clock-and-weather) (1), [News](#news) (1). Every widget here also comes in **Tall** and **Full**, the two sizes that fill a page of widgets from top to bottom.
 
 Widgets that use only `internet`, `system` or `homeassistant` (every Home server plugin except RomM, plus Vitals, Steam and Sky Clock) also run in **[Mirmire Dashboard](https://github.com/Mirmire-Launcher/mirmire-dashboard)**, the Home page as an app of its own, without the games.
 
@@ -59,6 +60,7 @@ A whole Big Picture of your own, picked in **Settings › Layout › Big Picture
 | <img src="plugins/frost/icon.png" width="36" height="36" alt=""><br>**[Frost](#frost)** | Frosted glass over the selected game's artwork and logo: your games in a row of rounded tiles, with the shelf, the time and a dock of shortcuts on panes of glass tinted by the art. | Read your library |
 | <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="36" alt=""><br>**[Homestead](#homestead)** | A living pixel-art farm: consoles and games are garden plots, a farmer walks to the one you choose, and the season, light, weather and music follow yours. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see how busy the device is · see your player and Home weather · use the internet |
 | <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-icon.png" width="36" alt=""><br>**[Paper Tiger](#paper-tiger)** | A side-scrolling fighter: every console is a shop on a neon street, its games are posters on the wall, and a game starts with a strike that brings the wall down. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see how busy the device is · see your player and Home weather |
+| <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/seaglass-icon.png" width="36" alt=""><br>**[Seaglass](#seaglass)** | A village by the sea in 3D: every console is a beach house on a boardwalk, your games stand on the shelves inside, and daylight, dusk and night follow your clock. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see your player and Home weather |
 
 <a id="game-wall"></a>
 
@@ -215,6 +217,24 @@ It's about 16 MB. Get Mirmire 1.6.27 or later for all of it; from 1.6.24 it work
 | **The street** | **The poster wall** |
 |---|---|
 | ![Paper Tiger: console shops on a wet neon street](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-rain.jpg) | ![Paper Tiger: Genesis games as posters on a brick wall](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-wall.jpg) |
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="seaglass"></a>
+
+### <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/seaglass-icon.png" width="32" alt=""> Seaglass
+
+`Big Picture` · Can: Read your library, see your player and Home weather · [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials)
+
+Your library as a village by the sea, in 3D. You walk a boardwalk where every console is a beach house, with a lighthouse for all your games, a shell stall for favorites and a campfire for the ones you played last, and the neighbours stop to say what they think. **A** goes into a house, where its games are on the shelves and a jar of sea glass fills the more you play one; **A** again plays it. **B** goes back outside, **X** marks a favorite (outside, it opens the village's options), **Y** opens the game's page (outside, it collects the house's gold star), **L1** and **R1** turn the page, and **L2** and **R2** change house. Daylight, dusk and night follow your clock, the rain your Weather widget, and it has music for each time of day over the sound of the shore.
+
+The Seaglass theme goes with it, and installing one from its store asks whether to get the other too, before anything is downloaded.
+
+It's about 10 MB and needs Mirmire 1.6.27 or later; 1.6.28 adds the shore without gulls after dark. Install it from **Settings › Plugins › Store** like any plugin here. It comes from [mirmire-specials](https://github.com/Mirmire-Launcher/mirmire-specials), which has its downloads; its source isn't public, so it can't be changed with a pull request.
+
+| **The boardwalk** | **Inside a house** |
+|---|---|
+| ![Seaglass by day: a bear in a straw hat outside a beach house, with a rabbit neighbour and a crab](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/seaglass-day.jpg) | ![Inside the NES house: covers on wooden shelves, and the selected game's details below](https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/seaglass-inside.jpg) |
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 
