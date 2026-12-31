@@ -1,0 +1,299 @@
+/* Porcelain: a console's home menu in white. Every length is in em, and the page's font size is set from its height in
+   porcelain.js, so the whole thing scales with the screen. */
+html, body { margin: 0; height: 100%; overflow: hidden; -webkit-user-select: none; user-select: none; touch-action: none; }
+html {
+  --glow: var(--primary, #1BA5DE);
+  --bg1: #F8FAFB; --bg2: #DDE3E9; --line: rgba(120, 140, 160, .07);
+  --tile: #FFFFFF; --tile2: #EDF1F4; --edge: #C5CED6; --slot: rgba(150, 165, 180, .16); --slotedge: rgba(140, 155, 170, .3);
+  --ink: #3B454E; --mute: #7A8691; --bar1: #FFFFFF; --bar2: #E6EBF0; --shadow: rgba(60, 80, 100, .22);
+  --veil: rgba(236, 241, 245, .82);
+}
+html.night {
+  --bg1: #262C33; --bg2: #121519; --line: rgba(255, 255, 255, .025);
+  --tile: #333A42; --tile2: #272D34; --edge: #48525C; --slot: rgba(255, 255, 255, .04); --slotedge: rgba(255, 255, 255, .1);
+  --ink: #EEF2F5; --mute: #9AA6B1; --bar1: #2E353D; --bar2: #1D2228; --shadow: rgba(0, 0, 0, .5);
+  --veil: rgba(18, 21, 25, .84);
+}
+body {
+  font-family: "Nunito", "Avenir Next Rounded", "Hiragino Maru Gothic ProN", system-ui, sans-serif; color: var(--ink);
+  background: repeating-linear-gradient(0deg, var(--line) 0, var(--line) 1px, transparent 1px, transparent .5em),
+              radial-gradient(120% 90% at 50% 20%, var(--bg1), var(--bg2));
+}
+button { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; outline: none; -webkit-tap-highlight-color: transparent; }
+#stage { position: absolute; top: var(--safe-top, 0px); right: var(--safe-right, 0px); bottom: var(--safe-bottom, 0px); left: var(--safe-left, 0px);
+         display: flex; flex-direction: column; }
+
+/* ------------------------------------------------------------ the strip along the top */
+#top { flex: none; height: 2.5em; display: flex; align-items: center; padding: .35em 1.1em 0; gap: 1em; }
+.chip { display: flex; align-items: center; gap: .45em; height: 1.9em; padding: 0 .8em 0 .2em; border-radius: 1em;
+        background: linear-gradient(var(--bar1), var(--bar2)); box-shadow: 0 0 0 1px var(--edge), 0 .1em .25em var(--shadow); font-weight: 700; font-size: .92em; }
+#face { width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--glow) center / cover; color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 800; }
+#player.none { visibility: hidden; }
+#crumb { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; gap: .5em; font-weight: 800; font-size: 1.05em; opacity: 0; transition: opacity .2s; }
+.folder #crumb { opacity: 1; }
+#crumbicon { height: 1.5em; max-width: 2.4em; object-fit: contain; }
+#crumbname { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#crumbcount { color: var(--mute); font-weight: 700; font-size: .85em; }
+#status { display: flex; align-items: center; gap: .7em; font-weight: 700; color: var(--mute); font-size: .92em; white-space: nowrap; }
+#clock { color: var(--ink); font-size: 1.15em; font-variant-numeric: tabular-nums; }
+#clock b { font-weight: inherit; animation: blink 2s steps(1) infinite; }
+@keyframes blink { 50% { opacity: .25; } }
+#battery { width: 1.5em; height: .75em; border: .11em solid var(--mute); border-radius: .2em; position: relative; display: none; }
+#battery.on { display: block; }
+#battery::after { content: ""; position: absolute; right: -.26em; top: .16em; width: .14em; height: .32em; background: var(--mute); border-radius: 0 .1em .1em 0; }
+#battery i { position: absolute; left: .08em; top: .08em; bottom: .08em; background: var(--mute); border-radius: .08em; }
+#battery.low i { background: var(--error, #D8453B); }
+#battery.charging i { background: var(--success, #3FBF7F); }
+
+/* ------------------------------------------------------------ the pages of tiles */
+#wrap { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+#track { position: absolute; inset: 0; transition: transform .42s cubic-bezier(.3, .9, .3, 1); will-change: transform; }
+.still #track, .still .tile, .still #label { transition: none !important; }
+.page { position: absolute; top: 0; height: 100%; }
+/* An open folder is a window over the menu: a pane behind its tiles. */
+#panel { position: absolute; border-radius: 1.3em; background: linear-gradient(var(--tile), var(--tile2)); opacity: 0; transform: scale(.94);
+         box-shadow: 0 0 0 1px var(--edge), 0 .5em 1.6em var(--shadow), inset 0 .12em 0 rgba(255, 255, 255, .7); transition: opacity .25s, transform .25s; }
+.night #panel { box-shadow: 0 0 0 1px var(--edge), 0 .5em 1.6em var(--shadow), inset 0 .1em 0 rgba(255, 255, 255, .06); }
+.folder #panel { opacity: .78; transform: none; }
+
+.tile { position: absolute; border-radius: 19%; background: linear-gradient(160deg, var(--tile), var(--tile2));
+        box-shadow: 0 0 0 1px var(--edge), 0 .16em .4em var(--shadow); transition: transform .14s ease-out; }
+.tile .in { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; }
+/* the sheen every icon on the menu has */
+.tile .in::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+                   background: linear-gradient(165deg, rgba(255, 255, 255, .42) 0, rgba(255, 255, 255, .08) 38%, transparent 39%);
+                   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .35); }
+.night .tile .in::after { background: linear-gradient(165deg, rgba(255, 255, 255, .16) 0, rgba(255, 255, 255, .03) 38%, transparent 39%); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.tile.slot { background: var(--slot); box-shadow: inset 0 0 0 1px var(--slotedge); }
+.tile.slot .in::after { display: none; }
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.tile img:not(.in) { opacity: 0; }
+.tile img.whole { inset: 7%; width: 86%; height: 86%; object-fit: contain; filter: drop-shadow(0 .1em .15em var(--shadow)); }
+.tile .name { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 8%;
+              font-size: .68em; font-weight: 800; color: var(--mute); line-height: 1.15; overflow: hidden; }
+/* A long title stops at four lines with an ellipsis, rather than running out of the tile. */
+.tile .name span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+.tile.app .name span { -webkit-line-clamp: 2; }
+/* An app's tile: its icon in the upper half and its name in the lower, each with room of its own, so two lines of a
+   long name never run up over the icon. */
+.tile.app img { inset: 8% 27% auto; width: 46%; height: 42%; object-fit: contain; }
+.tile.app .name { inset: 52% 0 0; padding: 0 7% 6%; font-size: .6em; line-height: 1.12; }
+.tile.away img { filter: saturate(.55) brightness(1.05) opacity(.62); }
+/* A console's folder: its picture, with a tab along the top like a folder's. */
+.tile.console img { inset: 20% 12% 14%; width: 76%; height: 66%; object-fit: contain; filter: drop-shadow(0 .1em .15em var(--shadow)); }
+.tile.console .tab { position: absolute; left: 0; right: 0; top: 0; height: 15%; background: var(--glow); opacity: .85; }
+.tile.console .tab::after { content: ""; position: absolute; left: 12%; top: 34%; width: 30%; height: 32%; border-radius: 1em; background: rgba(255, 255, 255, .8); }
+/* A console there is a model of: its photograph, and, while it's selected, the model itself, turning. */
+.tile.real img { inset: 15% 2% 1%; width: 96%; height: 84%; filter: drop-shadow(0 .12em .12em var(--shadow)); }
+.tile.real.live img, #stand.live img { visibility: hidden; }
+.tile.real canvas { top: 12% !important; height: 88% !important; }
+.tile .count { position: absolute; right: -6%; top: -8%; min-width: 1.5em; height: 1.5em; padding: 0 .3em; box-sizing: border-box; border-radius: .8em;
+               background: var(--glow); color: #fff; font-size: .62em; font-weight: 800; display: flex; align-items: center; justify-content: center;
+               box-shadow: 0 0 0 .12em var(--tile), 0 .1em .2em var(--shadow); z-index: 1; }
+.tile .tag { position: absolute; bottom: -5%; width: 1.5em; height: 1.5em; border-radius: 50%; background: var(--tile); z-index: 1;
+             display: flex; align-items: center; justify-content: center; font-size: .62em; box-shadow: 0 0 0 1px var(--edge), 0 .1em .2em var(--shadow); }
+.tile .tag.l { left: -5%; } .tile .tag.r { right: -5%; }
+.i { width: 1.15em; height: 1.15em; flex: none; fill: currentColor; vertical-align: -.22em; }
+.i.heart { fill: var(--favorite, #FF6B8A); }
+.i.star { fill: var(--gold, #F2B100); }
+.i.here { fill: var(--success, #3FBF7F); }
+
+/* The cursor: a ring that breathes around whatever is selected. */
+.tile.on { transform: scale(1.09); z-index: 2; }
+.tile.on::before, .rb.on::before, .sb.on::before {
+  content: ""; position: absolute; inset: -.36em; border-radius: 24%; pointer-events: none;
+  border: .2em solid var(--glow); box-shadow: 0 0 .7em var(--glow), inset 0 0 .35em var(--glow); animation: breathe 1.5s ease-in-out infinite; }
+@keyframes breathe { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .5; transform: scale(1.035); } }
+.calm .tile.on::before, .calm .rb.on::before, .calm .sb.on::before, .calm #clock b { animation: none; }
+
+/* The selected tile's name, in a bubble above it. */
+#label { position: absolute; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity .12s; z-index: 3; }
+#label.show { opacity: 1; }
+#label span { display: block; max-width: 17em; padding: .3em .9em; border-radius: 1em; background: var(--tile); color: var(--ink); font-weight: 800; font-size: .88em;
+              white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 0 0 1px var(--edge), 0 .15em .4em var(--shadow); }
+#label::after { content: ""; position: absolute; left: var(--tip, 50%); bottom: -.32em; width: .7em; height: .7em; margin-left: -.35em; background: var(--tile);
+                transform: rotate(45deg); box-shadow: 1px 1px 0 var(--edge); }
+#label.under::after { bottom: auto; top: -.32em; box-shadow: -1px -1px 0 var(--edge); }
+
+/* Beside an open folder's games: its console on a stand, turning. */
+#plinth { position: absolute; display: none; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; }
+.folder.plinth #plinth { display: flex; }
+.plinth #crumb { visibility: hidden; }
+#stand { position: relative; width: 100%; aspect-ratio: 1; }
+#stand::before { content: ""; position: absolute; left: 12%; right: 12%; bottom: 14%; height: 12%; border-radius: 50%; background: radial-gradient(closest-side, var(--shadow), transparent); }
+#stand img { position: absolute; inset: 6%; width: 88%; height: 88%; object-fit: contain; }
+#stand.glyph .i { position: absolute; inset: 26%; width: 48%; height: 48%; fill: var(--glow); }
+#stand.glyph::before { display: none; }
+#pname { font-weight: 800; font-size: .95em; line-height: 1.15; margin-top: .2em; }
+#pcount { color: var(--mute); font-weight: 700; font-size: .78em; margin-top: .25em; }
+.arrow { position: absolute; top: 50%; width: 2.2em; height: 4em; margin-top: -2em; opacity: .55; }
+.arrow::before { content: ""; position: absolute; left: 50%; top: 50%; width: .9em; height: .9em; margin: -.45em 0 0 -.25em; border-left: .26em solid var(--mute); border-bottom: .26em solid var(--mute);
+                 border-radius: .12em; transform: rotate(45deg); }
+#prev { left: .3em; } #next { right: .3em; }
+#next::before { transform: rotate(-135deg); margin-left: -.65em; }
+.arrow.off { visibility: hidden; }
+#empty { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; text-align: center; padding: 0 12%; color: var(--mute); font-weight: 700; line-height: 1.5; }
+#empty.show { display: flex; }
+
+#dots { flex: none; height: 1.1em; display: flex; align-items: center; justify-content: center; gap: .45em; }
+#dots i { width: .42em; height: .42em; border-radius: 50%; background: var(--mute); opacity: .35; transition: transform .2s, opacity .2s; }
+#dots i.on { opacity: 1; background: var(--glow); transform: scale(1.35); }
+#dots.few i:only-child { visibility: hidden; }
+
+/* ------------------------------------------------------------ the dock of round buttons */
+#dock { flex: none; height: 4.7em; position: relative; display: flex; align-items: center; justify-content: center; }
+#dockbar { position: absolute; top: .9em; bottom: calc(-1 * var(--safe-bottom, 0px)); left: calc(-1 * var(--safe-left, 0px)); right: calc(-1 * var(--safe-right, 0px));
+           background: linear-gradient(var(--bar1), var(--bar2)); box-shadow: 0 -1px 0 var(--edge), 0 -.3em .8em var(--shadow), inset 0 .12em 0 rgba(255, 255, 255, .7); }
+.night #dockbar { box-shadow: 0 -1px 0 var(--edge), 0 -.3em .8em var(--shadow), inset 0 .1em 0 rgba(255, 255, 255, .06); }
+#round { position: relative; display: flex; gap: 1.05em; align-items: center; }
+.rb { position: relative; width: 3.3em; height: 3.3em; border-radius: 50%; background: linear-gradient(var(--tile), var(--tile2)); color: var(--mute);
+      box-shadow: 0 0 0 1px var(--edge), 0 .16em .4em var(--shadow), inset 0 .12em 0 rgba(255, 255, 255, .8); transition: transform .14s ease-out; }
+.night .rb { box-shadow: 0 0 0 1px var(--edge), 0 .16em .4em var(--shadow), inset 0 .1em 0 rgba(255, 255, 255, .08); }
+.rb .i { width: 1.65em; height: 1.65em; vertical-align: middle; }
+.rb.big { width: 3.9em; height: 3.9em; color: var(--glow); }
+.rb.on { transform: scale(1.1); color: var(--glow); z-index: 2; }
+.rb.on::before { border-radius: 50%; inset: -.34em; }
+.hint { position: absolute; bottom: .6em; font-size: .68em; font-weight: 700; color: var(--mute); white-space: nowrap; display: flex; flex-wrap: wrap; height: 1.55em; gap: .8em; }
+#hintl { left: 1.2em; } #hintr { right: 1.2em; }
+#hintl, #hintr { max-width: calc(50% - 18em); overflow: hidden; }   /* a hint with no room beside the dock wraps out of sight, whole */
+#hintr { justify-content: flex-end; }
+.hint b { display: inline-flex; align-items: center; justify-content: center; min-width: 1.5em; height: 1.5em; padding: 0 .3em; box-sizing: border-box; margin-right: .3em; border-radius: .75em;
+          background: var(--tile); color: var(--ink); box-shadow: 0 0 0 1px var(--edge); font-size: .92em; }
+.narrow .hint { display: none; }
+
+/* ------------------------------------------------------------ a game's card */
+#sheet, #splash { position: absolute; inset: 0; z-index: 10; }
+[hidden] { display: none !important; }
+#sheet { background: var(--veil); display: flex; align-items: center; justify-content: center; animation: fade .18s; padding: var(--safe-top, 0px) var(--safe-right, 0px) var(--safe-bottom, 0px) var(--safe-left, 0px); }
+@keyframes fade { from { opacity: 0; } }
+@keyframes rise { from { opacity: 0; transform: translateY(1.2em) scale(.97); } }
+.card { width: min(86%, 46em); max-height: 88%; box-sizing: border-box; padding: 1.3em; border-radius: 1.4em; background: linear-gradient(var(--tile), var(--tile2)); animation: rise .24s cubic-bezier(.3, .9, .3, 1);
+        box-shadow: 0 0 0 1px var(--edge), 0 .8em 2.4em var(--shadow), inset 0 .12em 0 rgba(255, 255, 255, .7);
+        display: grid; grid-template-columns: 9.5em 1fr 13em; grid-template-rows: minmax(0, 1fr); gap: 1.3em; }
+.card .art { align-self: start; aspect-ratio: 1; border-radius: 15%; overflow: hidden; background: var(--tile2); box-shadow: 0 0 0 1px var(--edge), 0 .2em .5em var(--shadow); position: relative; }
+.card .art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.about { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+#sheettitle { font-size: 1.35em; font-weight: 800; line-height: 1.15; }
+#sheetmeta { margin: .45em 0 .6em; color: var(--mute); font-weight: 700; font-size: .85em; display: flex; flex-wrap: wrap; gap: .25em 1em; }
+#sheetmeta span { display: inline-flex; align-items: center; gap: .3em; white-space: nowrap; }
+#sheettext { flex: 1; min-height: 0; overflow: hidden; font-size: .85em; line-height: 1.45; color: var(--ink); opacity: .85;
+             -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+#sheetbuttons { display: flex; flex-direction: column; gap: .7em; justify-content: center; }
+.sb { position: relative; height: 2.7em; border-radius: 1.35em; background: linear-gradient(var(--tile), var(--tile2)); font-weight: 800; font-size: .95em;
+      box-shadow: 0 0 0 1px var(--edge), 0 .14em .3em var(--shadow), inset 0 .12em 0 rgba(255, 255, 255, .8); display: flex; align-items: center; justify-content: center; gap: .45em; }
+.night .sb { box-shadow: 0 0 0 1px var(--edge), 0 .14em .3em var(--shadow), inset 0 .1em 0 rgba(255, 255, 255, .08); }
+.sb.main { background: var(--glow); color: #fff; box-shadow: 0 .14em .3em var(--shadow), inset 0 .12em 0 rgba(255, 255, 255, .35); }
+.sb.on::before { border-radius: 1.7em; inset: -.3em; }
+.tall .card { grid-template-columns: 7em 1fr; grid-template-rows: auto auto; }
+.tall #sheetbuttons { grid-column: 1 / 3; }
+.tall #sheettext { max-height: 6em; }
+
+/* ------------------------------------------------------------ a game starting */
+#splash { background: radial-gradient(90% 80% at 50% 42%, var(--bg1), var(--bg2)); display: flex; flex-direction: column; align-items: center; justify-content: center; animation: fade .25s; }
+#splash .glow { position: absolute; left: 50%; top: 40%; width: 26em; height: 26em; margin: -13em; border-radius: 50%; background: radial-gradient(closest-side, var(--glow), transparent); opacity: .22; animation: breathe 2.4s ease-in-out infinite; }
+#splashart { position: relative; height: 42%; max-width: 60%; object-fit: contain; border-radius: .7em; filter: drop-shadow(0 .5em 1em var(--shadow)); animation: rise .45s cubic-bezier(.3, .9, .3, 1); }
+#splashtitle { position: relative; margin-top: 1.1em; font-size: 1.5em; font-weight: 800; text-align: center; max-width: 80%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#splashsub { position: relative; margin-top: .3em; color: var(--mute); font-weight: 700; }
+#splashbar { position: relative; margin-top: 1.1em; width: 14em; height: .5em; border-radius: .25em; background: var(--slot); box-shadow: inset 0 0 0 1px var(--slotedge); overflow: hidden; }
+#splashbar i { display: block; height: 100%; width: 30%; border-radius: inherit; background: var(--glow); animation: slide 1.1s ease-in-out infinite; }
+#splashbar.real i { animation: none; transition: width .4s; }
+@keyframes slide { 0% { margin-left: -30%; } 100% { margin-left: 100%; } }
+#splashhint { position: absolute; bottom: calc(1.2em + var(--safe-bottom, 0px)); font-size: .8em; font-weight: 700; color: var(--mute); }
+.calm #splash .glow, .calm #splashart { animation: none; }
+/* With a model of the console, the game is loaded into it: the scene has the screen, the words sit under it. */
+#splashstage { position: absolute; inset: 0 0 30% 0; display: none; }
+#splash.staged #splashstage { display: block; animation: fade .3s; }
+#splash.staged #splashart { display: none; }
+#splash.staged .glow { top: 46%; width: 34em; height: 34em; margin: -17em; opacity: .3; }
+#splash.staged #splashtitle { margin-top: auto; }
+#splash.staged #splashhint { position: relative; bottom: auto; margin: .9em 0 calc(1.1em + var(--safe-bottom, 0px)); min-height: 1.2em; }
+#splash.staged #splashbar { visibility: hidden; }
+#splash.staged #splashbar.real { visibility: visible; }
+/* A console with its real parts plays over the whole screen, as its steps were made for; the words sit under it. */
+#splash.real #splashstage { inset: 0; }
+#splash.real .glow { top: 50%; width: 44em; height: 44em; margin: -22em; opacity: .26; }
+#splash.real #splashtitle { font-size: 1.15em; text-shadow: 0 0 .5em var(--bg1), 0 0 .2em var(--bg1), 0 0 1em var(--bg1); }
+#splash.real #splashsub { font-size: .85em; margin-top: .15em; text-shadow: 0 0 .5em var(--bg1), 0 0 .2em var(--bg1); }
+#splash.real #splashbar { margin-top: .6em; }
+#splash.real #splashhint { margin: .5em 0 calc(.7em + var(--safe-bottom, 0px)); }
+#splash::after { content: ""; position: absolute; inset: 0; background: var(--bg1); opacity: 0; pointer-events: none; transition: opacity .5s ease-in; }
+#splash.leaving::after { opacity: 1; }
+/* The console's last close-up fills the screen: its name and the hint fade out from under it. */
+#splashtitle, #splashsub, #splashhint { transition: opacity .25s; }
+#splash.close #splashtitle, #splash.close #splashsub, #splash.close #splashhint { opacity: 0; }
+
+/* What carries a tile up to the screen, and back. */
+#zoom { position: absolute; z-index: 20; pointer-events: none; opacity: 0; border-radius: 1.2em; background: linear-gradient(var(--bg1), var(--bg2)); box-shadow: 0 0 0 1px var(--edge), 0 .5em 2em var(--shadow); }
+#zoom { transform-origin: 0 0; will-change: transform, opacity; }
+#zoom.go { transition: transform .3s cubic-bezier(.3, .8, .3, 1), opacity .3s; }
+
+
+/* ------------------------------------------------------------ finish: depth, light and motion */
+/* Light drifting slowly across the page, behind everything. */
+#stage::before { content: ""; position: absolute; inset: -20%; z-index: -1; pointer-events: none; opacity: .55;
+  background: radial-gradient(38% 34% at 28% 30%, rgba(255, 255, 255, .9), transparent 70%), radial-gradient(30% 30% at 74% 62%, color-mix(in srgb, var(--glow) 22%, transparent), transparent 70%);
+  animation: drift 26s ease-in-out infinite alternate; will-change: transform; }
+.night #stage::before { opacity: .22; }
+@keyframes drift { from { transform: translate3d(-4%, -2%, 0) rotate(0deg); } to { transform: translate3d(5%, 3%, 0) rotate(6deg); } }
+#stage { isolation: isolate; }
+
+/* Tiles with weight: a lit top edge, a shaded foot, and a shadow that grows as one is picked up. */
+.tile { box-shadow: 0 0 0 1px var(--edge), 0 .2em .5em var(--shadow), inset 0 .08em 0 rgba(255, 255, 255, .9), inset 0 -.16em .22em rgba(110, 130, 150, .16);
+        transition: transform .18s cubic-bezier(.2, 1.4, .4, 1), box-shadow .18s; }
+.night .tile { box-shadow: 0 0 0 1px var(--edge), 0 .2em .5em var(--shadow), inset 0 .08em 0 rgba(255, 255, 255, .1), inset 0 -.16em .22em rgba(0, 0, 0, .3); }
+.tile.slot { transition: none; }
+.tile.on { box-shadow: 0 0 0 1px var(--edge), 0 .7em 1.3em var(--shadow), 0 .2em .4em var(--shadow), inset 0 .08em 0 rgba(255, 255, 255, .9); }
+.tile.press { transform: scale(.94) !important; transition: transform .07s ease-in; }
+/* A glint crosses a tile as the cursor lands on it. */
+.tile.on .in::before { content: ""; position: absolute; top: -20%; bottom: -20%; left: -60%; width: 45%; z-index: 2; pointer-events: none; transform: skewX(-20deg);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .55), transparent); animation: glint .6s .05s ease-out both; }
+@keyframes glint { to { left: 130%; } }
+/* Tiles arrive in a wave, from the top-left corner. */
+.arrive .tile { animation: pop .42s cubic-bezier(.2, 1.35, .4, 1) both; animation-delay: calc(var(--n, 0) * 26ms); }
+@keyframes pop { from { opacity: 0; transform: scale(.72) translateY(.5em); } }
+/* The name bubble pops up. */
+#label.show span { animation: bubble .22s cubic-bezier(.2, 1.5, .4, 1); transform-origin: 50% 100%; }
+@keyframes bubble { from { transform: scale(.7) translateY(.3em); opacity: 0; } }
+/* The dock: buttons rise when chosen, and the bar comes up as the menu opens. */
+.rb { transition: transform .2s cubic-bezier(.2, 1.5, .4, 1), color .15s; }
+.rb.on { transform: translateY(-.3em) scale(1.08); color: var(--glow); }
+#dock { animation: dockin .55s cubic-bezier(.2, 1.1, .3, 1) both; }
+#top { animation: topin .5s .1s ease-out both; }
+@keyframes dockin { from { transform: translateY(100%); } }
+@keyframes topin { from { opacity: 0; transform: translateY(-60%); } }
+/* The page dots: the current one is a short bar. */
+#dots i { transition: width .25s cubic-bezier(.2, 1.3, .4, 1), opacity .2s, background .2s; }
+#dots i.on { width: 1.2em; border-radius: .21em; transform: none; }
+/* An open folder's window comes up with a little spring. */
+#panel { transition: opacity .25s, transform .34s cubic-bezier(.2, 1.3, .4, 1); }
+.calm #stage::before, .calm .arrive .tile, .calm #dock, .calm #top, .calm #label.show span, .calm .tile.on .in::before { animation: none; }
+.calm .tile, .calm .rb { transition: none; }
+
+/* ---------------------------------------------------------------- the opening
+   Played once as the Big Picture loads: four tiles pop into a square, the first lit as the cursor is, two rings of
+   light go out from them, then the square opens towards you and the real tiles arrive behind it. */
+#intro { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+         background: radial-gradient(90% 80% at 50% 45%, var(--bg1), var(--bg2)); animation: introout .55s 1.5s ease-in forwards; }
+#intro[hidden] { display: none; }
+#intro .mark { position: relative; display: grid; grid-template-columns: 3.4em 3.4em; gap: .62em; animation: markout .6s 1.3s cubic-bezier(.6, 0, .9, .4) forwards; }
+#intro .mark i { height: 3.4em; border-radius: 19%; background: linear-gradient(160deg, var(--tile), var(--tile2));
+                 box-shadow: 0 0 0 1px var(--edge), 0 .25em .6em var(--shadow), inset 0 .08em 0 rgba(255, 255, 255, .9);
+                 animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) both; }
+#intro .mark i:nth-child(1) { animation: pop .5s cubic-bezier(.2, 1.4, .4, 1) .1s both, lit .6s .68s ease-out forwards; }
+#intro .mark i:nth-child(2) { animation-delay: .22s; }
+#intro .mark i:nth-child(3) { animation-delay: .34s; }
+#intro .mark i:nth-child(4) { animation-delay: .46s; }
+#intro .ring { position: absolute; left: 50%; top: 50%; width: 9em; height: 9em; margin: -4.5em; border-radius: 50%;
+               box-shadow: 0 0 0 .14em var(--glow), 0 0 1.6em var(--glow); opacity: 0; animation: ringout 1s .7s cubic-bezier(.2, .7, .3, 1) both; }
+#intro .ring.late { animation-delay: .9s; }
+@keyframes lit { to { box-shadow: 0 0 0 .2em var(--glow), 0 0 1.4em var(--glow), 0 .25em .6em var(--shadow); } }
+@keyframes ringout { from { opacity: .55; transform: scale(.6); } to { opacity: 0; transform: scale(4.2); } }
+@keyframes markout { to { opacity: 0; transform: scale(3.2); } }
+@keyframes introout { to { opacity: 0; } }
+
+/* A section on its way out: its tiles, name and window go at once, and the pane shrinking over them is all that's seen. */
+.swap #track, .swap #label, .swap #panel, .swap #plinth, .swap #stand { opacity: 0 !important; transition: opacity .1s !important; }
+
+/* The loading screen behind the pane that grew to it is there at once; cancelled, it fades away. */
+#splash.direct { animation: none; }
+#splash.closing { opacity: 0; transition: opacity .2s; pointer-events: none; }

@@ -1,0 +1,63 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="porcelain.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="stage">
+  <div id="top">
+    <button id="player" class="chip"><span id="face"></span><span id="who"></span></button>
+    <div id="crumb"><img id="crumbicon" alt=""><span id="crumbname"></span><span id="crumbcount"></span></div>
+    <div id="status"><span id="date"></span><span id="clock"></span><span id="battery"><i></i></span></div>
+  </div>
+  <div id="wrap">
+    <div id="panel"></div>
+    <div id="plinth"><div id="stand"><img id="standimg" alt=""></div><div id="pname"></div><div id="pcount"></div></div>
+    <div id="track"></div>
+    <div id="label"><span></span></div>
+    <button id="prev" class="arrow" aria-label="Previous page"></button>
+    <button id="next" class="arrow" aria-label="Next page"></button>
+    <div id="empty"></div>
+  </div>
+  <div id="dots"></div>
+  <div id="dock">
+    <div id="dockbar"></div>
+    <div id="hintl" class="hint"></div>
+    <div id="round"></div>
+    <div id="hintr" class="hint"></div>
+  </div>
+</div>
+
+<!-- A game's own card: what the console's menu shows when you ask about a title. -->
+<div id="sheet" hidden>
+  <div class="card">
+    <div class="art"><img id="sheetart" alt=""></div>
+    <div class="about">
+      <div id="sheettitle"></div>
+      <div id="sheetmeta"></div>
+      <div id="sheettext"></div>
+    </div>
+    <div id="sheetbuttons"></div>
+  </div>
+</div>
+
+<!-- A game starting: its picture comes up to fill the screen, as a title does on the console. -->
+<div id="intro" hidden><div class="ring"></div><div class="ring late"></div><div class="mark"><i></i><i></i><i></i><i></i></div></div>
+<div id="splash" hidden>
+  <div class="glow"></div>
+  <div id="splashstage"></div>
+  <img id="splashart" alt="">
+  <div id="splashtitle"></div>
+  <div id="splashsub"></div>
+  <div id="splashbar"><i></i></div>
+  <div id="splashhint"></div>
+</div>
+<div id="zoom"></div>
+<script src="models.js"></script>
+<script src="porcelain.js"></script>
+<script type="module" src="console3d.js"></script>
+</body>
+</html>

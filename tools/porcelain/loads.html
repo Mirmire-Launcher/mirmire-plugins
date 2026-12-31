@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Every console's loading scene at three moments, to check where each game goes in:
+     open http://localhost:8799/__loads with tools/preview.py running. ?only=psx,nes shows just those. -->
+<meta charset="utf-8">
+<script src="models.js"></script>
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<body style="font: 12px sans-serif; background: #dfe5eb; margin: 6px">
+<div id="host" style="position: absolute; left: -9999px; width: 480px; height: 270px"></div>
+<div id="out" style="display: flex; flex-wrap: wrap; gap: 6px"></div>
+<p id="say">Working…</p>
+<script type="module">
+import { MODELS, stage } from "./console3d.js";
+const only = new URLSearchParams(location.search).get("only");
+const ids = {}; for (const id in MODELS) ids[MODELS[id]] = ids[MODELS[id]] || id;
+const names = Object.keys(ids).filter((n) => !only || only.split(",").includes(n));
+const times = (new URLSearchParams(location.search).get("at") || "0.85,1.6,1.85").split(",").map(Number);
+for (const name of names) {
+  await new Promise((done) => {
+    const s = stage(document.getElementById("host"), ids[name], "/__art/3/box", { ready() {
+      setTimeout(() => {
+        const cell = document.createElement("div"); cell.style.cssText = "background:#f4f7f9;border-radius:6px;padding:2px"; cell.append(name, document.createElement("br"));
+        const m = s.moments, sure = new URLSearchParams(location.search).get("at"), when = sure && m ? times : m ? [m.choice * 0.5, m.choice, m.go + (m.seated - m.go) * 0.55, m.go + (m.seated - m.go) * 0.85, m.seated, m.dark] : times;
+        for (const at of when) { const img = new Image(); img.src = s.snap(at); img.width = +(new URLSearchParams(location.search).get("w") || 410); cell.appendChild(img); }
+        document.getElementById("out").appendChild(cell);
+        s.stop(); done();
+      }, 700);
+    } });
+    if (!s) done();
+  });
+}
+document.getElementById("say").textContent = "Done";
+</script>

@@ -1,0 +1,34 @@
+{
+  "id": "porcelain",
+  "name": "Porcelain",
+  "author": "Mirmire, with Mirmire Cartouche and Cartouche console models (CREDITS.md)",
+  "version": 1,
+  "description": "A console's home menu as a Big Picture: pages of glossy square tiles with a breathing sky-blue cursor, your consoles as real 3D models that turn when selected, and every game loaded for real: lids lift, trays slide out, and its cartridge or disc goes in wearing its cover. A handheld's second screen shows the selected console or game, with Start under your thumb. Reads only your library.",
+  "kind": "bigpicture",
+  "entry": "index.html",
+  "secondScreen": "companion.html",
+  "icon": "icon.png",
+  "permissions": [
+    "library",
+    "homecontext",
+    "system"
+  ],
+  "api": 11,
+  "edgeToEdge": true,
+  "sounds": {
+    "opening": "sounds/opening.wav",
+    "move": "sounds/move.wav",
+    "select": "sounds/select.wav",
+    "back": "sounds/back.wav",
+    "tab": "sounds/tab.wav",
+    "menu": "sounds/menu.wav",
+    "favorite": "sounds/favorite.wav",
+    "launch": "sounds/launch.wav",
+    "edge": "sounds/edge.wav",
+    "insert": "sounds/insert.wav",
+    "power": "sounds/power.wav"
+  },
+  "music": [
+    "music/afternoon.ogg"
+  ]
+}

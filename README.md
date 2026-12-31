@@ -10,6 +10,7 @@ The plugins [Mirmire](https://github.com/Mirmire-Launcher/mirmire) lists in **Se
   <a href="#shelves" title="Shelves"><img src="plugins/shelves/icon.png" width="64" height="64" alt="Shelves"></a>
   <a href="#channel-3" title="Channel 3"><img src="plugins/channel-3/icon.png" width="64" height="64" alt="Channel 3"></a>
   <a href="#frost" title="Frost"><img src="plugins/frost/icon.png" width="64" height="64" alt="Frost"></a>
+  <a href="#porcelain" title="Porcelain"><img src="plugins/porcelain/icon.png" width="64" height="64" alt="Porcelain"></a>
   <a href="#homestead" title="Homestead"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="64" alt="Homestead"></a>
   <a href="#paper-tiger" title="Paper Tiger"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-icon.png" width="64" height="64" alt="Paper Tiger"></a>
   <a href="#seaglass" title="Seaglass"><img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/seaglass-icon.png" width="64" height="64" alt="Seaglass"></a>
@@ -58,6 +59,7 @@ A whole Big Picture of your own, picked in **Settings › Layout › Big Picture
 | <img src="plugins/shelves/icon.png" width="36" height="36" alt=""><br>**[Shelves](#shelves)** | A room of shelves, one for each console, with the console at its end and your games standing on it in their boxes. Take a box down and open it: disc or cartridge on one side, details, pictures and video on the other, and its manual to read when it has one. | Read your library |
 | <img src="plugins/channel-3/icon.png" width="36" height="36" alt=""><br>**[Channel 3](#channel-3)** | An old television: a pixel menu on a tube with scanlines, each console on its own channel, snow between channels and its own chip sounds. RetroArch games can start with the CRT effect too. | Read your library |
 | <img src="plugins/frost/icon.png" width="36" height="36" alt=""><br>**[Frost](#frost)** | Frosted glass over the selected game's artwork and logo: your games in a row of rounded tiles, with the shelf, the time and a dock of shortcuts on panes of glass tinted by the art. | Read your library |
+| <img src="plugins/porcelain/icon.png" width="36" height="36" alt=""><br>**[Porcelain](#porcelain)** | A console's home menu: pages of glossy square tiles with a breathing sky-blue cursor, your consoles as real 3D models, and every game loaded into its console before it starts. A handheld's second screen shows the selected console or game. | Read your library, your player name and the battery level |
 | <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/homestead-icon.webp" width="36" alt=""><br>**[Homestead](#homestead)** | A living pixel-art farm: consoles and games are garden plots, a farmer walks to the one you choose, and the season, light, weather and music follow yours. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see how busy the device is · see your player and Home weather · use the internet |
 | <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/paper-tiger-icon.png" width="36" alt=""><br>**[Paper Tiger](#paper-tiger)** | A side-scrolling fighter: every console is a shop on a neon street, its games are posters on the wall, and a game starts with a strike that brings the wall down. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see how busy the device is · see your player and Home weather |
 | <img src="https://raw.githubusercontent.com/Mirmire-Launcher/mirmire-specials/main/images/seaglass-icon.png" width="36" alt=""><br>**[Seaglass](#seaglass)** | A village by the sea in 3D: every console is a beach house on a boardwalk, your games stand on the shelves inside, and daylight, dusk and night follow your clock. One of [Mirmire's special plugins](https://github.com/Mirmire-Launcher/mirmire-specials), not open source. | Read your library · see your player and Home weather |
@@ -181,6 +183,25 @@ The glass costs next to nothing to draw: rather than filtering the screen behind
 Frost's options (the cube in the dock, or the plugin's settings) choose between that **Light** glass and **Live** glass, where the browser blurs and bends what's behind each pane on every frame (`backdrop-filter` with an SVG displacement map, as the CodePen demos do). **Automatic**, the default, tries Live the first time it opens on a device, watches the frame rate while you browse, and keeps Live only if the device stays smooth.
 
 Mirmire's own popups over Frost, such as Quick settings and search, are glass too (`"dialogs": "glass"` in its `plugin.json`): see-through, with the screen behind them softly blurred, on a Mirmire new enough to offer it. Until the library has arrived it shows panes of glass drifting over your theme's color, so the screen doesn't appear and then redraw itself. The [Frost theme](https://github.com/Mirmire-Launcher/mirmire-themes#frost) is made to go with it, and offers it when you choose the theme. [tools/frost_icon.py](tools/frost_icon.py) draws the icon.
+
+<sub>[Back to the top](#mirmire-plugins)</sub>
+
+<a id="porcelain"></a>
+### <img src="plugins/porcelain/icon.png" width="32" height="32" alt=""> Porcelain
+
+`Big Picture` · Can: Read your library, your player name and the battery level · [Files](plugins/porcelain) · [Credits](plugins/porcelain/CREDITS.md)
+
+A console's home menu as a Big Picture. Home is pages of square tiles, three rows of as many as the screen fits across, with a folder for each console; a console Porcelain has a model of (27 of them) is shown as the real thing, and turns while it is selected. A folder opens as a window with the console on a stand beside its games. A dock of round buttons along the bottom goes to Favorites, Recent, Consoles, All games, Search and Settings.
+
+![Porcelain: a page of console folders as glossy white tiles, the NES selected in a sky-blue cursor, over a dock of round buttons](screenshots/porcelain.jpg)
+
+A game is loaded into its console before it starts, the way that console really takes it: the PlayStation's lid lifts and the disc settles on its spindle, the PlayStation 2 and the Xbox push out a tray, the NES opens its door and the cartridge goes in and down, a Game Boy turns its back to take its cartridge, the 3DS folds shut, takes its card and opens again with both screens lit; then the power switch moves and the light comes on. The game is a cartridge, disc or card of its own, wearing its cover. A game that has to download first waits beside the console with its progress. A console without a model keeps a cover-art start screen.
+
+**A** opens a folder or starts a game, **B** closes or goes back, **X** marks a favorite, **Y** opens the game's card (details, Start, Favorite, Manual), **L1** and **R1** turn the page, **L2** and **R2** jump by first letter in a folder, **Select** searches and **Start** opens Mirmire's menu. On a handheld with a second screen, that screen shows the selected console or game with Start under your thumb, and the game's cartridge, disc or card while it loads.
+
+It follows your theme's light or dark colors: white porcelain with a sky-blue cursor under a light theme, slate with your theme's highlight under a dark one. The [Porcelain theme](https://github.com/Mirmire-Launcher/mirmire-themes#porcelain) is made to go with it, and offers it when you choose the theme.
+
+The 3D consoles are the models of [Mirmire Cartouche](https://github.com/Mirmire-Launcher/mirmire-cartouche), built on [Cartouche](https://github.com/Hakimba/cartouche) by Hakimba and its contributors; each model's author and license is in the [credits](plugins/porcelain/CREDITS.md). The scripts that prepare the models are in [`tools/porcelain`](tools/porcelain). The layout and sounds are Porcelain's own; the music is an original tune.
 
 <sub>[Back to the top](#mirmire-plugins)</sub>
 

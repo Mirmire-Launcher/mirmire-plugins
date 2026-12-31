@@ -1,0 +1,52 @@
+<!doctype html>
+<!-- A model's nodes, each its own colour, from four sides: to see what can move before tools/others.mjs cuts it out.
+     http://localhost:8799/__parts?m=saturn  (&pick=a,b: only those coloured; &hide=a,b; &pre=m1: only names starting so) -->
+<meta charset="utf-8">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+<body style="margin:0;background:#e9edf1;font:11px/1.25 sans-serif">
+<canvas id="c" style="display:block"></canvas>
+<div id="legend" style="position:absolute;left:4px;top:2px;right:4px;display:flex;flex-wrap:wrap;gap:2px 8px"></div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "./lib/GLTFLoader.js";
+import { MeshoptDecoder } from "./lib/meshopt_decoder.module.js";
+const q = new URLSearchParams(location.search), list = (k) => (q.get(k) || "").split(",").filter(Boolean);
+const pick = list("pick"), hide = list("hide"), pre = q.get("pre"), W = innerWidth, H = innerHeight;
+const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H); renderer.setScissorTest(true);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0xe9edf1);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8899aa, 2.2)); const sun = new THREE.DirectionalLight(0xffffff, 2); sun.position.set(2, 4, 3); scene.add(sun);
+const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(q.get("file") || "/__raw/" + q.get("m") + ".glb");
+scene.add(gltf.scene);
+const bright = [0xe6194b, 0x3cb44b, 0x4363d8, 0xf58231, 0x911eb4, 0x00b5c8, 0xf032e6, 0x9a6324, 0x808000, 0x008080, 0x000075, 0xffe119];
+let n = 0; const legend = document.getElementById("legend");
+gltf.scene.traverse((o) => {
+  if (!o.isMesh) return;
+  const name = o.name || o.parent.name;
+  if (hide.includes(name) || (pre && !name.startsWith(pre))) { o.visible = false; return; }
+  const on = pick.length ? pick.includes(name) : true;
+  const colour = on ? bright[n++ % bright.length] : 0xc9ced3;
+  if (q.get("real") && !pick.length) return;
+  if (q.get("real") && !on) return;
+  o.material = new THREE.MeshStandardMaterial({ color: colour, roughness: 0.7, transparent: !on, opacity: on ? 1 : (q.get("ghost") ? +q.get("ghost") : 0.35), side: THREE.DoubleSide });
+  if (on) { const b = new THREE.Box3().setFromObject(o), s = b.getSize(new THREE.Vector3()), c = b.getCenter(new THREE.Vector3()); const e = document.createElement("span"); e.style.color = "#" + colour.toString(16).padStart(6, "0"); e.style.fontWeight = 700; e.textContent = name + (q.get("box") ? ` [${c.toArray().map((v) => v.toFixed(3))} / ${s.toArray().map((v) => v.toFixed(3))}]` : ""); legend.appendChild(e); }
+});
+const box = new THREE.Box3().setFromObject(gltf.scene), mid = box.getCenter(new THREE.Vector3()), r = box.getSize(new THREE.Vector3()).length() / 2;
+const views = (q.get("views") || "0.7,0.6;-2.4,0.6;0.3,1.45;3.14,0.15").split(";").map((v) => v.split(",").map(Number));
+const cols = views.length > 2 ? 2 : views.length, rows = Math.ceil(views.length / cols), w = W / cols, h = H / rows;
+views.forEach(([yaw, pitch], i) => {
+  const cam = new THREE.PerspectiveCamera(28, w / h, r / 50, r * 20), d = r / Math.sin(14 * Math.PI / 180) * (+(q.get("zoom") || 1));
+  cam.position.set(mid.x + d * Math.sin(yaw) * Math.cos(pitch), mid.y + d * Math.sin(pitch), mid.z + d * Math.cos(yaw) * Math.cos(pitch)); cam.lookAt(mid);
+  const x = (i % cols) * w, y = H - (Math.floor(i / cols) + 1) * h;
+  renderer.setViewport(x, y, w, h); renderer.setScissor(x, y, w, h); renderer.render(scene, cam);
+  if (q.get("labels")) gltf.scene.traverse((o) => {      // each coloured piece's name where it is
+    if (!o.isMesh || !o.visible || o.material.transparent) return;
+    const c = new THREE.Box3().setFromObject(o).getCenter(new THREE.Vector3()).project(cam);
+    const e = document.createElement("div"); e.textContent = o.name.replace(/^m/, "");
+    e.style.cssText = `position:absolute;left:${x + (c.x + 1) / 2 * w}px;top:${Math.floor(i / cols) * h + (1 - c.y) / 2 * h}px;transform:translate(-50%,-50%);font:700 9px sans-serif;color:#000;background:#fffc;padding:0 1px;white-space:nowrap`;
+    document.body.appendChild(e);
+  });
+});
+window.NODES = []; gltf.scene.traverse((o) => { if (o.isMesh) { const b = new THREE.Box3().setFromObject(o); window.NODES.push([o.name, b.min.toArray().map((v) => +v.toFixed(3)), b.max.toArray().map((v) => +v.toFixed(3))]); } });
+document.title = "ready";
+</script>
