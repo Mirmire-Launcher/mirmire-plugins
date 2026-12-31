@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PLUGINS = ROOT / "plugins"
 DIST = ROOT / "dist"
 
-API = 13                      # the newest window.mirmire API a released Mirmire offers
+API = 15                      # the newest window.mirmire API a released Mirmire offers
 MAX_BYTES = 20 * 1024 * 1024  # Base budget, plus up to this much for scene music
 ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,39}$")
 HOST = re.compile(r"^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$")
@@ -28,7 +28,7 @@ SHOT = re.compile(r"^[a-z0-9][a-z0-9-]{1,80}\.(png|jpe?g|webp)$")
 MAX_SHOTS = 6                 # how many of its pictures Mirmire shows before a plugin is installed
 KINDS = {"widget", "bigpicture"}  # a widget for the Home page (the default), or a whole Big Picture
 BIG_PICTURE_API = 4               # the first window.mirmire with Big Picture plugins
-KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind", "sounds", "music", "soundtrack", "edgeToEdge", "category", "dialogs", "secondScreen"}
+KEYS = {"id", "name", "author", "version", "description", "entry", "sizes", "defaultSize", "permissions", "settings", "sites", "api", "icon", "kind", "sounds", "music", "soundtrack", "edgeToEdge", "category", "dialogs", "secondScreen", "nowPlaying"}
 # A Big Picture's own menu sounds, named as a theme names them; any it leaves out stay the player's theme's.
 SOUNDS = {"opening", "move", "select", "back", "tab", "menu", "favorite", "launch", "edge"}
 AUDIO = re.compile(r"^[A-Za-z0-9_./-]{1,80}\.(wav|ogg|mp3)$", re.I)
@@ -128,6 +128,8 @@ def check(folder: Path):
         problems.append('"dialogs" is "glass", for a Big Picture only')
     if "secondScreen" in m and (not isinstance(m["secondScreen"], str) or not m["secondScreen"].endswith(".html") or kind != "bigpicture"):
         problems.append('"secondScreen" is a page for a handheld\'s second screen, such as "companion.html", for a Big Picture only')
+    if "nowPlaying" in m and (not isinstance(m["nowPlaying"], str) or not m["nowPlaying"].endswith(".html") or kind != "bigpicture"):
+        problems.append('"nowPlaying" is a page for the second screen while a game runs, such as "beside.html", for a Big Picture only')
     soundtrack = m.get("soundtrack", {})
     if not isinstance(soundtrack, dict) or not all(isinstance(v, str) for v in soundtrack.values()):
         problems.append('"soundtrack" must map scene names or dates to audio files')
@@ -171,7 +173,7 @@ def check(folder: Path):
     total -= min(MAX_BYTES, sum(f.stat().st_size for f in files if f.relative_to(folder).as_posix() in soundtrack.values()))
     if total > MAX_BYTES:
         problems.append(f"the plugin is {total // 1024} KB; the limit is {MAX_BYTES // 1024} KB")
-    for key in ("entry", "settings", "secondScreen"):
+    for key in ("entry", "settings", "secondScreen", "nowPlaying"):
         page = m.get(key, "index.html" if key == "entry" else None)
         if isinstance(page, str) and not (folder / page).is_file():
             problems.append(f'"{key}" names {page}, which isn\'t in the folder')
